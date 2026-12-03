@@ -99,6 +99,16 @@ section {
   padding-bottom: 1.1rem;
 }
 
+/* Global `section` (App.vue) reserves an asymmetric 20%/10% left/right
+   gutter for the homepage's vine graphic - swap in a symmetric one here so
+   .content-container's auto margins actually center it on the page. */
+@media (min-width: 641px) {
+  section {
+    padding-left: 3%;
+    padding-right: 3%;
+  }
+}
+
 .content-container {
   max-width: 28rem;
   margin: 0 auto;

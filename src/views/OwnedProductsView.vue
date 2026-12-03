@@ -54,7 +54,9 @@ function contactMailto(name: string) {
         <div v-else class="owned-list">
           <div v-for="product in products" :key="product.id" class="owned-product">
             <h2 class="owned-product-name">{{ product.name }}</h2>
-            <p v-if="product.description">{{ product.description }}</p>
+            <p v-if="product.description" class="owned-product-description">
+              {{ product.description }}
+            </p>
             <a
               v-if="product.content_url"
               class="button owned-product-access"
@@ -63,7 +65,7 @@ function contactMailto(name: string) {
               rel="noopener"
               >Open</a
             >
-            <a v-else class="button owned-product-access" :href="contactMailto(product.name)"
+            <a v-else class="button owned-product-secondary" :href="contactMailto(product.name)"
               >Contact us for access</a
             >
           </div>
@@ -79,6 +81,16 @@ section {
   padding-bottom: 1.1rem;
 }
 
+/* Global `section` (App.vue) reserves an asymmetric 20%/10% left/right
+   gutter for the homepage's vine graphic - swap in a symmetric one here so
+   .content-container's auto margins actually center it on the page. */
+@media (min-width: 641px) {
+  section {
+    padding-left: 3%;
+    padding-right: 3%;
+  }
+}
+
 .content-container {
   max-width: 40rem;
   margin: 0 auto;
@@ -89,27 +101,57 @@ section {
 }
 
 .owned-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 1.5rem;
 }
 
+/* Same layered hover lift used by the home page's post cards (HomeView.vue
+   .latest-post-card/.featured-post-card) and by ProductsView's own cards -
+   a soft lift + shadow instead of a flat bordered box sitting dead on the
+   page. */
 .owned-product {
-  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
   border: 1px solid rgba(168, 137, 88, 0.35);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.owned-product:hover,
+.owned-product:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--color-terracotta);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.03),
+    0 3px 8px rgba(0, 0, 0, 0.05),
+    0 10px 20px rgba(0, 0, 0, 0.06);
 }
 
 .owned-product-name {
   margin: 0 0 0.5rem;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 
 .owned-product-name::after {
   display: none;
 }
 
+/* Grows to fill the card so every card's button lands at the same height
+   regardless of how long its description runs. */
+.owned-product-description {
+  flex: 1;
+  margin: 0;
+}
+
 .owned-product-access {
-  margin-top: 0.75rem;
+  align-self: flex-start;
+  margin-top: 1.25rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
@@ -120,6 +162,15 @@ section {
 .owned-product-access:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
+}
+
+/* Deliberately left on the plain `.button` look (paper/indigo, brass
+   border) rather than the terracotta fill above - there's no direct
+   content to open here, just a prompt to reach out, so it shouldn't
+   compete with .owned-product-access for attention. */
+.owned-product-secondary {
+  align-self: flex-start;
+  margin-top: 1.25rem;
 }
 
 .form-error {

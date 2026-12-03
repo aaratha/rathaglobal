@@ -1,5 +1,15 @@
 <script setup lang="ts">
+import { RouterLink, useRouter } from 'vue-router'
 import { parseFrontmatter } from '../content/parseFrontmatter'
+import { useAuth } from '../composables/useAuth'
+
+const router = useRouter()
+const { user, signOut } = useAuth()
+
+async function onSignOut() {
+  await signOut()
+  router.push('/')
+}
 
 // Same featured post as the homepage's highlights card (HomeView.vue) - kept
 // as a matching hardcoded slug here too, since there's no shared "currently
@@ -26,32 +36,42 @@ const featuredPostTitle = parseFrontmatter(
         </span>
       </RouterLink>
 
-      <div class="masthead-columns">
-        <nav class="solutions-links" aria-label="Solutions">
-          <a href="/#services" class="column-label">Solutions</a>
-          <RouterLink to="/solutions/remittances" class="masthead-detail-link"
-            >Remittances, Payments, and Fintechs</RouterLink
-          >
-          <RouterLink to="/solutions/diaspora-finance" class="masthead-detail-link"
-            >Diaspora Finances</RouterLink
-          >
-          <RouterLink to="/solutions/structured-finance" class="masthead-detail-link"
-            >Structured Finance &amp; Guarantees</RouterLink
-          >
-        </nav>
+      <div class="masthead-right">
+        <!-- Hidden for now (see .masthead-columns below) in favor of the
+             login button taking the masthead's top-right spot - left in
+             place, not deleted, so it's easy to bring back. -->
+        <div class="masthead-columns">
+          <nav class="solutions-links" aria-label="Solutions">
+            <a href="/#services" class="column-label">Solutions</a>
+            <RouterLink to="/solutions/remittances" class="masthead-detail-link"
+              >Remittances, Payments, and Fintechs</RouterLink
+            >
+            <RouterLink to="/solutions/diaspora-finance" class="masthead-detail-link"
+              >Diaspora Finances</RouterLink
+            >
+            <RouterLink to="/solutions/structured-finance" class="masthead-detail-link"
+              >Structured Finance &amp; Guarantees</RouterLink
+            >
+          </nav>
 
-        <nav class="featured-links" aria-label="Featured">
-          <a href="/#highlights" class="column-label">Featured</a>
-          <RouterLink to="/subscribe" class="masthead-detail-link"
-            >Global Remittances Report &amp; Database</RouterLink
-          >
-          <RouterLink
-            v-if="featuredPostTitle"
-            :to="`/blog/${featuredPostSlug}`"
-            class="masthead-detail-link"
-            >{{ featuredPostTitle }}</RouterLink
-          >
-        </nav>
+          <nav class="featured-links" aria-label="Featured">
+            <a href="/#highlights" class="column-label">Featured</a>
+            <RouterLink to="/subscribe" class="masthead-detail-link"
+              >Global Remittances Report &amp; Database</RouterLink
+            >
+            <RouterLink
+              v-if="featuredPostTitle"
+              :to="`/blog/${featuredPostSlug}`"
+              class="masthead-detail-link"
+              >{{ featuredPostTitle }}</RouterLink
+            >
+          </nav>
+        </div>
+
+        <button v-if="user" type="button" class="masthead-login" @click="onSignOut">
+          LOG OUT
+        </button>
+        <RouterLink v-else to="/login" class="masthead-login">LOG IN</RouterLink>
       </div>
     </div>
 
@@ -152,11 +172,60 @@ const featuredPostTitle = parseFrontmatter(
   color: var(--color-terracotta);
 }
 
-.masthead-columns {
+.masthead-right {
   display: flex;
   flex-shrink: 0;
-  gap: 2.5rem;
+  /* .frontmatter-top centers all its children against the tall logo, which
+     leaves a big empty gap above this short text link if it's centered or
+     bottom-anchored. Pin it to the row's top instead so there's no gap
+     above it at all. */
+  align-self: flex-start;
+  align-items: center;
+  gap: 1.5rem;
   margin-right: 2rem;
+}
+
+.masthead-columns {
+  /* Hidden for now - see the template comment above where it's rendered. */
+  display: none;
+  flex-shrink: 0;
+  gap: 2.5rem;
+}
+
+/* Same quiet uppercase/letter-spaced treatment as .column-label - this
+   replaces the Solutions/Featured columns in the masthead's top-right
+   corner, so it reads as one more entry in that existing link system
+   rather than an imported button bolted on beside the wordmark. */
+.masthead-login {
+  flex-shrink: 0;
+  padding: 0 0 0.15rem;
+  margin: 0;
+  border: none;
+  border-bottom: 1px solid var(--color-moss);
+  background: none;
+  color: var(--color-ink);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.masthead-login:hover,
+.masthead-login:focus-visible {
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+}
+
+@media (max-width: 640px) {
+  .masthead-login {
+    font-size: 0.8rem;
+  }
 }
 
 .solutions-links,

@@ -27,7 +27,7 @@ const columns: Column[] = [
   },
   {
     name: 'Enterprise',
-    audience: 'Unlimited users · December and May editions',
+    audience: 'Up to 10 users · December and May editions',
     features: [
       'Remittances Report + Insights + Regional Annexes',
       '2000–2026, 2027 forecast',

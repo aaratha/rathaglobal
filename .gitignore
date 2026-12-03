@@ -19,6 +19,9 @@ coverage
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Claude Code local state (settings.local.json, worktrees)
+.claude/
 *.suo
 *.ntvs*
 *.njsproj
