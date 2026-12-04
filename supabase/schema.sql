@@ -1,7 +1,12 @@
 -- Run in the Supabase SQL editor (or via `supabase db push`) on a fresh
 -- project. Backs the account / products / purchase history / owned products
--- pages: a product is something a user can buy (a report, a database
--- tier, ...); a purchase links a user to a product they own.
+-- pages: a product is something a user can access (a report, a database
+-- tier, ...); a purchase links a user to a product they own. Products with
+-- content_url set are open access - anyone can open them straight from the
+-- Products page, no account or purchase needed. Products with no
+-- content_url are "request via email" - there's no self-serve checkout
+-- yet, so access is granted by hand (insert a purchases row once payment's
+-- arranged) and shows up for that user on the owned-products page.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -14,28 +19,10 @@ create table if not exists public.products (
   slug text not null unique,
   name text not null,
   description text,
-  -- Where the gated content lives once owned, e.g. a storage path or
-  -- external URL to the report/data file. Null means "contact to access".
+  -- Where the content lives, e.g. a storage path or external URL to the
+  -- report/data file. Set means "open access, anyone can open it from the
+  -- Products page"; null means "request via email".
   content_url text,
-  -- 'bundle' groups the report/database access tiers (Professional,
-  -- Enterprise) shown together for comparison on the Products page;
-  -- 'item' is everything bought on its own (one-time purchases, and any
-  -- a-la-carte enterprise-level item like a single corridor).
-  kind text not null default 'item' check (kind in ('bundle', 'item')),
-  created_at timestamptz not null default now()
-);
-
--- Prices live in their own table, selectable only by signed-in users -
--- this is the only place a price exists, so the public marketing pages
--- (which never query it) can't surface one, and a signed-out visitor
--- hitting the API directly gets nothing back either; UI gating alone
--- wouldn't stop that, since the anon key is public. A product with no row
--- here is "contact us" everywhere it's listed, on both the public and the
--- signed-in pages - covers the Enterprise bundle and any a-la-carte
--- enterprise-level item without a separate flag to keep in sync.
-create table if not exists public.product_prices (
-  product_id uuid primary key references public.products (id) on delete cascade,
-  price_cents integer not null,
   created_at timestamptz not null default now()
 );
 
@@ -49,7 +36,6 @@ create table if not exists public.purchases (
 
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
-alter table public.product_prices enable row level security;
 alter table public.purchases enable row level security;
 
 -- Profiles: a user can read and update only their own row.
@@ -61,15 +47,10 @@ drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles
   for update using (auth.uid() = id);
 
--- Products: the catalog is public (needed for the marketing/purchase page).
+-- Products: the catalog is public (needed for the marketing/products page).
 drop policy if exists "products_select_all" on public.products;
 create policy "products_select_all" on public.products
   for select using (true);
-
--- Prices: signed-in users only (see the comment on the table above).
-drop policy if exists "product_prices_select_authenticated" on public.product_prices;
-create policy "product_prices_select_authenticated" on public.product_prices
-  for select using (auth.role() = 'authenticated');
 
 -- Purchases: a user can see only their own purchase history.
 drop policy if exists "purchases_select_own" on public.purchases;
@@ -96,68 +77,56 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Seed the Global Remittances Report & Database catalog (see SubscribeView.vue
--- for the matching public descriptions). Open Access isn't a row here - it's
--- free for everyone and has nothing to purchase or own, so it stays a plain
--- description on the Subscribe page.
-insert into public.products (slug, name, description, kind) values
+-- Seed the Global Remittances Report & Database catalog (see
+-- SubscribeView.vue for the matching public descriptions). The two Open
+-- Access items get a content_url below (fill in the real storage/external
+-- URL before running this) so they're directly accessible from the
+-- Products page; everything else is request-via-email until there's a
+-- self-serve checkout.
+insert into public.products (slug, name, description, content_url) values
+  (
+    'open-access-report',
+    'Global Remittances Report (Open Access)',
+    'The Remittances Report, 2000-2024 edition - free for everyone.',
+    'https://example.com/replace-with-open-access-report-url'
+  ),
+  (
+    'open-access-data',
+    'Country Remittances Data (Open Access)',
+    'Inward and outward remittances by country, 2000-2024 - free for everyone.',
+    'https://example.com/replace-with-open-access-data-url'
+  ),
   (
     'professional-bundle',
     'Professional Bundle',
     'Remittances Report + Insights + Regional Annexes, 2000-2026, for one named user.',
-    'bundle'
+    null
   ),
   (
     'enterprise-bundle',
     'Enterprise Bundle',
     'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (10,600+ corridors), for up to 10 users.',
-    'bundle'
+    null
   ),
   (
     'grr-report',
     'Remittances Report + Insights + Regional Annexes',
     'The December 2026 edition of the Global Remittances Report, one-time purchase.',
-    'item'
+    null
   ),
   (
     'country-time-series',
     'Country time series (2000-2026)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for about 200 countries, one-time purchase.',
-    'item'
+    null
   ),
   (
     'bilateral-remittance-matrix',
     'Bilateral remittance matrix (10,600+ corridors)',
     'The full bilateral remittance matrix, estimating flows across more than 10,600 corridors - an enterprise-level item, available on request.',
-    'item'
+    null
   )
 on conflict (slug) do update set
   name = excluded.name,
   description = excluded.description,
-  kind = excluded.kind;
-
-insert into public.product_prices (product_id, price_cents)
-select id, price_cents
-from public.products
-join (
-  values
-    ('professional-bundle', 109500),
-    ('grr-report', 19500),
-    ('country-time-series', 99500)
-) as prices (slug, price_cents) using (slug)
-on conflict (product_id) do nothing;
-
--- Temporary $5 item for exercising the Stripe checkout + webhook end to
--- end with a real test-mode payment. Not part of the real catalog - safe
--- to delete (the row and this block) once you've confirmed a test
--- purchase shows up as owned.
-insert into public.products (slug, name, description, kind) values
-  ('test-item', 'Test item', 'A $5 item for testing checkout - not a real product.', 'item')
-on conflict (slug) do update set
-  name = excluded.name,
-  description = excluded.description,
-  kind = excluded.kind;
-
-insert into public.product_prices (product_id, price_cents)
-select id, 500 from public.products where slug = 'test-item'
-on conflict (product_id) do update set price_cents = excluded.price_cents;
+  content_url = excluded.content_url;
