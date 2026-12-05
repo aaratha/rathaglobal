@@ -163,6 +163,15 @@ onUnmounted(() => {
           </table>
         </div>
 
+        <div class="tier-custom-work">
+          <p>
+            <strong>Custom work, priced on request:</strong> specific country time series and
+            remittance corridors, expert consultations, advance access up to 72 hours before
+            public release, country and corridor studies, Global Finance Factsheets, projections
+            and policy briefs.
+          </p>
+        </div>
+
         <div class="one-time-note">
           <p class="one-time-note-label">
             Prefer to buy once?
@@ -293,18 +302,9 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section aria-label="Custom work and contact">
+    <section aria-label="Contact and disclaimer">
       <div class="content-container">
         <div class="tier-notes">
-          <div class="tier-custom-work">
-            <p>
-              <strong>Custom work, priced on request:</strong> specific country time series and
-              remittance corridors, expert consultations, advance access up to 72 hours before
-              public release, country and corridor studies, Global Finance Factsheets, projections
-              and policy briefs.
-            </p>
-          </div>
-
           <p class="tier-contact">
             Subscribe or ask a question:
             <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
