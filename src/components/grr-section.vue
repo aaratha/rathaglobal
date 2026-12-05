@@ -21,8 +21,9 @@ function onCardClick(event: MouseEvent) {
     </p>
     <h2 id="grr-title" data-heading-group="highlights">Global Remittances Report &amp; Database</h2>
     <p class="grr-lede">
-      An independent, authoritative account of remittance flows worldwide, published every May and
-      December: the latest estimates for every country, a nowcast for 2026 and a forecast for 2027.
+      An independent, authoritative account of remittance flows worldwide, published every June and
+      December: the latest estimates for 218 economies, an estimate for 2026 and a forecast for
+      2027.
     </p>
     <p class="grr-author">
       Led by Dilip Ratha, who compiled the first global tally of remittances and created the
