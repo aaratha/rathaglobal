@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 interface Column {
   name: string
   audience: string
   // One entry per row in featureRows, aligned by index. '—' means not included.
   features: string[]
-  // Bundles are priced as a whole: one "Request pricing" button for the tier.
-  // Open Access has none (it's free).
-  requestPricingName?: string
 }
 
 const featureRows = ['Report', 'Country time series', 'Bilateral matrix']
@@ -23,7 +21,6 @@ const columns: Column[] = [
     name: 'Professional',
     audience: '1 named user · December edition',
     features: ['Remittances Report + Insights + Regional Annexes', '2000–2026', '—'],
-    requestPricingName: 'Professional Bundle',
   },
   {
     name: 'Enterprise',
@@ -33,31 +30,8 @@ const columns: Column[] = [
       '2000–2026, 2027 forecast',
       'About 11,100 corridors',
     ],
-    requestPricingName: 'Enterprise Bundle',
   },
 ]
-
-interface OneTimePurchase {
-  label: string
-  quoteName: string
-}
-
-const oneTimePurchases: OneTimePurchase[] = [
-  {
-    label: 'Remittances Report + Insights + Regional Annexes',
-    quoteName: 'Remittances Report + Insights + Regional Annexes (one-time purchase)',
-  },
-  {
-    label: 'Country time series',
-    quoteName: 'Country time series 2000–2026 (one-time purchase)',
-  },
-]
-
-function pricingMailto(item: string) {
-  const subject = `Requesting price quote for ${item} – Global Remittances Report`
-  const body = `Hi Ratha Global team,\n\nI'm interested in the ${item} for the Global Remittances Report & Database. Could you send pricing and access details?\n\nThanks,`
-  return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
 
 // The FAB's job is to jump the reader to pricing - down in the normal case,
 // but up if the reader has scrolled past #pricing-title and back out the
@@ -147,37 +121,13 @@ onUnmounted(() => {
                 </td>
               </tr>
             </tbody>
-            <tfoot>
-              <tr>
-                <td />
-                <td v-for="column in columns" :key="column.name">
-                  <a
-                    v-if="column.requestPricingName"
-                    class="button request-pricing"
-                    :href="pricingMailto(column.requestPricingName)"
-                    >Request pricing</a
-                  >
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
 
-        <div class="one-time-note">
-          <p class="one-time-note-label">
-            Prefer to buy once?
-            <span class="eyebrow-divider">&middot;</span>
-            December edition
-          </p>
-          <div class="one-time-buttons">
-            <a
-              v-for="item in oneTimePurchases"
-              :key="item.label"
-              class="button request-pricing"
-              :href="pricingMailto(item.quoteName)"
-              >{{ item.label }}</a
-            >
-          </div>
+        <div class="subscribe-cta">
+          <RouterLink to="/signup" class="button signup-cta-button">
+            Sign up for more information
+          </RouterLink>
         </div>
 
         <div class="tier-notes">
@@ -483,8 +433,7 @@ section {
   border-bottom: 2px solid var(--color-brass);
 }
 
-.feature-chart tbody tr,
-.feature-chart tfoot tr {
+.feature-chart tbody tr {
   border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
@@ -524,48 +473,22 @@ section {
   border-bottom-color: var(--color-terracotta);
 }
 
-.feature-chart tfoot td {
-  padding-top: 1.25rem;
-  padding-bottom: 1.25rem;
-}
-
-.one-time-note {
+.subscribe-cta {
   margin-top: 1.75rem;
   padding-top: 1.75rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
   text-align: center;
 }
 
-.one-time-note-label {
-  margin: 0 0 0.9rem;
-  color: var(--color-moss);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 0.85rem;
-}
-
-.one-time-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.request-pricing {
-  margin-top: 0.6rem;
+.signup-cta-button {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
   font-weight: 700;
 }
 
-.one-time-buttons .request-pricing {
-  margin-top: 0;
-}
-
-.request-pricing:hover,
-.request-pricing:focus-visible {
+.signup-cta-button:hover,
+.signup-cta-button:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
 }
