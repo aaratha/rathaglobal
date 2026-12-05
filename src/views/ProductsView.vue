@@ -173,13 +173,36 @@ section {
 
 /* A horizontally-scrolling board of tier columns rather than one flat
    grid - open/professional/enterprise read as three distinct lists
-   instead of an undifferentiated pile of cards. */
+   instead of an undifferentiated pile of cards. Same scroll-shadow trick
+   as SubscribeView's .feature-chart-wrap: two "cover" gradients
+   (attachment: local, scrolling with the content) sit over two "shadow"
+   gradients (attachment: scroll, pinned to the viewport), so a shadow
+   only shows on the edge there's actually more to scroll to. */
 .product-board {
   display: flex;
   gap: 1.5rem;
   margin-top: 1.5rem;
   overflow-x: auto;
   padding-bottom: 0.5rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  background-image:
+    linear-gradient(to right, var(--color-paper), rgba(243, 239, 230, 0)),
+    linear-gradient(to left, var(--color-paper), rgba(243, 239, 230, 0)),
+    radial-gradient(farthest-side at 0% 50%, rgba(23, 33, 31, 0.2), rgba(23, 33, 31, 0)),
+    radial-gradient(farthest-side at 100% 50%, rgba(23, 33, 31, 0.2), rgba(23, 33, 31, 0));
+  background-repeat: no-repeat;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    1rem 100%,
+    1rem 100%;
+  background-position:
+    left top,
+    right top,
+    left top,
+    right top;
+  background-attachment: local, local, scroll, scroll;
 }
 
 .product-column {
@@ -187,6 +210,7 @@ section {
   flex: 1 1 16rem;
   flex-direction: column;
   min-width: 16rem;
+  scroll-snap-align: start;
 }
 
 .product-column-header {
