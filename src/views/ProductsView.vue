@@ -129,9 +129,7 @@ const columns = computed(() =>
                 Nothing listed here yet.
               </p>
               <template v-else-if="column.products.length > 0">
-                <p v-if="column.bundle" class="product-column-sublist-label">
-                  Available separately
-                </p>
+                <p v-if="column.bundle" class="product-column-sublist-label">Included in bundle</p>
                 <div class="product-column-list">
                   <div v-for="product in column.products" :key="product.id" class="product-item">
                     <div class="product-item-header">
@@ -160,7 +158,7 @@ const columns = computed(() =>
                       >
                     </RouterLink>
                     <a v-else class="product-text-link" :href="contactMailto(product.name)"
-                      >Request via email<span class="product-text-link-arrow" aria-hidden="true"
+                      >Request individually<span class="product-text-link-arrow" aria-hidden="true"
                         >&nbsp;&rarr;</span
                       ></a
                     >
@@ -295,8 +293,8 @@ section {
 /* The bundle isn't a product row - it's the whole column, so it gets one
    CTA right under the header instead of a list entry. No description or
    boxed panel here - that would just restate what the items below
-   already say; "Available separately" is what makes the relationship
-   read correctly without repeating anything. */
+   already say; "Included in bundle" is what makes the relationship read
+   correctly without repeating anything. */
 .product-column-bundle {
   margin-bottom: 1.75rem;
 }
