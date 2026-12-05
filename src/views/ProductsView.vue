@@ -127,10 +127,14 @@ const columns = computed(() =>
                     to="/account/owned"
                     class="product-text-link"
                   >
-                    View in your account
+                    View in your account<span class="product-text-link-arrow" aria-hidden="true"
+                      >&nbsp;&rarr;</span
+                    >
                   </RouterLink>
                   <a v-else class="product-text-link" :href="contactMailto(product.name)"
-                    >Request via email</a
+                    >Request via email<span class="product-text-link-arrow" aria-hidden="true"
+                      >&nbsp;&rarr;</span
+                    ></a
                   >
                 </div>
               </div>
@@ -341,14 +345,27 @@ section {
   background: #a24e38;
 }
 
-/* Plain inline link (global `a` color/underline), not a button at all -
-   for a row that's just "view this" or "email us", a bordered button on
-   nearly every row read as cluttered next to product-cta's one real
-   "do this now" action. */
+/* Plain inline link, not a button at all - for a row that's just "view
+   this" or "email us", a bordered button on nearly every row read as
+   cluttered next to product-cta's one real "do this now" action. No
+   underline (unlike a prose link) - the trailing arrow is the affordance
+   instead, same "Read →" convention as HomeView's featured-post-cta and
+   grr-section's CTA link. */
 .product-text-link {
   align-self: flex-start;
   margin-top: 0.9rem;
   font-weight: 700;
+  text-decoration: none;
+}
+
+.product-text-link-arrow {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-text-link:hover .product-text-link-arrow,
+.product-text-link:focus-visible .product-text-link-arrow {
+  transform: translateX(4px);
 }
 
 .products-note {
