@@ -120,92 +120,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section aria-labelledby="outline-title">
-      <div class="content-container">
-        <h2 id="outline-title">The Report</h2>
-        <p>
-          Each edition runs to about 30 to 40 pages in three parts. The first presents
-          <strong>global and regional trends</strong>, with estimates of inward and outward flows
-          for the current year and a forecast for the next, a discussion of the main drivers, from
-          growth and labor markets in host economies to exchange rates, oil prices and migration,
-          and the upside and downside risks for remittance-dependent countries. The second looks at
-          <strong>corridors</strong>, the <strong>cost of sending money</strong> and the shift from
-          cash to digital <strong>channels</strong>. The third is a
-          <strong>policy and regulatory watch</strong> covering taxes and exchange controls, visa
-          policies and deportations, aid cuts, conflicts and the regulation of payment service
-          providers.
-        </p>
-      </div>
-    </section>
-
-    <section aria-labelledby="database-title">
-      <div class="content-container">
-        <h2 id="database-title">The Global Remittances Database</h2>
-        <p>
-          The Global Remittances Database (GRD) provides the numbers behind the report in
-          ready-to-use files, on consistent definitions across years and editions. Its country time
-          series covers annual inward and outward remittances and remittances-to-GDP ratios for
-          about 200 countries from 2000 to 2025, together with the nowcast and forecast, and is
-          refreshed with every edition, months before official balance-of-payments data for the most
-          recent year become available. Its bilateral remittance matrix estimates flows for more
-          than 10,600 corridors across 214 countries and territories and is updated once a year with
-          the December edition, giving the most detailed picture available of where remittances come
-          from and where they go.
-        </p>
-      </div>
-    </section>
-
-    <section aria-labelledby="audience-title">
-      <div class="content-container">
-        <h2 id="audience-title">Audience</h2>
-        <p>
-          The report and database are designed for readers who need reliable numbers on remittances
-          for decisions, analysis and policy:
-          <strong>remittance companies and fintechs</strong> sizing markets and choosing corridors;
-          <strong>governments, central banks and debt managers</strong> monitoring the balance of
-          payments; <strong>investors, banks and rating agencies</strong> assessing sovereign risk;
-          <strong>international organizations</strong> working on surveillance and development
-          finance; and <strong>researchers, foundations and diaspora organizations</strong>.
-        </p>
-        <p>
-          The first edition will be released in December 2026 with the country time series, and the
-          bilateral matrix will follow shortly after. Subsequent editions will appear every May and
-          December, each with a launch webinar and publication on rathaglobal.com.
-        </p>
-        <p>
-          Access ranges from a free open-access tier to enterprise licenses &mdash; see pricing
-          below, or contact
-          <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a> for details.
-        </p>
-      </div>
-    </section>
-
-    <section class="author-section" aria-labelledby="author-title">
-      <div class="content-container">
-        <h2 id="author-title">About the lead author</h2>
-        <div class="author-layout">
-          <img
-            class="author-portrait"
-            src="/dilip_ratha_portrait_web.jpg"
-            alt="Dilip Ratha, Founder and CEO of Ratha Global"
-          />
-          <div class="author-text">
-            <p>
-              Dilip Ratha, Founder and CEO of Ratha Global, brings three decades of experience
-              spanning the World Bank, MIGA, investment banking and academia. He compiled the first
-              global tally of remittance flows, proposed the definition of remittances that led to
-              the revision of the IMF's Balance of Payments Manual, and developed the bilateral
-              remittance matrix in 2007, publishing every edition through 2021. He led 40 editions
-              of the World Bank's Migration and Development Brief and founded KNOMAD and the African
-              Institute for Remittances. Data from the series he produced have been used by the IMF
-              and the World Bank in debt sustainability analysis and by Moody's, Fitch and S&amp;P
-              in sovereign credit ratings.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="tiers-section" aria-labelledby="pricing-title">
       <div class="content-container">
         <h2 id="pricing-title" ref="pricingTitleEl">Pricing and access</h2>
@@ -300,6 +214,92 @@ onUnmounted(() => {
             clients in the areas of remittances, diaspora finance, credit enhancement, and
             innovative capital solutions.
           </p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="outline-title">
+      <div class="content-container">
+        <h2 id="outline-title">The Report</h2>
+        <p>
+          Each edition runs to about 30 to 40 pages in three parts. The first presents
+          <strong>global and regional trends</strong>, with estimates of inward and outward flows
+          for the current year and a forecast for the next, a discussion of the main drivers, from
+          growth and labor markets in host economies to exchange rates, oil prices and migration,
+          and the upside and downside risks for remittance-dependent countries. The second looks at
+          <strong>corridors</strong>, the <strong>cost of sending money</strong> and the shift from
+          cash to digital <strong>channels</strong>. The third is a
+          <strong>policy and regulatory watch</strong> covering taxes and exchange controls, visa
+          policies and deportations, aid cuts, conflicts and the regulation of payment service
+          providers.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="database-title">
+      <div class="content-container">
+        <h2 id="database-title">The Global Remittances Database</h2>
+        <p>
+          The Global Remittances Database (GRD) provides the numbers behind the report in
+          ready-to-use files, on consistent definitions across years and editions. Its country time
+          series covers annual inward and outward remittances and remittances-to-GDP ratios for
+          about 200 countries from 2000 to 2025, together with the nowcast and forecast, and is
+          refreshed with every edition, months before official balance-of-payments data for the most
+          recent year become available. Its bilateral remittance matrix estimates flows for more
+          than 10,600 corridors across 214 countries and territories and is updated once a year with
+          the December edition, giving the most detailed picture available of where remittances come
+          from and where they go.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="audience-title">
+      <div class="content-container">
+        <h2 id="audience-title">Audience</h2>
+        <p>
+          The report and database are designed for readers who need reliable numbers on remittances
+          for decisions, analysis and policy:
+          <strong>remittance companies and fintechs</strong> sizing markets and choosing corridors;
+          <strong>governments, central banks and debt managers</strong> monitoring the balance of
+          payments; <strong>investors, banks and rating agencies</strong> assessing sovereign risk;
+          <strong>international organizations</strong> working on surveillance and development
+          finance; and <strong>researchers, foundations and diaspora organizations</strong>.
+        </p>
+        <p>
+          The first edition will be released in December 2026 with the country time series, and the
+          bilateral matrix will follow shortly after. Subsequent editions will appear every May and
+          December, each with a launch webinar and publication on rathaglobal.com.
+        </p>
+        <p>
+          Access ranges from a free open-access tier to enterprise licenses &mdash; see pricing
+          below, or contact
+          <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a> for details.
+        </p>
+      </div>
+    </section>
+
+    <section class="author-section" aria-labelledby="author-title">
+      <div class="content-container">
+        <h2 id="author-title">About the lead author</h2>
+        <div class="author-layout">
+          <img
+            class="author-portrait"
+            src="/dilip_ratha_portrait_web.jpg"
+            alt="Dilip Ratha, Founder and CEO of Ratha Global"
+          />
+          <div class="author-text">
+            <p>
+              Dilip Ratha, Founder and CEO of Ratha Global, brings three decades of experience
+              spanning the World Bank, MIGA, investment banking and academia. He compiled the first
+              global tally of remittance flows, proposed the definition of remittances that led to
+              the revision of the IMF's Balance of Payments Manual, and developed the bilateral
+              remittance matrix in 2007, publishing every edition through 2021. He led 40 editions
+              of the World Bank's Migration and Development Brief and founded KNOMAD and the African
+              Institute for Remittances. Data from the series he produced have been used by the IMF
+              and the World Bank in debt sustainability analysis and by Moody's, Fitch and S&amp;P
+              in sovereign credit ratings.
+            </p>
+          </div>
         </div>
       </div>
     </section>
