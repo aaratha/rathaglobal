@@ -125,11 +125,11 @@ const columns = computed(() =>
                   <RouterLink
                     v-else-if="isOwned(product.id)"
                     to="/account/owned"
-                    class="button product-secondary-cta"
+                    class="product-text-link"
                   >
                     View in your account
                   </RouterLink>
-                  <a v-else class="button product-secondary-cta" :href="contactMailto(product.name)"
+                  <a v-else class="product-text-link" :href="contactMailto(product.name)"
                     >Request via email</a
                   >
                 </div>
@@ -341,13 +341,14 @@ section {
   background: #a24e38;
 }
 
-/* Deliberately left on the plain `.button` look (paper/indigo, brass
-   border) rather than the terracotta fill above - used for a link back to
-   content already owned, which shouldn't compete with .product-cta's
-   "do this now" for attention. */
-.product-secondary-cta {
+/* Plain inline link (global `a` color/underline), not a button at all -
+   for a row that's just "view this" or "email us", a bordered button on
+   nearly every row read as cluttered next to product-cta's one real
+   "do this now" action. */
+.product-text-link {
   align-self: flex-start;
   margin-top: 0.9rem;
+  font-weight: 700;
 }
 
 .products-note {
