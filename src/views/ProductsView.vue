@@ -188,6 +188,11 @@ section {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  /* The border lives on this non-scrolling wrapper, not on .product-board
+     itself, so it reads as a fixed frame around the panel - otherwise it
+     scrolled away with the content, since .product-board is the element
+     that's actually wider than the viewport and moving. */
+  border: 1px solid rgba(168, 137, 88, 0.35);
   background-image:
     linear-gradient(to right, var(--color-paper), rgba(243, 239, 230, 0)),
     linear-gradient(to left, var(--color-paper), rgba(243, 239, 230, 0)),
@@ -209,7 +214,6 @@ section {
 
 .product-board {
   display: flex;
-  border: 1px solid rgba(168, 137, 88, 0.35);
   background: var(--color-paper);
 }
 
