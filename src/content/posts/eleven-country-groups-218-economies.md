@@ -7,7 +7,7 @@ pdf: /documents/grr-country-classification.pdf
 ---
 *By Dilip Ratha*
 
-In early December, Ratha Global will publish the first Global Remittances Report (GRR No. 1, December 2026), together with the Global Remittances Database (GRD). They cover inward and outward remittances for about 200 countries from 2000 to 2025, with estimates for 2026 and forecasts for 2027. An updated bilateral remittance matrix will follow shortly after.
+In early December, Ratha Global will publish the first Global Remittances Report (GRR No. 1, December 2026), together with the Global Remittances Database (GRD). They cover inward and outward remittances for 218 economies from 2000 to 2025, with estimates for 2026 and forecasts for 2027. Updated bilateral matrices will follow.
 
 The World Bank–KNOMAD Migration and Development Brief, which I led for 40 editions, stopped in June 2024. Since then, policymakers, central banks and the remittance industry have had no regular, independent tally of global remittance flows. The GRR aims to fill that gap.
 
