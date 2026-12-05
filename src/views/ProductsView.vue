@@ -66,14 +66,23 @@ const loggedIn = computed(() => Boolean(user.value))
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
 const columns = computed(() =>
-  TIER_COLUMNS.map((column) => ({
-    ...column,
-    products: products.value.filter((p) =>
+  TIER_COLUMNS.map((column) => {
+    const tierProducts = products.value.filter((p) =>
       column.tier === 'professional'
         ? p.tier === 'professional' || !p.tier
         : p.tier === column.tier,
-    ),
-  })),
+    )
+    // The bundle isn't a product row of its own - the column's items
+    // below already are what's in it, so it's represented by the column
+    // as a whole (lead description + one CTA) rather than listed again
+    // alongside them.
+    const bundle = tierProducts.find((p) => p.slug === `${column.tier}-bundle`) ?? null
+    return {
+      ...column,
+      bundle,
+      products: tierProducts.filter((p) => p !== bundle),
+    }
+  }),
 )
 </script>
 
@@ -101,43 +110,66 @@ const columns = computed(() =>
                 <p class="product-column-sublabel">{{ column.sublabel }}</p>
               </div>
 
-              <p v-if="column.products.length === 0" class="product-column-empty">
+              <div v-if="column.bundle" class="product-column-bundle">
+                <p v-if="column.bundle.description" class="product-column-bundle-description">
+                  {{ column.bundle.description }}
+                </p>
+                <RouterLink
+                  v-if="isOwned(column.bundle.id)"
+                  to="/account/owned"
+                  class="product-text-link"
+                >
+                  View in your account<span class="product-text-link-arrow" aria-hidden="true"
+                    >&nbsp;&rarr;</span
+                  >
+                </RouterLink>
+                <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
+                  Request pricing
+                </a>
+              </div>
+
+              <p v-if="!column.bundle && column.products.length === 0" class="product-column-empty">
                 Nothing listed here yet.
               </p>
-              <div v-else class="product-column-list">
-                <div v-for="product in column.products" :key="product.id" class="product-item">
-                  <div class="product-item-header">
-                    <h3 class="product-name">{{ product.name }}</h3>
-                    <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
-                    <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
-                  </div>
-                  <p v-if="product.description" class="product-description">
-                    {{ product.description }}
-                  </p>
+              <template v-else-if="column.products.length > 0">
+                <p v-if="column.bundle" class="product-column-sublist-label">
+                  Available separately
+                </p>
+                <div class="product-column-list">
+                  <div v-for="product in column.products" :key="product.id" class="product-item">
+                    <div class="product-item-header">
+                      <h3 class="product-name">{{ product.name }}</h3>
+                      <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
+                      <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
+                    </div>
+                    <p v-if="product.description" class="product-description">
+                      {{ product.description }}
+                    </p>
 
-                  <RouterLink
-                    v-if="product.content_url"
-                    :to="`/products/${product.slug}`"
-                    class="button product-cta"
-                  >
-                    Preview &amp; download
-                  </RouterLink>
-                  <RouterLink
-                    v-else-if="isOwned(product.id)"
-                    to="/account/owned"
-                    class="product-text-link"
-                  >
-                    View in your account<span class="product-text-link-arrow" aria-hidden="true"
-                      >&nbsp;&rarr;</span
+                    <RouterLink
+                      v-if="product.content_url"
+                      :to="`/products/${product.slug}`"
+                      class="button product-cta"
                     >
-                  </RouterLink>
-                  <a v-else class="product-text-link" :href="contactMailto(product.name)"
-                    >Request via email<span class="product-text-link-arrow" aria-hidden="true"
-                      >&nbsp;&rarr;</span
-                    ></a
-                  >
+                      Preview &amp; download
+                    </RouterLink>
+                    <RouterLink
+                      v-else-if="isOwned(product.id)"
+                      to="/account/owned"
+                      class="product-text-link"
+                    >
+                      View in your account<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </RouterLink>
+                    <a v-else class="product-text-link" :href="contactMailto(product.name)"
+                      >Request via email<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      ></a
+                    >
+                  </div>
                 </div>
-              </div>
+              </template>
             </div>
           </div>
         </div>
@@ -255,6 +287,30 @@ section {
 
 .product-column-sublabel {
   margin: 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+}
+
+/* The bundle isn't a product row - it's the whole column, so it gets a
+   tinted panel right under the header instead of a list entry: its own
+   description plus one CTA, rather than competing with the individually
+   purchasable items for the same "here's a product" visual treatment. */
+.product-column-bundle {
+  margin-bottom: 1.75rem;
+  padding: 1.1rem 1.25rem;
+  background: rgba(36, 59, 83, 0.05);
+}
+
+.product-column-bundle-description {
+  margin: 0 0 0.9rem;
+}
+
+.product-column-sublist-label {
+  margin: 0 0 1rem;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-weight: 700;
