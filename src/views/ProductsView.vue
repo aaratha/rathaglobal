@@ -111,9 +111,6 @@ const columns = computed(() =>
               </div>
 
               <div v-if="column.bundle" class="product-column-bundle">
-                <p v-if="column.bundle.description" class="product-column-bundle-description">
-                  {{ column.bundle.description }}
-                </p>
                 <RouterLink
                   v-if="isOwned(column.bundle.id)"
                   to="/account/owned"
@@ -124,7 +121,7 @@ const columns = computed(() =>
                   >
                 </RouterLink>
                 <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
-                  Request pricing
+                  Get everything below as one bundle
                 </a>
               </div>
 
@@ -295,18 +292,13 @@ section {
   font-size: 0.7rem;
 }
 
-/* The bundle isn't a product row - it's the whole column, so it gets a
-   tinted panel right under the header instead of a list entry: its own
-   description plus one CTA, rather than competing with the individually
-   purchasable items for the same "here's a product" visual treatment. */
+/* The bundle isn't a product row - it's the whole column, so it gets one
+   CTA right under the header instead of a list entry. No description or
+   boxed panel here - that would just restate what the items below
+   already say; "Available separately" is what makes the relationship
+   read correctly without repeating anything. */
 .product-column-bundle {
   margin-bottom: 1.75rem;
-  padding: 1.1rem 1.25rem;
-  background: rgba(36, 59, 83, 0.05);
-}
-
-.product-column-bundle-description {
-  margin: 0 0 0.9rem;
 }
 
 .product-column-sublist-label {
