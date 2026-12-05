@@ -93,44 +93,46 @@ const columns = computed(() =>
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="products.length === 0">No products are available right now.</p>
-        <div v-else class="product-board">
-          <div v-for="column in columns" :key="column.tier" class="product-column">
-            <div class="product-column-header">
-              <h2 class="product-column-title">{{ column.label }}</h2>
-              <p class="product-column-sublabel">{{ column.sublabel }}</p>
-            </div>
+        <div v-else class="product-board-wrap">
+          <div class="product-board">
+            <div v-for="column in columns" :key="column.tier" class="product-column">
+              <div class="product-column-header">
+                <h2 class="product-column-title">{{ column.label }}</h2>
+                <p class="product-column-sublabel">{{ column.sublabel }}</p>
+              </div>
 
-            <p v-if="column.products.length === 0" class="product-column-empty">
-              Nothing listed here yet.
-            </p>
-            <div v-else class="product-column-cards">
-              <div v-for="product in column.products" :key="product.id" class="product-card">
-                <div class="product-card-header">
-                  <h3 class="product-name">{{ product.name }}</h3>
-                  <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
-                  <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
+              <p v-if="column.products.length === 0" class="product-column-empty">
+                Nothing listed here yet.
+              </p>
+              <div v-else class="product-column-list">
+                <div v-for="product in column.products" :key="product.id" class="product-item">
+                  <div class="product-item-header">
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
+                    <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
+                  </div>
+                  <p v-if="product.description" class="product-description">
+                    {{ product.description }}
+                  </p>
+
+                  <RouterLink
+                    v-if="product.content_url"
+                    :to="`/products/${product.slug}`"
+                    class="button product-cta"
+                  >
+                    Preview &amp; download
+                  </RouterLink>
+                  <RouterLink
+                    v-else-if="isOwned(product.id)"
+                    to="/account/owned"
+                    class="button product-secondary-cta"
+                  >
+                    View in your account
+                  </RouterLink>
+                  <a v-else class="button product-cta" :href="contactMailto(product.name)"
+                    >Request via email</a
+                  >
                 </div>
-                <p v-if="product.description" class="product-description">
-                  {{ product.description }}
-                </p>
-
-                <RouterLink
-                  v-if="product.content_url"
-                  :to="`/products/${product.slug}`"
-                  class="button product-cta"
-                >
-                  Preview &amp; download
-                </RouterLink>
-                <RouterLink
-                  v-else-if="isOwned(product.id)"
-                  to="/account/owned"
-                  class="button product-secondary-cta"
-                >
-                  View in your account
-                </RouterLink>
-                <a v-else class="button product-cta" :href="contactMailto(product.name)"
-                  >Request via email</a
-                >
               </div>
             </div>
           </div>
@@ -171,19 +173,19 @@ section {
   margin-bottom: 1.5rem;
 }
 
-/* A horizontally-scrolling board of tier columns rather than one flat
-   grid - open/professional/enterprise read as three distinct lists
-   instead of an undifferentiated pile of cards. Same scroll-shadow trick
-   as SubscribeView's .feature-chart-wrap: two "cover" gradients
-   (attachment: local, scrolling with the content) sit over two "shadow"
-   gradients (attachment: scroll, pinned to the viewport), so a shadow
-   only shows on the edge there's actually more to scroll to. */
-.product-board {
-  display: flex;
-  gap: 1.5rem;
+/* One cohesive comparison panel (single border, thin dividers between
+   columns) rather than three separate floating card-grids - closer to how
+   Linear/Vercel's pricing tables read as one object with three regions,
+   not an undifferentiated pile of cards. Horizontal scroll is a mobile
+   fallback for when the columns don't fit, not the primary interaction -
+   same scroll-shadow trick as SubscribeView's .feature-chart-wrap: two
+   "cover" gradients (attachment: local, scrolling with the content) sit
+   over two "shadow" gradients (attachment: scroll, pinned to the
+   viewport), so a shadow only shows on the edge there's actually more to
+   scroll to. */
+.product-board-wrap {
   margin-top: 1.5rem;
   overflow-x: auto;
-  padding-bottom: 0.5rem;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   background-image:
@@ -205,23 +207,33 @@ section {
   background-attachment: local, local, scroll, scroll;
 }
 
-.product-column {
+.product-board {
   display: flex;
-  flex: 1 1 16rem;
-  flex-direction: column;
-  min-width: 16rem;
+  min-width: 48rem;
+  border: 1px solid rgba(168, 137, 88, 0.35);
+  background: var(--color-paper);
+}
+
+.product-column {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 1.75rem 1.5rem;
   scroll-snap-align: start;
 }
 
+.product-column + .product-column {
+  border-left: 1px solid rgba(168, 137, 88, 0.35);
+}
+
 .product-column-header {
-  margin-bottom: 1rem;
-  padding-bottom: 0.6rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
 .product-column-title {
-  margin: 0 0 0.2rem;
-  font-size: 1.1rem;
+  margin: 0 0 0.3rem;
+  font-size: 1.2rem;
 }
 
 .product-column-title::after {
@@ -244,53 +256,42 @@ section {
   font-size: 0.9rem;
 }
 
-/* Each column scrolls on its own once it has enough cards, instead of
-   stretching the whole board to fit the tallest column. */
-.product-column-cards {
+.product-column-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  max-height: 36rem;
-  overflow-y: auto;
-  padding-right: 0.25rem;
 }
 
-/* Same layered hover lift used by the home page's post cards (HomeView.vue
-   .latest-post-card/.featured-post-card) - a soft lift + shadow instead of
-   a flat bordered box sitting dead on the page. */
-.product-card {
+/* A plain list row (divider between items, no border/shadow/hover-lift of
+   its own) - this is one region of a shared comparison panel, not a
+   standalone card competing for attention the way a catalog grid would. */
+.product-item {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
-  background: var(--color-paper);
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-  transition:
-    transform 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+  padding: 1.25rem 0;
 }
 
-.product-card:hover,
-.product-card:focus-within {
-  transform: translateY(-3px);
-  border-color: var(--color-terracotta);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.03),
-    0 3px 8px rgba(0, 0, 0, 0.05),
-    0 10px 20px rgba(0, 0, 0, 0.06);
+.product-item:first-child {
+  padding-top: 0;
 }
 
-.product-card-header {
+.product-item:last-child {
+  padding-bottom: 0;
+}
+
+.product-item + .product-item {
+  border-top: 1px solid rgba(168, 137, 88, 0.2);
+}
+
+.product-item-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .product-name {
   margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
 }
 
 .product-name::after {
@@ -302,7 +303,6 @@ section {
 .product-owned-tag,
 .product-open-access-tag {
   flex-shrink: 0;
-  margin: 0.15rem 0 0;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--color-moss);
   color: var(--color-moss);
@@ -313,16 +313,13 @@ section {
   font-size: 0.68rem;
 }
 
-/* Grows to fill the card so every card's button lands at the same height
-   regardless of how long its description runs. */
 .product-description {
-  flex: 1;
   margin: 0;
 }
 
 .product-cta {
   align-self: flex-start;
-  margin-top: 0.75rem;
+  margin-top: 0.9rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
@@ -341,7 +338,7 @@ section {
    "do this now" for attention. */
 .product-secondary-cta {
   align-self: flex-start;
-  margin-top: 0.75rem;
+  margin-top: 0.9rem;
 }
 
 .products-note {
