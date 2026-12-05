@@ -4,13 +4,22 @@ import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 
+type Tier = 'open' | 'professional' | 'enterprise'
+
 interface Product {
   id: string
   slug: string
   name: string
   description: string | null
   content_url: string | null
+  tier: Tier | null
 }
+
+const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
+  { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone' },
+  { tier: 'professional', label: 'Professional', sublabel: '1 named user' },
+  { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 users' },
+]
 
 const { user } = useAuth()
 const products = ref<Product[]>([])
@@ -21,7 +30,7 @@ const error = ref('')
 onMounted(async () => {
   const { data, error: queryError } = await supabase
     .from('products')
-    .select('id, slug, name, description, content_url')
+    .select('id, slug, name, description, content_url, tier')
     .order('name')
 
   if (queryError) {
@@ -52,6 +61,20 @@ function contactMailto(name: string) {
 }
 
 const loggedIn = computed(() => Boolean(user.value))
+
+// Ungrouped/unrecognized tiers fall back to 'professional' rather than
+// disappearing, so a product never silently drops off the page just for
+// missing a tier value.
+const columns = computed(() =>
+  TIER_COLUMNS.map((column) => ({
+    ...column,
+    products: products.value.filter((p) =>
+      column.tier === 'professional'
+        ? p.tier === 'professional' || !p.tier
+        : p.tier === column.tier,
+    ),
+  })),
+)
 </script>
 
 <template>
@@ -70,34 +93,46 @@ const loggedIn = computed(() => Boolean(user.value))
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="products.length === 0">No products are available right now.</p>
-        <div v-else class="product-list">
-          <div v-for="product in products" :key="product.id" class="product-card">
-            <div class="product-card-header">
-              <h2 class="product-name">{{ product.name }}</h2>
-              <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
-              <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
+        <div v-else class="product-board">
+          <div v-for="column in columns" :key="column.tier" class="product-column">
+            <div class="product-column-header">
+              <h2 class="product-column-title">{{ column.label }}</h2>
+              <p class="product-column-sublabel">{{ column.sublabel }}</p>
             </div>
-            <p v-if="product.description" class="product-description">
-              {{ product.description }}
-            </p>
 
-            <RouterLink
-              v-if="product.content_url"
-              :to="`/products/${product.slug}`"
-              class="button product-cta"
-            >
-              Preview &amp; download
-            </RouterLink>
-            <RouterLink
-              v-else-if="isOwned(product.id)"
-              to="/account/owned"
-              class="button product-secondary-cta"
-            >
-              View in your account
-            </RouterLink>
-            <a v-else class="button product-cta" :href="contactMailto(product.name)"
-              >Request via email</a
-            >
+            <p v-if="column.products.length === 0" class="product-column-empty">
+              Nothing listed here yet.
+            </p>
+            <div v-else class="product-column-cards">
+              <div v-for="product in column.products" :key="product.id" class="product-card">
+                <div class="product-card-header">
+                  <h3 class="product-name">{{ product.name }}</h3>
+                  <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
+                  <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
+                </div>
+                <p v-if="product.description" class="product-description">
+                  {{ product.description }}
+                </p>
+
+                <RouterLink
+                  v-if="product.content_url"
+                  :to="`/products/${product.slug}`"
+                  class="button product-cta"
+                >
+                  Preview &amp; download
+                </RouterLink>
+                <RouterLink
+                  v-else-if="isOwned(product.id)"
+                  to="/account/owned"
+                  class="button product-secondary-cta"
+                >
+                  View in your account
+                </RouterLink>
+                <a v-else class="button product-cta" :href="contactMailto(product.name)"
+                  >Request via email</a
+                >
+              </div>
+            </div>
           </div>
         </div>
 
@@ -128,7 +163,7 @@ section {
 }
 
 .content-container {
-  max-width: 48rem;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
@@ -136,11 +171,64 @@ section {
   margin-bottom: 1.5rem;
 }
 
-.product-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+/* A horizontally-scrolling board of tier columns rather than one flat
+   grid - open/professional/enterprise read as three distinct lists
+   instead of an undifferentiated pile of cards. */
+.product-board {
+  display: flex;
   gap: 1.5rem;
-  margin-top: 1rem;
+  margin-top: 1.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.product-column {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  min-width: 16rem;
+}
+
+.product-column-header {
+  margin-bottom: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+}
+
+.product-column-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+}
+
+.product-column-title::after {
+  display: none;
+}
+
+.product-column-sublabel {
+  margin: 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+}
+
+.product-column-empty {
+  margin: 0;
+  color: var(--color-moss);
+  font-size: 0.9rem;
+}
+
+/* Each column scrolls on its own once it has enough cards, instead of
+   stretching the whole board to fit the tallest column. */
+.product-column-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 36rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 /* Same layered hover lift used by the home page's post cards (HomeView.vue

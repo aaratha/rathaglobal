@@ -13,6 +13,10 @@
 --     inserted by hand once payment's arranged outside this schema.
 --   - neither set: "request via email" - nothing to open yet (a bundle, or
 --     an item that's contact-only regardless of payment).
+-- Separately, tier ('open' | 'professional' | 'enterprise') is just which
+-- column a product lists under on the Products page - orthogonal to the
+-- above, since e.g. grr-report is self-serve but still a professional-tier
+-- item.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -31,6 +35,16 @@ create table if not exists public.products (
   content_url text,
   created_at timestamptz not null default now()
 );
+
+-- Which column a product lists under on the Products page. Independent of
+-- content_url/storage_path - e.g. grr-report is a 'professional'-tier item
+-- that happens to be self-serve, same tier as professional-bundle which
+-- isn't. Added via ALTER for the same reason storage_path is below.
+alter table public.products add column if not exists tier text;
+
+alter table public.products drop constraint if exists products_tier_valid;
+alter table public.products add constraint products_tier_valid
+  check (tier is null or tier in ('open', 'professional', 'enterprise'));
 
 -- Paid one-time file: its object path inside the private product-files
 -- Storage bucket, e.g. 'grr-report/global-remittances-report-2026.pdf'.
@@ -131,58 +145,66 @@ create trigger on_auth_user_created
 -- the actual files to the private product-files bucket (Storage ->
 -- product-files in the dashboard) at these exact object paths before
 -- anyone with a purchases row tries to open one.
-insert into public.products (slug, name, description, content_url, storage_path) values
+insert into public.products (slug, name, description, content_url, storage_path, tier) values
   (
     'open-access-report',
     'Global Remittances Report (Open Access)',
     'The Remittances Report, 2000-2024 edition - free for everyone.',
     '/products/open-access-report/report.pdf',
-    null
+    null,
+    'open'
   ),
   (
     'open-access-data',
     'Country Remittances Data (Open Access)',
     'Inward and outward remittances by country, 2000-2024 - free for everyone.',
     '/products/open-access-data/data.csv',
-    null
+    null,
+    'open'
   ),
   (
     'professional-bundle',
     'Professional Bundle',
     'Remittances Report + Insights + Regional Annexes, 2000-2026, for one named user.',
     null,
-    null
-  ),
-  (
-    'enterprise-bundle',
-    'Enterprise Bundle',
-    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (10,600+ corridors), for up to 10 users.',
     null,
-    null
+    'professional'
   ),
   (
     'grr-report',
     'Remittances Report + Insights + Regional Annexes',
     'The December 2026 edition of the Global Remittances Report, one-time purchase.',
     null,
-    'grr-report/global-remittances-report-2026.pdf'
+    'grr-report/global-remittances-report-2026.pdf',
+    'professional'
   ),
   (
     'country-time-series',
     'Country time series (2000-2026)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for about 200 countries, one-time purchase.',
     null,
-    'country-time-series/country-time-series-2000-2026.csv'
+    'country-time-series/country-time-series-2000-2026.csv',
+    'professional'
+  ),
+  (
+    'enterprise-bundle',
+    'Enterprise Bundle',
+    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (10,600+ corridors), for up to 10 users.',
+    null,
+    null,
+    'enterprise'
   ),
   (
     'bilateral-remittance-matrix',
     'Bilateral remittance matrix (10,600+ corridors)',
     'The full bilateral remittance matrix, estimating flows across more than 10,600 corridors - an enterprise-level item, available on request.',
     null,
-    null
+    null,
+    'enterprise'
   )
 on conflict (slug) do update set
   name = excluded.name,
   description = excluded.description,
   content_url = excluded.content_url,
-  storage_path = excluded.storage_path;
+  storage_path = excluded.storage_path,
+  tier = excluded.tier;
