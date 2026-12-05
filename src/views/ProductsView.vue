@@ -129,7 +129,7 @@ const columns = computed(() =>
                   >
                     View in your account
                   </RouterLink>
-                  <a v-else class="button product-cta" :href="contactMailto(product.name)"
+                  <a v-else class="button product-secondary-cta" :href="contactMailto(product.name)"
                     >Request via email</a
                   >
                 </div>
