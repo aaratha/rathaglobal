@@ -181,7 +181,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'country-time-series',
     'Country time series (2000-2026)',
-    'Annual inward and outward remittances and remittances-to-GDP ratios for about 200 countries, one-time purchase.',
+    'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies, one-time purchase.',
     null,
     'country-time-series/country-time-series-2000-2026.csv',
     'professional'
@@ -189,15 +189,15 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (10,600+ corridors), for up to 10 users.',
+    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 11,100 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
   ),
   (
     'bilateral-remittance-matrix',
-    'Bilateral remittance matrix (10,600+ corridors)',
-    'The full bilateral remittance matrix, estimating flows across more than 10,600 corridors - an enterprise-level item, available on request.',
+    'Bilateral remittance matrix (about 11,100 corridors)',
+    'The full bilateral remittance matrix, estimating flows across about 11,100 corridors - an enterprise-level item, available on request.',
     null,
     null,
     'enterprise'
