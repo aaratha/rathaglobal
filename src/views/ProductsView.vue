@@ -110,21 +110,6 @@ const columns = computed(() =>
                 <p class="product-column-sublabel">{{ column.sublabel }}</p>
               </div>
 
-              <div v-if="column.bundle" class="product-column-bundle">
-                <RouterLink
-                  v-if="isOwned(column.bundle.id)"
-                  to="/account/owned"
-                  class="product-text-link"
-                >
-                  View in your account<span class="product-text-link-arrow" aria-hidden="true"
-                    >&nbsp;&rarr;</span
-                  >
-                </RouterLink>
-                <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
-                  Get everything below as one bundle
-                </a>
-              </div>
-
               <p v-if="!column.bundle && column.products.length === 0" class="product-column-empty">
                 Nothing listed here yet.
               </p>
@@ -165,6 +150,21 @@ const columns = computed(() =>
                   </div>
                 </div>
               </template>
+
+              <div v-if="column.bundle" class="product-column-bundle">
+                <RouterLink
+                  v-if="isOwned(column.bundle.id)"
+                  to="/account/owned"
+                  class="product-text-link"
+                >
+                  View in your account<span class="product-text-link-arrow" aria-hidden="true"
+                    >&nbsp;&rarr;</span
+                  >
+                </RouterLink>
+                <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
+                  Buy as bundle
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -291,12 +291,12 @@ section {
 }
 
 /* The bundle isn't a product row - it's the whole column, so it gets one
-   CTA right under the header instead of a list entry. No description or
-   boxed panel here - that would just restate what the items below
-   already say; "Included in bundle" is what makes the relationship read
-   correctly without repeating anything. */
+   CTA at the bottom, after what it bundles, instead of a list entry of
+   its own. No description or boxed panel here - that would just restate
+   what the items above already say; "Included in bundle" is what makes
+   the relationship read correctly without repeating anything. */
 .product-column-bundle {
-  margin-bottom: 1.75rem;
+  margin-top: 1.75rem;
 }
 
 .product-column-sublist-label {
@@ -392,12 +392,15 @@ section {
 }
 
 .product-cta {
-  align-self: flex-start;
+  display: block;
+  width: 100%;
+  align-self: stretch;
   margin-top: 0.3rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
   font-weight: 700;
+  text-align: center;
 }
 
 .product-cta:hover,
