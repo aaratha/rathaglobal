@@ -17,7 +17,7 @@ interface Product {
 
 const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
   { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone' },
-  { tier: 'professional', label: 'Professional', sublabel: '1 named user' },
+  { tier: 'professional', label: 'Professional', sublabel: '1 user' },
   { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 users' },
 ]
 
@@ -188,7 +188,7 @@ section {
    viewport), so a shadow only shows on the edge there's actually more to
    scroll to. */
 .product-board-wrap {
-  margin-top: 1.5rem;
+  margin-top: 2.25rem;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
@@ -230,7 +230,7 @@ section {
   flex: 1 1 19rem;
   flex-shrink: 0;
   min-width: 19rem;
-  padding: 1.75rem 1.5rem;
+  padding: 2.25rem 1.75rem;
   scroll-snap-align: start;
 }
 
@@ -239,8 +239,8 @@ section {
 }
 
 .product-column-header {
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
@@ -280,7 +280,8 @@ section {
 .product-item {
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 0;
+  gap: 0.6rem;
+  padding: 1.75rem 0;
 }
 
 .product-item:first-child {
@@ -303,7 +304,7 @@ section {
 }
 
 .product-name {
-  margin: 0 0 0.5rem;
+  margin: 0;
   font-size: 1.1rem;
 }
 
@@ -313,11 +314,25 @@ section {
 
 /* Quiet moss-bordered tag, matching the eyebrow/column-label convention
    used elsewhere on the site for small uppercase status labels. */
-.product-owned-tag,
-.product-open-access-tag {
+.product-owned-tag {
   flex-shrink: 0;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+}
+
+/* Same label, no box around it - just highlighted text, since every
+   free item carries this tag and a bordered pill on every row piled on
+   top of everything else here. */
+.product-open-access-tag {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.2rem 0;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-weight: 700;
@@ -332,7 +347,7 @@ section {
 
 .product-cta {
   align-self: flex-start;
-  margin-top: 0.9rem;
+  margin-top: 0.3rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
@@ -353,7 +368,7 @@ section {
    grr-section's CTA link. */
 .product-text-link {
   align-self: flex-start;
-  margin-top: 0.9rem;
+  margin-top: 0.3rem;
   font-weight: 700;
   text-decoration: none;
 }
