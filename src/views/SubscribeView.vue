@@ -592,9 +592,13 @@ section {
 /* "Custom work" is a real offering, not a footnote - a tinted panel (same
    treatment as .help-featured on the homepage) gives it the weight of
    actual content instead of burying it in the small print. */
+/* Sits flush against the table above (same background tint, no gap) with
+   a divider instead of a margin, so it reads as one continuous card
+   rather than two separate boxes stacked with a gap between them. */
 .tier-custom-work {
-  margin-top: 1.5rem;
+  margin-top: 0;
   padding: 1.1rem 1.25rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
   background: rgba(36, 59, 83, 0.05);
 }
 
