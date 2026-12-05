@@ -68,6 +68,10 @@ const router = createRouter({
       },
     },
     {
+      path: '/products/:slug',
+      component: () => import('../views/ProductDetailView.vue'),
+    },
+    {
       path: '/login',
       component: () => import('../views/LoginView.vue'),
       meta: {
