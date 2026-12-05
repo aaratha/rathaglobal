@@ -191,29 +191,6 @@ onUnmounted(() => {
               members receive a discount.
             </p>
           </div>
-
-          <div class="tier-custom-work">
-            <p>
-              <strong>Custom work, priced on request:</strong> specific country time series and
-              remittance corridors, expert consultations, advance access up to 72 hours before
-              public release, country and corridor studies, Global Finance Factsheets, projections
-              and policy briefs.
-            </p>
-          </div>
-
-          <p class="tier-contact">
-            Subscribe or ask a question:
-            <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
-              >contact@rathaglobal.com</a
-            >
-          </p>
-
-          <p class="tier-disclaimer">
-            Ratha Global is an independent firm with no affiliation with any government,
-            international organization or remittance company. It supports public and private sector
-            clients in the areas of remittances, diaspora finance, credit enhancement, and
-            innovative capital solutions.
-          </p>
         </div>
       </div>
     </section>
@@ -300,6 +277,35 @@ onUnmounted(() => {
               in sovereign credit ratings.
             </p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Custom work and contact">
+      <div class="content-container">
+        <div class="tier-notes">
+          <div class="tier-custom-work">
+            <p>
+              <strong>Custom work, priced on request:</strong> specific country time series and
+              remittance corridors, expert consultations, advance access up to 72 hours before
+              public release, country and corridor studies, Global Finance Factsheets, projections
+              and policy briefs.
+            </p>
+          </div>
+
+          <p class="tier-contact">
+            Subscribe or ask a question:
+            <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
+              >contact@rathaglobal.com</a
+            >
+          </p>
+
+          <p class="tier-disclaimer">
+            Ratha Global is an independent firm with no affiliation with any government,
+            international organization or remittance company. It supports public and private sector
+            clients in the areas of remittances, diaspora finance, credit enhancement, and
+            innovative capital solutions.
+          </p>
         </div>
       </div>
     </section>
