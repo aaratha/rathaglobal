@@ -58,18 +58,24 @@ const router = createRouter({
       path: '/solutions/:slug',
       component: () => import('../views/SolutionView.vue'),
     },
+    // Temporarily pointed at ComingSoonView instead of ProductsView /
+    // ProductDetailView while the catalog isn't ready to show - swap the
+    // two components back in to restore it, nothing else has changed.
     {
       path: '/products',
-      component: () => import('../views/ProductsView.vue'),
+      component: () => import('../views/ComingSoonView.vue'),
       meta: {
         title: 'Products | Ratha Global',
-        description:
-          'Reports and data products from Ratha Global, including the Global Remittances Report and Database.',
+        description: 'Reports and data products from Ratha Global - coming soon.',
+        noindex: true,
       },
     },
     {
       path: '/products/:slug',
-      component: () => import('../views/ProductDetailView.vue'),
+      component: () => import('../views/ComingSoonView.vue'),
+      meta: {
+        noindex: true,
+      },
     },
     {
       path: '/login',
