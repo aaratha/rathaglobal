@@ -8,7 +8,7 @@ const year = new Date().getFullYear()
   <footer>
     <div class="footer-content">
       <div class="footer-brand">
-        <img src="/ratha_global_new_no_border.png" alt="Ratha Global logo">
+        <img src="/ratha_global_new_no_border.png" alt="Ratha Global logo" />
         <div>
           <p class="brand-name">RATHA GLOBAL</p>
           <p class="tagline">Advice, analytics, and solutions for global development finance.</p>
@@ -24,7 +24,13 @@ const year = new Date().getFullYear()
       </nav>
     </div>
 
-    <p class="copyright">&copy; {{ year }} Ratha Global. All rights reserved.</p>
+    <p class="copyright">
+      &copy; {{ year }} Ratha Global. All rights reserved.
+      <span class="legal-links">
+        <RouterLink to="/privacy">Privacy Policy</RouterLink>
+        <RouterLink to="/terms">Terms of Service</RouterLink>
+      </span>
+    </p>
   </footer>
 </template>
 
@@ -97,6 +103,24 @@ nav a:focus-visible {
   color: var(--color-moss);
   font-size: 0.82rem;
   text-align: center;
+}
+
+.legal-links {
+  display: inline-flex;
+  gap: 1rem;
+  margin-left: 1rem;
+}
+
+.legal-links a {
+  color: var(--color-moss);
+  text-decoration: underline;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.legal-links a:hover,
+.legal-links a:focus-visible {
+  color: var(--color-terracotta);
 }
 
 @media (max-width: 640px) {
