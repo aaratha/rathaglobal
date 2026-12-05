@@ -209,14 +209,19 @@ section {
 
 .product-board {
   display: flex;
-  min-width: 48rem;
   border: 1px solid rgba(168, 137, 88, 0.35);
   background: var(--color-paper);
 }
 
+/* flex-shrink: 0 (plus the matching min-width) keeps each column at a
+   comfortable reading width on narrow screens instead of all three
+   squeezing evenly into whatever viewport width is available - that's
+   what .product-board-wrap's horizontal scroll is for. They still grow
+   to share any extra space evenly once there's room for all three. */
 .product-column {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 19rem;
+  flex-shrink: 0;
+  min-width: 19rem;
   padding: 1.75rem 1.5rem;
   scroll-snap-align: start;
 }
