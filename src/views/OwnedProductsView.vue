@@ -9,18 +9,23 @@ interface OwnedProduct {
   name: string
   description: string | null
   content_url: string | null
+  storage_path: string | null
 }
 
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])
 const loading = ref(true)
 const error = ref('')
+// Keyed by product id - set while that product's signed URL is being
+// minted, so only the button that was clicked shows "Preparing…".
+const openPending = ref<Set<string>>(new Set())
+const openError = ref<Record<string, string>>({})
 
 onMounted(async () => {
   if (!user.value) return
   const { data, error: queryError } = await supabase
     .from('purchases')
-    .select('products ( id, name, description, content_url )')
+    .select('products ( id, name, description, content_url, storage_path )')
     .eq('user_id', user.value.id)
 
   if (queryError) {
@@ -36,6 +41,29 @@ onMounted(async () => {
 function contactMailto(name: string) {
   const subject = `Access request – ${name}`
   return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}`
+}
+
+// storage_path lives in a private bucket - RLS only lets this resolve to a
+// URL for a user with a matching purchases row (see schema.sql), and the
+// link expires shortly after, so there's nothing long-lived to leak if
+// it's shared around.
+async function openStoredFile(product: OwnedProduct) {
+  if (!product.storage_path) return
+  openError.value = { ...openError.value, [product.id]: '' }
+  openPending.value = new Set(openPending.value).add(product.id)
+  try {
+    const { data, error: signError } = await supabase.storage
+      .from('product-files')
+      .createSignedUrl(product.storage_path, 60)
+    if (signError || !data?.signedUrl) throw signError ?? new Error('No signed URL returned')
+    window.open(data.signedUrl, '_blank', 'noopener')
+  } catch {
+    openError.value = { ...openError.value, [product.id]: "Couldn't open this file - try again." }
+  } finally {
+    const next = new Set(openPending.value)
+    next.delete(product.id)
+    openPending.value = next
+  }
 }
 </script>
 
@@ -65,9 +93,21 @@ function contactMailto(name: string) {
               rel="noopener"
               >Open</a
             >
+            <button
+              v-else-if="product.storage_path"
+              type="button"
+              class="button owned-product-access"
+              :disabled="openPending.has(product.id)"
+              @click="openStoredFile(product)"
+            >
+              {{ openPending.has(product.id) ? 'Preparing…' : 'Open' }}
+            </button>
             <a v-else class="button owned-product-secondary" :href="contactMailto(product.name)"
               >Contact us for access</a
             >
+            <p v-if="openError[product.id]" class="form-error owned-product-error" role="alert">
+              {{ openError[product.id] }}
+            </p>
           </div>
         </div>
       </div>
@@ -162,6 +202,17 @@ section {
 .owned-product-access:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
+}
+
+.owned-product-access:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.owned-product-error {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
 }
 
 /* Deliberately left on the plain `.button` look (paper/indigo, brass

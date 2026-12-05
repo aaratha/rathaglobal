@@ -1,12 +1,18 @@
 -- Run in the Supabase SQL editor (or via `supabase db push`) on a fresh
 -- project. Backs the account / products / purchase history / owned products
 -- pages: a product is something a user can access (a report, a database
--- tier, ...); a purchase links a user to a product they own. Products with
--- content_url set are open access - anyone can open them straight from the
--- Products page, no account or purchase needed. Products with no
--- content_url are "request via email" - there's no self-serve checkout
--- yet, so access is granted by hand (insert a purchases row once payment's
--- arranged) and shows up for that user on the owned-products page.
+-- tier, ...); a purchase links a user to a product they own. A product is
+-- one of three things, decided by which of content_url/storage_path is set:
+--   - content_url set: open access - a public/ path anyone can open
+--     straight from the Products page, no account or purchase needed.
+--   - storage_path set: a paid one-time file - lives in the private
+--     product-files Storage bucket below, and is only readable by a user
+--     with a matching purchases row (see the storage.objects policy).
+--     OwnedProductsView mints a short-lived signed URL for it on click -
+--     there's no self-serve checkout yet, so the purchases row itself is
+--     inserted by hand once payment's arranged outside this schema.
+--   - neither set: "request via email" - nothing to open yet (a bundle, or
+--     an item that's contact-only regardless of payment).
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -19,12 +25,31 @@ create table if not exists public.products (
   slug text not null unique,
   name text not null,
   description text,
-  -- Where the content lives, e.g. a storage path or external URL to the
-  -- report/data file. Set means "open access, anyone can open it from the
-  -- Products page"; null means "request via email".
+  -- Open access: a public/ path (or external URL) anyone can open from
+  -- the Products page. See the file header for how this, storage_path and
+  -- "neither" are handled differently.
   content_url text,
   created_at timestamptz not null default now()
 );
+
+-- Paid one-time file: its object path inside the private product-files
+-- Storage bucket, e.g. 'grr-report/global-remittances-report-2026.pdf'.
+-- Readable only by a user with a matching purchases row (see the
+-- storage.objects policy below), via a signed URL minted on demand -
+-- never exposed as a direct link the way content_url is. Added via ALTER
+-- rather than inline above so this also lands on a products table that
+-- already existed before storage_path did.
+alter table public.products add column if not exists storage_path text;
+
+alter table public.products drop constraint if exists products_content_url_or_storage_path_not_both;
+alter table public.products add constraint products_content_url_or_storage_path_not_both
+  check (content_url is null or storage_path is null);
+
+-- Private bucket for paid one-time files (see storage_path above). Not
+-- public - every read goes through the policy below, never a bare URL.
+insert into storage.buckets (id, name, public)
+values ('product-files', 'product-files', false)
+on conflict (id) do nothing;
 
 create table if not exists public.purchases (
   id uuid primary key default gen_random_uuid(),
@@ -57,6 +82,24 @@ drop policy if exists "purchases_select_own" on public.purchases;
 create policy "purchases_select_own" on public.purchases
   for select using (auth.uid() = user_id);
 
+-- product-files Storage objects: readable only by a signed-in user who
+-- owns the product that object belongs to - the same check
+-- createSignedUrl() runs before it'll mint a URL, so there's no separate
+-- "download" endpoint to keep in sync with purchases. storage.objects.name
+-- is the full object path, matched 1:1 against products.storage_path.
+drop policy if exists "product_files_select_if_purchased" on storage.objects;
+create policy "product_files_select_if_purchased" on storage.objects
+  for select using (
+    bucket_id = 'product-files'
+    and exists (
+      select 1
+      from public.purchases pu
+      join public.products pr on pr.id = pu.product_id
+      where pu.user_id = auth.uid()
+        and pr.storage_path = storage.objects.name
+    )
+  );
+
 -- Auto-create a profile row when a new auth user signs up.
 create or replace function public.handle_new_user()
 returns trigger
@@ -78,55 +121,68 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- Seed the Global Remittances Report & Database catalog (see
--- SubscribeView.vue for the matching public descriptions). The two Open
--- Access items get a content_url below (fill in the real storage/external
--- URL before running this) so they're directly accessible from the
--- Products page; everything else is request-via-email until there's a
--- self-serve checkout.
-insert into public.products (slug, name, description, content_url) values
+-- SubscribeView.vue for the matching public descriptions).
+--
+-- The two Open Access items get a content_url below - a path under
+-- public/products/<slug>/ - so drop the actual files there under these
+-- names before running this.
+--
+-- grr-report and country-time-series get a storage_path instead - upload
+-- the actual files to the private product-files bucket (Storage ->
+-- product-files in the dashboard) at these exact object paths before
+-- anyone with a purchases row tries to open one.
+insert into public.products (slug, name, description, content_url, storage_path) values
   (
     'open-access-report',
     'Global Remittances Report (Open Access)',
     'The Remittances Report, 2000-2024 edition - free for everyone.',
-    'https://example.com/replace-with-open-access-report-url'
+    '/products/open-access-report/report.pdf',
+    null
   ),
   (
     'open-access-data',
     'Country Remittances Data (Open Access)',
     'Inward and outward remittances by country, 2000-2024 - free for everyone.',
-    'https://example.com/replace-with-open-access-data-url'
+    '/products/open-access-data/data.csv',
+    null
   ),
   (
     'professional-bundle',
     'Professional Bundle',
     'Remittances Report + Insights + Regional Annexes, 2000-2026, for one named user.',
+    null,
     null
   ),
   (
     'enterprise-bundle',
     'Enterprise Bundle',
     'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (10,600+ corridors), for up to 10 users.',
+    null,
     null
   ),
   (
     'grr-report',
     'Remittances Report + Insights + Regional Annexes',
     'The December 2026 edition of the Global Remittances Report, one-time purchase.',
-    null
+    null,
+    'grr-report/global-remittances-report-2026.pdf'
   ),
   (
     'country-time-series',
     'Country time series (2000-2026)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for about 200 countries, one-time purchase.',
-    null
+    null,
+    'country-time-series/country-time-series-2000-2026.csv'
   ),
   (
     'bilateral-remittance-matrix',
     'Bilateral remittance matrix (10,600+ corridors)',
     'The full bilateral remittance matrix, estimating flows across more than 10,600 corridors - an enterprise-level item, available on request.',
+    null,
     null
   )
 on conflict (slug) do update set
   name = excluded.name,
   description = excluded.description,
-  content_url = excluded.content_url;
+  content_url = excluded.content_url,
+  storage_path = excluded.storage_path;
