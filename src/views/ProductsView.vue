@@ -162,7 +162,7 @@ const columns = computed(() =>
                   >
                 </RouterLink>
                 <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
-                  Buy as bundle
+                  Request bundle
                 </a>
               </div>
             </div>
