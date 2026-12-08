@@ -399,3 +399,36 @@ join public.products item
   on item.slug in ('grr-report', 'country-time-series', 'bilateral-remittance-matrix')
 where eb.slug = 'enterprise-bundle'
 on conflict do nothing;
+
+-- Used by the download-product Edge Function to stamp a downloaded PDF
+-- with its owner's license number (if any) alongside their name. Runs as
+-- SECURITY DEFINER so it can read license_seats/licenses regardless of
+-- who's named on them (a seat holder who isn't the purchaser can't select
+-- the licenses row directly - see licenses_select_own), but the p_user =
+-- auth.uid() check means it only ever returns data about the caller
+-- themselves, never anyone else's.
+create or replace function public.license_number_for(p_user uuid, p_product_id uuid)
+returns text
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select ls.license_number
+  from public.license_seats ls
+  join public.licenses li on li.id = ls.license_id
+  where ls.user_id = p_user
+    and p_user = auth.uid()
+    and ls.status = 'active'
+    and (
+      li.product_id = p_product_id
+      or exists (
+        select 1 from public.bundle_items bi
+        where bi.bundle_product_id = li.product_id and bi.item_product_id = p_product_id
+      )
+    )
+  limit 1;
+$$;
+
+revoke all on function public.license_number_for(uuid, uuid) from public, anon;
+grant execute on function public.license_number_for(uuid, uuid) to authenticated;

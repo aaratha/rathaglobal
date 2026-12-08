@@ -6,6 +6,7 @@ import { useAuth } from '../composables/useAuth'
 
 interface OwnedProduct {
   id: string
+  slug: string
   name: string
   description: string | null
   content_url: string | null
@@ -25,7 +26,7 @@ onMounted(async () => {
   if (!user.value) return
   const { data, error: queryError } = await supabase
     .from('purchases')
-    .select('products ( id, name, description, content_url, storage_path )')
+    .select('products ( id, slug, name, description, content_url, storage_path )')
     .eq('user_id', user.value.id)
 
   if (queryError) {
@@ -43,20 +44,24 @@ function contactMailto(name: string) {
   return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}`
 }
 
-// storage_path lives in a private bucket - RLS only lets this resolve to a
-// URL for a user with a matching purchases row (see schema.sql), and the
-// link expires shortly after, so there's nothing long-lived to leak if
-// it's shared around.
+// storage_path lives in a private bucket - the download-product Edge
+// Function is what actually fetches it (RLS there only lets that succeed
+// for a user with a matching purchases row, same as a signed URL would),
+// and stamps the caller's name/license number onto a PDF's first page
+// before returning it. The blob URL this creates is only ever held in
+// this tab, so there's nothing long-lived to leak if it's shared around.
 async function openStoredFile(product: OwnedProduct) {
   if (!product.storage_path) return
   openError.value = { ...openError.value, [product.id]: '' }
   openPending.value = new Set(openPending.value).add(product.id)
   try {
-    const { data, error: signError } = await supabase.storage
-      .from('product-files')
-      .createSignedUrl(product.storage_path, 60)
-    if (signError || !data?.signedUrl) throw signError ?? new Error('No signed URL returned')
-    window.open(data.signedUrl, '_blank', 'noopener')
+    const { data, error: fnError } = await supabase.functions.invoke('download-product', {
+      body: { slug: product.slug },
+    })
+    if (fnError || !data) throw fnError ?? new Error('No file returned')
+    const blob = data instanceof Blob ? data : new Blob([data])
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
   } catch {
     openError.value = { ...openError.value, [product.id]: "Couldn't open this file - try again." }
   } finally {
