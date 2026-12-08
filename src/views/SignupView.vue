@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
+const route = useRoute()
 const router = useRouter()
 const { signUp, signInWithOAuth } = useAuth()
+
+const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
 
 const email = ref('')
 const password = ref('')
@@ -17,9 +20,9 @@ async function onSubmit() {
   error.value = ''
   submitting.value = true
   try {
-    const data = await signUp(email.value, password.value)
+    const data = await signUp(email.value, password.value, redirectPath)
     if (data.session) {
-      router.push('/account')
+      router.push(redirectPath)
     } else {
       confirmationSent.value = true
     }
@@ -34,7 +37,7 @@ async function onOAuth(provider: OAuthProvider) {
   error.value = ''
   oauthPending.value = provider
   try {
-    await signInWithOAuth(provider, '/account')
+    await signInWithOAuth(provider, redirectPath)
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not create account.'
     oauthPending.value = null

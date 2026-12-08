@@ -32,8 +32,14 @@ function init() {
   })
 }
 
-async function signUp(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
+async function signUp(email: string, password: string, redirectTo?: string) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: redirectTo
+      ? { emailRedirectTo: new URL(redirectTo, window.location.origin).toString() }
+      : undefined,
+  })
   if (error) throw error
   return data
 }

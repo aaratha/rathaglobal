@@ -67,6 +67,15 @@ const router = createRouter({
       },
     },
     {
+      path: '/invite/:token',
+      component: () => import('../views/InviteClaimView.vue'),
+      meta: {
+        title: 'Claim your access | Ratha Global',
+        description: 'Claim your seat on a Ratha Global license.',
+        noindex: true,
+      },
+    },
+    {
       path: '/blog/:slug',
       component: () => import('../views/BlogPost.vue'),
     },
