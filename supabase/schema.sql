@@ -208,3 +208,194 @@ on conflict (slug) do update set
   content_url = excluded.content_url,
   storage_path = excluded.storage_path,
   tier = excluded.tier;
+
+-- Licensing: a bundle purchased once but used by up to `seats` separate
+-- people (e.g. an Enterprise Bundle for a 10-person team). A license is
+-- the purchase itself; each license_seats row is one invited person,
+-- identified later by invite_token. Claiming a seat (claim_license_seat
+-- below) inserts ordinary purchases rows for the bundle and everything
+-- bundle_items says it includes - that's the only effect it has, so
+-- nothing downstream (OwnedProductsView, the storage.objects policy,
+-- isOwned() on the Products page) needs to know licenses or seats exist;
+-- they only ever look at purchases, same as a hand-granted purchase.
+create table if not exists public.licenses (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id) on delete cascade,
+  seats integer not null check (seats > 0),
+  purchased_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz
+);
+
+create table if not exists public.license_seats (
+  id uuid primary key default gen_random_uuid(),
+  license_id uuid not null references public.licenses (id) on delete cascade,
+  -- The invite link is "/invite/<invite_token>" - knowing the token is
+  -- what grants the ability to claim this one seat (see
+  -- get_invite_preview/claim_license_seat below), so it's never exposed
+  -- through a table-level select policy, only through those two
+  -- functions, each of which takes it as an explicit parameter.
+  invite_token text not null unique default gen_random_uuid()::text,
+  invited_email text,
+  user_id uuid references auth.users (id) on delete set null,
+  -- Assigned at claim time (see claim_license_seat) - null until then.
+  license_number text unique,
+  status text not null default 'invited' check (status in ('invited', 'active', 'revoked')),
+  invited_at timestamptz not null default now(),
+  claimed_at timestamptz,
+  unique (license_id, user_id)
+);
+
+-- Which products a bundle unlocks. Claiming an enterprise-bundle seat
+-- grants the bundle product itself plus every item row here for that
+-- bundle (grr-report, country-time-series, bilateral-remittance-matrix),
+-- not just "Enterprise Bundle" as a standalone row.
+create table if not exists public.bundle_items (
+  bundle_product_id uuid not null references public.products (id) on delete cascade,
+  item_product_id uuid not null references public.products (id) on delete cascade,
+  primary key (bundle_product_id, item_product_id)
+);
+
+alter table public.licenses enable row level security;
+alter table public.license_seats enable row level security;
+alter table public.bundle_items enable row level security;
+
+-- Licenses: visible to whoever purchased them (a future "manage my
+-- team's seats" page would read this).
+drop policy if exists "licenses_select_own" on public.licenses;
+create policy "licenses_select_own" on public.licenses
+  for select using (auth.uid() = purchased_by);
+
+-- License seats: a claimed seat is visible to the person who claimed it
+-- and to whoever purchased the license - deliberately no policy lets
+-- anyone look a seat up by invite_token (that's what the two functions
+-- below are for, so an unclaimed seat's token/email can't be enumerated).
+drop policy if exists "license_seats_select_own" on public.license_seats;
+create policy "license_seats_select_own" on public.license_seats
+  for select using (
+    auth.uid() = user_id
+    or auth.uid() = (select purchased_by from public.licenses where id = license_id)
+  );
+
+-- Bundle items: just a mapping table, nothing sensitive in it.
+drop policy if exists "bundle_items_select_all" on public.bundle_items;
+create policy "bundle_items_select_all" on public.bundle_items
+  for select using (true);
+
+-- Lets the invite page show what someone's being invited to (product
+-- name) and whether the link's already been used, before they've signed
+-- in - without a select policy on license_seats that would let the token
+-- or invited_email leak through an unrelated query.
+create or replace function public.get_invite_preview(p_token text)
+returns table (product_name text, product_slug text, status text)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select pr.name, pr.slug, ls.status
+  from public.license_seats ls
+  join public.licenses li on li.id = ls.license_id
+  join public.products pr on pr.id = li.product_id
+  where ls.invite_token = p_token;
+$$;
+
+-- Claims a seat for the signed-in user: assigns a license_number and
+-- grants purchases rows for the bundle and its bundle_items. Idempotent
+-- for the same user re-visiting their own already-claimed link; rejects
+-- anyone else trying to claim an already-active or revoked seat.
+create or replace function public.claim_license_seat(p_token text)
+returns public.license_seats
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_seat public.license_seats;
+  v_product_slug text;
+  v_seat_number int;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in to claim an invite.';
+  end if;
+
+  select * into v_seat from public.license_seats where invite_token = p_token for update;
+
+  if not found then
+    raise exception 'Invalid or expired invite link.';
+  end if;
+
+  if v_seat.status = 'active' then
+    if v_seat.user_id = auth.uid() then
+      return v_seat;
+    end if;
+    raise exception 'This invite has already been claimed.';
+  end if;
+
+  if v_seat.status = 'revoked' then
+    raise exception 'This invite has been revoked.';
+  end if;
+
+  select pr.slug into v_product_slug
+  from public.licenses li
+  join public.products pr on pr.id = li.product_id
+  where li.id = v_seat.license_id;
+
+  select count(*) + 1 into v_seat_number
+  from public.license_seats
+  where license_id = v_seat.license_id and status = 'active';
+
+  update public.license_seats
+  set user_id = auth.uid(),
+      status = 'active',
+      claimed_at = now(),
+      license_number = upper(v_product_slug) || '-' || substr(v_seat.license_id::text, 1, 8) || '-'
+        || lpad(v_seat_number::text, 2, '0')
+  where id = v_seat.id
+  returning * into v_seat;
+
+  insert into public.purchases (user_id, product_id)
+  select auth.uid(), li.product_id
+  from public.licenses li
+  where li.id = v_seat.license_id
+  on conflict (user_id, product_id) do nothing;
+
+  insert into public.purchases (user_id, product_id)
+  select auth.uid(), bi.item_product_id
+  from public.licenses li
+  join public.bundle_items bi on bi.bundle_product_id = li.product_id
+  where li.id = v_seat.license_id
+  on conflict (user_id, product_id) do nothing;
+
+  return v_seat;
+end;
+$$;
+
+revoke all on function public.get_invite_preview(text) from public;
+grant execute on function public.get_invite_preview(text) to anon, authenticated;
+
+-- Supabase grants execute on every new public-schema function to anon by
+-- default (a schema-level default privilege, separate from the PUBLIC
+-- pseudo-role) - revoked explicitly here since this one is meant for
+-- signed-in callers only. The function's own auth.uid() check would
+-- still reject an anon call either way; this just keeps the grants
+-- themselves honest about that.
+revoke all on function public.claim_license_seat(text) from public, anon;
+grant execute on function public.claim_license_seat(text) to authenticated;
+
+-- Maps each bundle to what it includes (see bundle_items above). Re-run
+-- whenever a bundle's contents change.
+insert into public.bundle_items (bundle_product_id, item_product_id)
+select pb.id, item.id
+from public.products pb
+join public.products item on item.slug in ('grr-report', 'country-time-series')
+where pb.slug = 'professional-bundle'
+on conflict do nothing;
+
+insert into public.bundle_items (bundle_product_id, item_product_id)
+select eb.id, item.id
+from public.products eb
+join public.products item
+  on item.slug in ('grr-report', 'country-time-series', 'bilateral-remittance-matrix')
+where eb.slug = 'enterprise-bundle'
+on conflict do nothing;
