@@ -1,1 +1,6 @@
-placeholder,replace this file with the real Open Access country remittances data (2000-2024)
+country,year,inflows_usd_million,outflows_usd_million,source
+TEST DATA - NOT REAL FIGURES,,,,
+Test Country A,2023,1180.0,198.5,estimate
+Test Country A,2024,1234.5,210.0,estimate
+Test Country B,2023,940.2,41.0,estimate
+Test Country B,2024,987.6,45.3,estimate
