@@ -5,6 +5,7 @@ import NavBar from './components/navbar.vue'
 import SiteFooter from './components/footer.vue'
 import FrontmatterBar from './components/frontmatter-bar.vue'
 import LeafIcon from './components/leaf-icon.vue'
+import EventBanner from './components/event-banner.vue'
 
 const route = useRoute()
 const isHome = computed(() => route.path === '/')
@@ -383,6 +384,11 @@ onUnmounted(() => {
       <NavBar :scrolled-hidden="navShift > 0" :logo-reveal="navLogoReveal" />
     </div>
     <div class="masthead-spacer" :style="{ height: `${mastheadHeight}px` }" />
+    <!-- Home renders its own copy right after the hero instead (see
+         HomeView.vue) - the hero's negative margin-top (pulling it up
+         behind the transparent masthead) would otherwise overlap and hide
+         a banner placed here. -->
+    <EventBanner v-if="!isHome" />
     <div ref="growthTrackEl" class="growth-track">
       <template v-if="isHome">
         <div class="growth-line-fill" :style="{ height: `${growthFillHeight}px` }" />

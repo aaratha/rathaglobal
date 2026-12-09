@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+</script>
+
+<template>
+  <div class="event-banner">
+    <RouterLink to="/launch-event" class="event-banner-link">
+      <span class="event-banner-label">Virtual launch event</span>
+      <span class="event-banner-detail"
+        >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST &mdash; details &amp;
+        registration&nbsp;&rarr;</span
+      >
+    </RouterLink>
+  </div>
+</template>
+
+<style scoped>
+.event-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--color-terracotta);
+  background: rgba(184, 92, 69, 0.08);
+}
+
+.event-banner-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  text-align: center;
+}
+
+.event-banner-link:hover,
+.event-banner-link:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.event-banner-label {
+  flex-shrink: 0;
+  color: var(--color-terracotta);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+}
+
+.event-banner-detail {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .event-banner {
+    padding: 0.75rem 1rem;
+  }
+
+  .event-banner-detail {
+    font-size: 0.85rem;
+  }
+}
+</style>

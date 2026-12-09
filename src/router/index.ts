@@ -49,6 +49,15 @@ const router = createRouter({
       },
     },
     {
+      path: '/launch-event',
+      component: () => import('../views/LaunchEventView.vue'),
+      meta: {
+        title: 'Virtual Launch Event | Global Remittances Report | Ratha Global',
+        description:
+          'Join the virtual launch of the Global Remittances Report on December 16, 2026: program, speakers, and how to register.',
+      },
+    },
+    {
       path: '/blog/:slug',
       component: () => import('../views/BlogPost.vue'),
     },
