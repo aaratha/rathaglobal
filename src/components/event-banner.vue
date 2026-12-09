@@ -22,6 +22,13 @@ import { RouterLink } from 'vue-router'
   padding: 0.85rem 1.5rem;
   border-bottom: 1px solid var(--color-terracotta);
   background: rgba(184, 92, 69, 0.08);
+  /* Same full-bleed trick as HomeView's .hero - breaks out of whatever
+     width-constrained ancestor this renders inside (on the homepage,
+     that's .growth-track, which is also where the vine graphic sits) so
+     it's always edge to edge and opaque over anything behind it. */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
 }
 
 .event-banner-link {
