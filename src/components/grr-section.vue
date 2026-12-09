@@ -36,6 +36,13 @@ function onCardClick(event: MouseEvent) {
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>
     </div>
+
+    <RouterLink to="/launch-event" class="grr-event-banner">
+      <span class="grr-event-banner-label">Virtual launch event</span>
+      <span class="grr-event-banner-detail"
+        >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST&nbsp;&rarr;</span
+      >
+    </RouterLink>
   </div>
 </template>
 
@@ -128,6 +135,36 @@ function onCardClick(event: MouseEvent) {
 .grr-card:hover .grr-button-arrow,
 .grr-card:focus-within .grr-button-arrow {
   transform: translateX(3px);
+}
+
+/* A secondary notice, not a second headline - sits below the primary
+   Learn more CTA with its own divider, same relationship the Subscribe
+   page's own event banner has to that page's content. */
+.grr-event-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.grr-event-banner:hover,
+.grr-event-banner:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.grr-event-banner-label {
+  color: var(--color-terracotta);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.7rem;
 }
 
 .grr-disclaimer {
