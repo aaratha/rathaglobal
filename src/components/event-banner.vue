@@ -29,6 +29,13 @@ import { RouterLink } from 'vue-router'
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
+  /* The vine's leaf sprouts (position: absolute, z-index: 0 in App.vue)
+     paint above plain in-flow boxes like this one per CSS stacking order,
+     regardless of DOM order - without its own stacking context here, a
+     sprout positioned near this band would still show over it even at
+     full width. */
+  position: relative;
+  z-index: 1;
 }
 
 .event-banner-link {
