@@ -100,7 +100,7 @@ const isSticky = computed(() => (props.logoReveal ?? 0) > 0.15)
         aria-label="Primary navigation"
       >
         <RouterLink to="/blog" @click="closeMenu">PUBLICATIONS</RouterLink>
-        <RouterLink to="/media" @click="closeMenu">MEDIA</RouterLink>
+        <RouterLink to="/press" @click="closeMenu">PRESS</RouterLink>
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <RouterLink to="/subscribe" class="nav-drawer-subscribe" @click="closeMenu"
           >SUBSCRIBE</RouterLink

@@ -31,13 +31,17 @@ const router = createRouter({
       },
     },
     {
-      path: '/media',
-      component: () => import('../views/MediaView.vue'),
+      path: '/press',
+      component: () => import('../views/PressView.vue'),
       meta: {
-        title: 'In the Media | Ratha Global',
+        title: 'Press | Ratha Global',
         description:
-          'Interviews and commentary by Dilip Ratha on remittances, migration, and development finance, including BBC World Service, Bloomberg, and The Daily Star.',
+          'Press releases from Ratha Global, together with interviews and commentary by Dilip Ratha on remittances, migration, and development finance, including BBC World Service, Bloomberg, and The Daily Star.',
       },
+    },
+    {
+      path: '/media',
+      redirect: '/press',
     },
     {
       path: '/subscribe',
