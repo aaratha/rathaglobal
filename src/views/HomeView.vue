@@ -2,7 +2,6 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import GrrSection from '../components/grr-section.vue'
-import EventBanner from '../components/event-banner.vue'
 
 const heroEl = ref<HTMLElement | null>(null)
 const heroBgEl = ref<HTMLElement | null>(null)
@@ -132,8 +131,6 @@ const latestPostDate = latestPostData.date
         </div>
       </div>
     </section>
-
-    <EventBanner />
 
     <section id="highlights" class="highlights-section" aria-label="Highlights">
       <div class="highlights-grid">
