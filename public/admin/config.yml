@@ -123,7 +123,7 @@ collections:
         hint: "Where the full release lives (an external wire service, a hosted PDF, or a path starting with '/' for an on-site page). Leave blank to list the release without a link."
 
   - name: media
-    label: Press - External Mentions
+    label: Press - In the Media
     label_singular: Media mention
     folder: src/content/media
     create: true

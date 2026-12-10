@@ -103,7 +103,7 @@ const mentions = computed(() =>
     </section>
 
     <section class="media-section" aria-labelledby="mentions-title">
-      <h2 id="mentions-title">External Mentions</h2>
+      <h2 id="mentions-title">In the Media</h2>
       <ul>
         <li v-for="item in mentions" :key="item.url">
           <component
