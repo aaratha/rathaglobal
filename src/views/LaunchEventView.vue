@@ -1,4 +1,7 @@
 <script setup lang="ts">
+const registrationUrl =
+  'https://events.teams.microsoft.com/event/a988091b-b675-46cc-ae0e-c60ce700cb30@ba9f06b9-be9c-4f8f-a035-ed28c29018b7?source=copyLinkLegacyShareLinkDialog'
+
 interface ProgramRow {
   time: string
   speaker: string
@@ -34,12 +37,6 @@ const program: ProgramRow[] = [
     segment: 'Concluding remarks',
   },
 ]
-
-function registerMailto() {
-  const subject = 'Registration – GRR Virtual Launch Event'
-  const body = `Hi Ratha Global team,\n\nI'd like to register for the Global Remittances Report virtual launch event on December 16, 2026. Could you send me the registration link once it's available?\n\nThanks,`
-  return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
 </script>
 
 <template>
@@ -81,11 +78,15 @@ function registerMailto() {
         </p>
 
         <div class="event-register">
-          <a class="button event-register-cta" :href="registerMailto()"
-            >Request the registration link</a
+          <a
+            class="button event-register-cta"
+            :href="registrationUrl"
+            target="_blank"
+            rel="noopener"
+            >Register for the event</a
           >
           <p class="event-register-note">
-            Online registration isn't open yet - email us and we'll send it as soon as it is.
+            Registering asks for your name and a few details, then emails you the link to join.
           </p>
         </div>
       </div>
