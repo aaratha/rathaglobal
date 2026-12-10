@@ -91,8 +91,39 @@ collections:
         label: Body
         widget: markdown
 
+  - name: press_releases
+    label: Press - Press Releases
+    label_singular: Press release
+    folder: src/content/press
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    sortable_fields: ['date', 'title']
+    fields:
+      - name: title
+        label: Title
+        widget: string
+
+      - name: date
+        label: Date
+        widget: datetime
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        format: "YYYY-MM-DD"
+
+      - name: description
+        label: Description
+        widget: string
+        required: false
+        hint: "A one-sentence summary shown in the press releases list."
+
+      - name: url
+        label: URL
+        widget: string
+        required: false
+        hint: "Where the full release lives (an external wire service, a hosted PDF, or a path starting with '/' for an on-site page). Leave blank to list the release without a link."
+
   - name: media
-    label: In the Media
+    label: Press - External Mentions
     label_singular: Media mention
     folder: src/content/media
     create: true
