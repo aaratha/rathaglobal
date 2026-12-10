@@ -216,6 +216,7 @@ section {
   margin-top: 1.75rem;
   padding-top: 1.75rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
+  text-align: center;
 }
 
 .event-register-cta {

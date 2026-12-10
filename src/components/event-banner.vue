@@ -18,8 +18,8 @@ import { RouterLink } from 'vue-router'
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: 0.4rem 1rem;
-  padding: 0.85rem 1.5rem;
+  gap: 0.5rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--color-terracotta);
   /* Solid, not rgba(184, 92, 69, 0.08) over var(--color-paper) - that tint
      was only ever 8% opaque, so even once z-index put this in front of
@@ -34,13 +34,14 @@ import { RouterLink } from 'vue-router'
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  /* The vine's leaf sprouts (position: absolute, z-index: 0 in App.vue)
-     paint above plain in-flow boxes like this one per CSS stacking order,
-     regardless of DOM order - without its own stacking context here, a
-     sprout positioned near this band would still show over it even at
-     full width. */
+  /* Several things nearby set their own z-index without establishing a
+     new stacking context (the vine's leaf sprouts at 0 in App.vue,
+     HomeView's .hero-gradient and .hero-inner at 1 and 2), so they all
+     compare directly against this one. 5 clears all of them with room to
+     spare, rather than this needing to be bumped again every time
+     something else nearby picks a slightly higher number. */
   position: relative;
-  z-index: 1;
+  z-index: 5;
   color: var(--color-ink);
   text-decoration: none;
   text-align: center;
@@ -60,20 +61,24 @@ import { RouterLink } from 'vue-router'
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-size: 0.78rem;
+  font-size: 0.95rem;
 }
 
 .event-banner-detail {
-  font-size: 0.9rem;
+  font-size: 1.1rem;
 }
 
 @media (max-width: 640px) {
   .event-banner {
-    padding: 0.75rem 1rem;
+    padding: 1rem 1.25rem;
+  }
+
+  .event-banner-label {
+    font-size: 0.82rem;
   }
 
   .event-banner-detail {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
   }
 }
 </style>
