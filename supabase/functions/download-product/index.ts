@@ -2,12 +2,12 @@
 // -> name it "download-product" -> paste this file's contents, or
 // `supabase functions deploy download-product`.
 //
-// Streams a product's file back to the signed-in caller, stamping a PDF's
-// first page with their name and license number (if any) before returning
-// it. Access itself is enforced by the storage.objects RLS policy (see
-// schema.sql) - the download below runs as the caller via their forwarded
-// JWT, so it simply fails for anyone without a matching purchases row;
-// this function never checks ownership itself.
+// Streams a product's file back to the signed-in caller, stamping every
+// page of a PDF with their name and license number (if any) before
+// returning it. Access itself is enforced by the storage.objects RLS
+// policy (see schema.sql) - the download below runs as the caller via
+// their forwarded JWT, so it simply fails for anyone without a matching
+// purchases row; this function never checks ownership itself.
 //
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
@@ -104,10 +104,9 @@ Deno.serve(async (req) => {
       : `Licensed to ${licensee} - Not for redistribution`
 
     const pdfDoc = await PDFDocument.load(fileBytes)
-    const [firstPage] = pdfDoc.getPages()
-    if (firstPage) {
-      const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
-      firstPage.drawText(stampLine, {
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+    for (const page of pdfDoc.getPages()) {
+      page.drawText(stampLine, {
         x: 24,
         y: 24,
         size: 8,

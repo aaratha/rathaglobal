@@ -32,13 +32,35 @@ function init() {
   })
 }
 
-async function signUp(email: string, password: string, redirectTo?: string) {
+interface SignUpProfile {
+  fullName: string
+  company: string
+  country: string
+}
+
+// fullName/company/country land in raw_user_meta_data, which
+// handle_new_user() (schema.sql) reads into the new profiles row - this is
+// the one-time lead-capture step that gates every product, free or paid,
+// behind having an account at all (see ProductsView.vue).
+async function signUp(
+  email: string,
+  password: string,
+  profile: SignUpProfile,
+  redirectTo?: string,
+) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: redirectTo
-      ? { emailRedirectTo: new URL(redirectTo, window.location.origin).toString() }
-      : undefined,
+    options: {
+      ...(redirectTo
+        ? { emailRedirectTo: new URL(redirectTo, window.location.origin).toString() }
+        : {}),
+      data: {
+        full_name: profile.fullName,
+        company: profile.company,
+        country: profile.country,
+      },
+    },
   })
   if (error) throw error
   return data

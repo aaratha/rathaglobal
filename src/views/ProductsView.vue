@@ -93,8 +93,8 @@ const columns = computed(() =>
         <p class="eyebrow">Products</p>
         <h1 id="products-title">Reports &amp; data</h1>
         <p>
-          The Open Access report and data below are free for everyone and don't require an account.
-          See the
+          The Open Access report and data below are free - your account gets access to them
+          automatically. See the
           <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>
           page for full bundle details, or request any other item via email.
         </p>
@@ -119,7 +119,9 @@ const columns = computed(() =>
                   <div v-for="product in column.products" :key="product.id" class="product-item">
                     <div class="product-item-header">
                       <h3 class="product-name">{{ product.name }}</h3>
-                      <p v-if="product.content_url" class="product-open-access-tag">Open access</p>
+                      <p v-if="product.tier === 'open'" class="product-open-access-tag">
+                        Open access
+                      </p>
                       <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
                     </div>
                     <p v-if="product.description" class="product-description">

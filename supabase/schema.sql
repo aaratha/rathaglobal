@@ -2,27 +2,41 @@
 -- project. Backs the account / products / purchase history / owned products
 -- pages: a product is something a user can access (a report, a database
 -- tier, ...); a purchase links a user to a product they own. A product is
--- one of three things, decided by which of content_url/storage_path is set:
---   - content_url set: open access - a public/ path anyone can open
---     straight from the Products page, no account or purchase needed.
---   - storage_path set: a paid one-time file - lives in the private
---     product-files Storage bucket below, and is only readable by a user
---     with a matching purchases row (see the storage.objects policy).
---     OwnedProductsView mints a short-lived signed URL for it on click -
---     there's no self-serve checkout yet, so the purchases row itself is
---     inserted by hand once payment's arranged outside this schema.
+-- one of two things, decided by which of content_url/storage_path is set:
+--   - content_url set: a public/ path anyone can open straight from the
+--     Products page, no account or purchase needed - reserved for
+--     something that genuinely shouldn't be gated at all. Not used by any
+--     seeded product below.
+--   - storage_path set: lives in the private product-files Storage bucket
+--     below, and is only readable by a user with a matching purchases row
+--     (see the storage.objects policy), so it's also where every
+--     watermarked PDF comes from (download-product Edge Function). This
+--     is how both paid items and the free/open-access ones work now - see
+--     handle_new_user() below for how an open-access purchases row gets
+--     granted automatically. OwnedProductsView calls download-product
+--     for these on click; there's no self-serve checkout for paid items
+--     yet, so that purchases row is inserted by hand once payment's
+--     arranged outside this schema.
 --   - neither set: "request via email" - nothing to open yet (a bundle, or
 --     an item that's contact-only regardless of payment).
 -- Separately, tier ('open' | 'professional' | 'enterprise') is just which
 -- column a product lists under on the Products page - orthogonal to the
 -- above, since e.g. grr-report is self-serve but still a professional-tier
--- item.
+-- item. tier = 'open' additionally means every signed-in user gets a
+-- purchases row for it automatically (see handle_new_user()).
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text,
   created_at timestamptz not null default now()
 );
+
+-- Collected at signup (see SignupView.vue) - the same name/company/
+-- country a standalone lead-capture form would ask for, but gathered
+-- once at account creation instead of per download. Added via ALTER for
+-- the same reason storage_path below is.
+alter table public.profiles add column if not exists company text;
+alter table public.profiles add column if not exists country text;
 
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
@@ -114,7 +128,12 @@ create policy "product_files_select_if_purchased" on storage.objects
     )
   );
 
--- Auto-create a profile row when a new auth user signs up.
+-- Auto-create a profile row when a new auth user signs up, and grant them
+-- a purchases row for every open-access product - the signup form is the
+-- lead-capture step (name/company/country, same info a standalone
+-- download form would ask for), so from here on an open-access item is
+-- opened the same gated, watermarked way a paid one is, via
+-- download-product.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -122,8 +141,18 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, full_name)
-  values (new.id, new.raw_user_meta_data ->> 'full_name');
+  insert into public.profiles (id, full_name, company, country)
+  values (
+    new.id,
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'company',
+    new.raw_user_meta_data ->> 'country'
+  );
+
+  insert into public.purchases (user_id, product_id)
+  select new.id, p.id from public.products p where p.tier = 'open'
+  on conflict (user_id, product_id) do nothing;
+
   return new;
 end;
 $$;
@@ -137,29 +166,25 @@ create trigger on_auth_user_created
 -- Seed the Global Remittances Report & Database catalog (see
 -- SubscribeView.vue for the matching public descriptions).
 --
--- The two Open Access items get a content_url below - a path under
--- public/products/<slug>/ - so drop the actual files there under these
--- names before running this.
---
--- grr-report and country-time-series get a storage_path instead - upload
--- the actual files to the private product-files bucket (Storage ->
--- product-files in the dashboard) at these exact object paths before
--- anyone with a purchases row tries to open one.
+-- Every item below gets a storage_path, including the two Open Access
+-- ones - upload the actual files to the private product-files bucket
+-- (Storage -> product-files in the dashboard) at these exact object
+-- paths before anyone with a purchases row tries to open one.
 insert into public.products (slug, name, description, content_url, storage_path, tier) values
   (
     'open-access-report',
     'Global Remittances Report (Open Access)',
-    'The Remittances Report, 2000-2024 edition - free for everyone.',
-    '/products/open-access-report/report.pdf',
+    'The Remittances Report, 2000-2024 edition - free for everyone with an account.',
     null,
+    'open-access-report/report.pdf',
     'open'
   ),
   (
     'open-access-data',
     'Country Remittances Data (Open Access)',
-    'Inward and outward remittances by country, 2000-2024 - free for everyone.',
-    '/products/open-access-data/data.csv',
+    'Inward and outward remittances by country, 2000-2024 - free for everyone with an account.',
     null,
+    'open-access-data/data.csv',
     'open'
   ),
   (
@@ -208,6 +233,16 @@ on conflict (slug) do update set
   content_url = excluded.content_url,
   storage_path = excluded.storage_path,
   tier = excluded.tier;
+
+-- Backfills open-access purchases for every existing user (handle_new_user
+-- above only grants them going forward, at signup) - safe and idempotent
+-- to rerun, including after adding a new open-tier product later.
+insert into public.purchases (user_id, product_id)
+select u.id, p.id
+from auth.users u
+cross join public.products p
+where p.tier = 'open'
+on conflict (user_id, product_id) do nothing;
 
 -- Licensing: a bundle purchased once but used by up to `seats` separate
 -- people (e.g. an Enterprise Bundle for a 10-person team). A license is

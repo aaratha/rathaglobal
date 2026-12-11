@@ -96,23 +96,26 @@ const router = createRouter({
       path: '/solutions/:slug',
       component: () => import('../views/SolutionView.vue'),
     },
-    // Temporarily pointed at ComingSoonView instead of ProductsView /
-    // ProductDetailView while the catalog isn't ready to show - swap the
-    // two components back in to restore it, nothing else has changed.
+    // Gated behind an account, same as /account* below - creating one is
+    // also the lead-capture step (name/company/country) that used to be a
+    // separate form in front of the free Open Access items specifically;
+    // now every item, free or paid, is only ever opened from here.
     {
       path: '/products',
-      component: () => import('../views/ComingSoonView.vue'),
+      component: () => import('../views/ProductsView.vue'),
       meta: {
         title: 'Products | Ratha Global',
-        description: 'Reports and data products from Ratha Global - coming soon.',
+        description: 'Reports and data products from Ratha Global.',
         noindex: true,
+        requiresAuth: true,
       },
     },
     {
       path: '/products/:slug',
-      component: () => import('../views/ComingSoonView.vue'),
+      component: () => import('../views/ProductDetailView.vue'),
       meta: {
         noindex: true,
+        requiresAuth: true,
       },
     },
     {

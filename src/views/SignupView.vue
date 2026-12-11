@@ -9,7 +9,10 @@ const { signUp, signInWithOAuth } = useAuth()
 
 const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
 
+const fullName = ref('')
 const email = ref('')
+const company = ref('')
+const country = ref('')
 const password = ref('')
 const error = ref('')
 const submitting = ref(false)
@@ -20,7 +23,12 @@ async function onSubmit() {
   error.value = ''
   submitting.value = true
   try {
-    const data = await signUp(email.value, password.value, redirectPath)
+    const data = await signUp(
+      email.value,
+      password.value,
+      { fullName: fullName.value, company: company.value, country: country.value },
+      redirectPath,
+    )
     if (data.session) {
       router.push(redirectPath)
     } else {
@@ -82,8 +90,29 @@ async function onOAuth(provider: OAuthProvider) {
           <p class="auth-divider"><span>or</span></p>
 
           <form class="auth-form" @submit.prevent="onSubmit">
+            <label for="signup-name">Full name</label>
+            <input id="signup-name" v-model="fullName" type="text" required autocomplete="name" />
+
             <label for="signup-email">Email</label>
             <input id="signup-email" v-model="email" type="email" required autocomplete="email" />
+
+            <label for="signup-company">Company</label>
+            <input
+              id="signup-company"
+              v-model="company"
+              type="text"
+              required
+              autocomplete="organization"
+            />
+
+            <label for="signup-country">Country</label>
+            <input
+              id="signup-country"
+              v-model="country"
+              type="text"
+              required
+              autocomplete="country-name"
+            />
 
             <label for="signup-password">Password</label>
             <input
