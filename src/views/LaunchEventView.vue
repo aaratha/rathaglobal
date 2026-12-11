@@ -136,6 +136,7 @@ const program: ProgramRow[] = [
 
         <div class="speaker">
           <h3 class="speaker-name">Dilip Ratha</h3>
+          <p class="speaker-title">CEO, Ratha Global &middot; Chairman, Nextera Global</p>
           <p>
             Dilip Ratha is Founder and CEO of Ratha Global. His career spans more than three decades
             at the World Bank, MIGA, investment banking and academia. He led 40 editions of the
@@ -299,5 +300,11 @@ section {
   color: var(--color-moss);
   font-weight: 400;
   font-size: 0.85rem;
+}
+
+.speaker-title {
+  margin: 0 0 0.75rem;
+  color: var(--color-moss);
+  font-size: 0.9rem;
 }
 </style>

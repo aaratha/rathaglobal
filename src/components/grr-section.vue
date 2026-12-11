@@ -14,6 +14,13 @@ function onCardClick(event: MouseEvent) {
 
 <template>
   <div id="grr" class="grr-card" aria-labelledby="grr-title" @click="onCardClick">
+    <RouterLink to="/launch-event" class="grr-event-banner">
+      <span class="grr-event-banner-label">Virtual launch event</span>
+      <span class="grr-event-banner-detail"
+        >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST&nbsp;&rarr;</span
+      >
+    </RouterLink>
+
     <p class="eyebrow grr-eyebrow">
       Coming December 2026
       <span class="eyebrow-divider">&middot;</span>
@@ -36,13 +43,6 @@ function onCardClick(event: MouseEvent) {
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>
     </div>
-
-    <RouterLink to="/launch-event" class="grr-event-banner">
-      <span class="grr-event-banner-label">Virtual launch event</span>
-      <span class="grr-event-banner-detail"
-        >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST&nbsp;&rarr;</span
-      >
-    </RouterLink>
   </div>
 </template>
 
@@ -137,17 +137,16 @@ function onCardClick(event: MouseEvent) {
   transform: translateX(3px);
 }
 
-/* A secondary notice, not a second headline - sits below the primary
-   Learn more CTA with its own divider, same relationship the Subscribe
-   page's own event banner has to that page's content. */
+/* A secondary notice, not a second headline - sits above the rest of the
+   card's content with its own divider below it. */
 .grr-event-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.3rem 0.75rem;
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
   color: var(--color-ink);
   text-decoration: none;
   font-size: 0.85rem;
