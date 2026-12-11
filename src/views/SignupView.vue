@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
 const route = useRoute()
-const router = useRouter()
-const { signUp, signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
+const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
 const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
 // Forwarded to the "Log in" link so switching pages before finishing
@@ -18,42 +17,29 @@ const fullName = ref('')
 const email = ref('')
 const company = ref('')
 const country = ref('')
-const password = ref('')
 // Consumed once here rather than read reactively, so navigating away and
 // back within the same session doesn't keep re-showing a stale error.
 const error = ref(oauthError.value)
 oauthError.value = ''
 const submitting = ref(false)
-const confirmationSent = ref(false)
-const oauthPending = ref<OAuthProvider | null>(null)
-const magicLinkPending = ref(false)
 const magicLinkSent = ref(false)
+const oauthPending = ref<OAuthProvider | null>(null)
 
+// true (unlike LoginView's false) since this page's whole point is
+// creating an account - full_name/company/country go along as the new
+// account's lead-capture info (see handle_new_user() in schema.sql).
 async function onSubmit() {
   error.value = ''
   submitting.value = true
   try {
-    const data = await signUp(
-      email.value,
-      password.value,
-      { fullName: fullName.value, company: company.value, country: country.value },
-      redirectPath,
-    )
-    // Supabase deliberately returns a user-shaped object with no error
-    // for an email that's already registered (to avoid leaking which
-    // emails exist) - an empty identities array is the one way to tell
-    // the two apart, since a genuinely new signup always has at least
-    // one (the email identity itself).
-    if (data.user && data.user.identities && data.user.identities.length === 0) {
-      error.value =
-        'An account already exists for this email. Please log in using the method you originally signed up with.'
-    } else if (data.session) {
-      router.push(redirectPath)
-    } else {
-      confirmationSent.value = true
-    }
+    await signInWithMagicLink(email.value, redirectPath, true, {
+      fullName: fullName.value,
+      company: company.value,
+      country: country.value,
+    })
+    magicLinkSent.value = true
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not create account.'
+    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
   } finally {
     submitting.value = false
   }
@@ -69,28 +55,6 @@ async function onOAuth(provider: OAuthProvider) {
     oauthPending.value = null
   }
 }
-
-// Reuses whatever's already typed into the email field above - true here
-// (unlike LoginView's false) since this page's whole point is creating an
-// account. A first-time magic-link signup skips full_name/company/country
-// entirely; the router guard sends them to /complete-profile for those
-// the moment they try to reach anything gated.
-async function onMagicLink() {
-  if (!email.value) {
-    error.value = 'Enter your email above first.'
-    return
-  }
-  error.value = ''
-  magicLinkPending.value = true
-  try {
-    await signInWithMagicLink(email.value, redirectPath, true)
-    magicLinkSent.value = true
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
-  } finally {
-    magicLinkPending.value = false
-  }
-}
 </script>
 
 <template>
@@ -100,10 +64,9 @@ async function onMagicLink() {
         <p class="eyebrow">Account</p>
         <h1 id="signup-title">Create an account</h1>
 
-        <template v-if="confirmationSent">
+        <template v-if="magicLinkSent">
           <p>
-            Check <strong>{{ email }}</strong> for a confirmation link to finish creating your
-            account.
+            Check <strong>{{ email }}</strong> for a link to finish creating your account.
           </p>
         </template>
 
@@ -154,33 +117,10 @@ async function onMagicLink() {
               autocomplete="country-name"
             />
 
-            <label for="signup-password">Password</label>
-            <input
-              id="signup-password"
-              v-model="password"
-              type="password"
-              required
-              minlength="6"
-              autocomplete="new-password"
-            />
-
             <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
             <button type="submit" class="button auth-submit" :disabled="submitting">
-              {{ submitting ? 'Creating account…' : 'Create account' }}
-            </button>
-
-            <p v-if="magicLinkSent" class="magic-link-sent">
-              Check <strong>{{ email }}</strong> for a link to finish creating your account.
-            </p>
-            <button
-              v-else
-              type="button"
-              class="link-button"
-              :disabled="magicLinkPending"
-              @click="onMagicLink"
-            >
-              {{ magicLinkPending ? 'Sending…' : 'Or sign up with a magic link instead' }}
+              {{ submitting ? 'Sending…' : 'Send magic link to create account' }}
             </button>
           </form>
 
@@ -298,35 +238,6 @@ section {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
-}
-
-.link-button {
-  align-self: flex-start;
-  margin-top: 0.85rem;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-terracotta);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.link-button:hover,
-.link-button:focus-visible {
-  color: var(--color-brass);
-}
-
-.link-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.magic-link-sent {
-  margin-top: 0.85rem;
-  font-size: 0.9rem;
-  color: var(--color-moss);
 }
 
 .form-error {

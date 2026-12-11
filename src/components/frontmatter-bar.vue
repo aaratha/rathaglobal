@@ -21,7 +21,7 @@ async function onSignOut() {
 // product->login->signup round trip, doesn't nest redirects); otherwise
 // sends the user back to the page they're already on, unless that page is
 // itself one of the auth pages, which would be a pointless self-loop.
-const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/complete-profile']
+const AUTH_PATHS = ['/login', '/signup', '/complete-profile']
 const loginLinkQuery = computed(() => {
   if (typeof route.query.redirect === 'string') return { redirect: route.query.redirect }
   if (AUTH_PATHS.includes(route.path)) return {}

@@ -42,7 +42,7 @@ function consumeAuthErrorFromUrl() {
 
   const message = description.replace(/\+/g, ' ')
   oauthError.value = /already (registered|exists|linked)/i.test(message)
-    ? 'An account already exists for this email. Please log in using the method you originally signed up with (email and password, Google, or Microsoft).'
+    ? 'An account already exists for this email. Please log in using the method you originally signed up with (magic link, Google, or Microsoft).'
     : message
 
   for (const params of [hashParams, searchParams]) {
@@ -105,10 +105,10 @@ async function ensureProfileLoaded() {
   profileLoadedFor = user.value.id
 }
 
-// Whatever's still missing here is exactly what no auth method (password
-// signup's own form, or an OAuth provider's metadata) already supplied -
-// see handle_new_user() in schema.sql for how full_name/company/country
-// get filled in at signup.
+// Whatever's still missing here is exactly what no auth method (the
+// signup form's own fields, or an OAuth provider's metadata) already
+// supplied - see handle_new_user() in schema.sql for how
+// full_name/company/country get filled in at signup.
 function isProfileComplete() {
   return Boolean(profile.value?.full_name && profile.value?.company && profile.value?.country)
 }
@@ -126,52 +126,28 @@ interface SignUpProfile {
   country: string
 }
 
+// The only way to sign in or create an account by email now - there's no
+// password left to get wrong, reuse, or have breached elsewhere, and
+// nothing to reset. Sends Supabase's own Magic Link email template (no
+// email-sending of our own to build).
+//
+// shouldCreateUser defaults to true for Signup's "Create account"; Login
+// passes false so a mistyped email there can't silently register a
+// brand-new account instead of signing in to an existing one.
+//
+// profile is only meaningful (and only ever passed) on the signup path -
 // fullName/company/country land in raw_user_meta_data, which
-// handle_new_user() (schema.sql) reads into the new profiles row - this is
+// handle_new_user() (schema.sql) reads into the new profiles row. This is
 // the one-time lead-capture step that gates every product, free or paid,
-// behind having an account at all (see ProductsView.vue).
-async function signUp(
-  email: string,
-  password: string,
-  profile: SignUpProfile,
-  redirectTo?: string,
-) {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      ...(redirectTo
-        ? { emailRedirectTo: new URL(redirectTo, window.location.origin).toString() }
-        : {}),
-      data: {
-        full_name: profile.fullName,
-        company: profile.company,
-        country: profile.country,
-      },
-    },
-  })
-  if (error) throw error
-  return data
-}
-
-async function signIn(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return data
-}
-
-// Sends Supabase's own Magic Link email template (same mechanism as the
-// Confirm Signup / Reset Password emails already used elsewhere here) -
-// no email-sending of our own to build. shouldCreateUser defaults to true
-// for the signup page's "sign up with a magic link instead"; LoginView
-// passes false so a mistyped email on the login page can't silently
-// register a brand-new account. A first-time magic-link user who skipped
-// the signup form still lands on /complete-profile via the router guard,
-// same as anyone else missing full_name/company/country.
+// behind having an account at all (see ProductsView.vue). A first-time
+// magic-link user who skipped signup and went straight to Login still
+// lands on /complete-profile via the router guard, same as anyone else
+// missing those fields.
 async function signInWithMagicLink(
   email: string,
   redirectTo?: string,
   shouldCreateUser = true,
+  profile?: SignUpProfile,
 ) {
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -180,6 +156,15 @@ async function signInWithMagicLink(
       ...(redirectTo
         ? { emailRedirectTo: new URL(redirectTo, window.location.origin).toString() }
         : {}),
+      ...(profile
+        ? {
+            data: {
+              full_name: profile.fullName,
+              company: profile.company,
+              country: profile.country,
+            },
+          }
+        : {}),
     },
   })
   if (error) throw error
@@ -187,22 +172,6 @@ async function signInWithMagicLink(
 
 async function signOut() {
   const { error } = await supabase.auth.signOut()
-  if (error) throw error
-}
-
-async function resetPasswordForEmail(email: string, redirectTo: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: new URL(redirectTo, window.location.origin).toString(),
-  })
-  if (error) throw error
-}
-
-// Only works while the user is in the short-lived "recovery" session that
-// Supabase establishes from the reset-password email link - see
-// ResetPasswordView, which relies on `ready` (above) to pick that session up
-// the same way it picks up a normal one.
-async function updatePassword(password: string) {
-  const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error
 }
 
@@ -230,12 +199,8 @@ export function useAuth() {
     ensureProfileLoaded,
     isProfileComplete,
     updateProfile,
-    signUp,
-    signIn,
     signInWithMagicLink,
     signInWithOAuth,
     signOut,
-    resetPasswordForEmail,
-    updatePassword,
   }
 }

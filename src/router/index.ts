@@ -136,24 +136,6 @@ const router = createRouter({
         noindex: true,
       },
     },
-    {
-      path: '/forgot-password',
-      component: () => import('../views/ForgotPasswordView.vue'),
-      meta: {
-        title: 'Reset your password | Ratha Global',
-        description: 'Request a link to reset your Ratha Global account password.',
-        noindex: true,
-      },
-    },
-    {
-      path: '/reset-password',
-      component: () => import('../views/ResetPasswordView.vue'),
-      meta: {
-        title: 'Set a new password | Ratha Global',
-        description: 'Set a new password for your Ratha Global account.',
-        noindex: true,
-      },
-    },
     // Where the router guard below sends a signed-in user who hasn't
     // supplied everything the signup form or their OAuth provider didn't
     // already - excluded from that same check (see the guard) so it's
