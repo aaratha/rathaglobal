@@ -18,7 +18,8 @@ const program: ProgramRow[] = [
   },
   {
     time: '9:10–9:20',
-    speaker: 'Dilip Ratha, CEO, Ratha Global · Chairman, Nextera Global',
+    speaker:
+      'Dilip Ratha, CEO, Ratha Global · Chairman, <a href="https://nexteraglobal.io/" target="_blank" rel="noopener">Nextera Global</a>',
     segment: 'Global Remittances Report',
   },
   {
@@ -107,7 +108,7 @@ const program: ProgramRow[] = [
             <tbody>
               <tr v-for="row in program" :key="row.time + row.segment">
                 <td>{{ row.time }}</td>
-                <td>{{ row.speaker }}</td>
+                <td v-html="row.speaker" />
                 <td>{{ row.segment }}</td>
               </tr>
             </tbody>
@@ -137,8 +138,9 @@ const program: ProgramRow[] = [
         <div class="speaker">
           <h3 class="speaker-name">Dilip Ratha</h3>
           <p>
-            Dilip Ratha is Founder and CEO of Ratha Global and chairman of Nextera Global. His
-            career spans more than three decades
+            Dilip Ratha is Founder and CEO of Ratha Global and chairman of
+            <a href="https://nexteraglobal.io/" target="_blank" rel="noopener">Nextera Global</a>.
+            His career spans more than three decades
             at the World Bank, MIGA, investment banking and academia. He led 40 editions of the
             World Bank's Migration and Development Brief, compiled the first global tally of
             remittance flows, and proposed the remittances definition adopted in the IMF's Balance
