@@ -5,7 +5,7 @@ import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
 const route = useRoute()
 const router = useRouter()
-const { signUp, signInWithOAuth } = useAuth()
+const { signUp, signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
 const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
 
@@ -14,10 +14,15 @@ const email = ref('')
 const company = ref('')
 const country = ref('')
 const password = ref('')
-const error = ref('')
+// Consumed once here rather than read reactively, so navigating away and
+// back within the same session doesn't keep re-showing a stale error.
+const error = ref(oauthError.value)
+oauthError.value = ''
 const submitting = ref(false)
 const confirmationSent = ref(false)
 const oauthPending = ref<OAuthProvider | null>(null)
+const magicLinkPending = ref(false)
+const magicLinkSent = ref(false)
 
 async function onSubmit() {
   error.value = ''
@@ -29,7 +34,15 @@ async function onSubmit() {
       { fullName: fullName.value, company: company.value, country: country.value },
       redirectPath,
     )
-    if (data.session) {
+    // Supabase deliberately returns a user-shaped object with no error
+    // for an email that's already registered (to avoid leaking which
+    // emails exist) - an empty identities array is the one way to tell
+    // the two apart, since a genuinely new signup always has at least
+    // one (the email identity itself).
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      error.value =
+        'An account already exists for this email. Please log in using the method you originally signed up with.'
+    } else if (data.session) {
       router.push(redirectPath)
     } else {
       confirmationSent.value = true
@@ -49,6 +62,28 @@ async function onOAuth(provider: OAuthProvider) {
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not create account.'
     oauthPending.value = null
+  }
+}
+
+// Reuses whatever's already typed into the email field above - true here
+// (unlike LoginView's false) since this page's whole point is creating an
+// account. A first-time magic-link signup skips full_name/company/country
+// entirely; the router guard sends them to /complete-profile for those
+// the moment they try to reach anything gated.
+async function onMagicLink() {
+  if (!email.value) {
+    error.value = 'Enter your email above first.'
+    return
+  }
+  error.value = ''
+  magicLinkPending.value = true
+  try {
+    await signInWithMagicLink(email.value, redirectPath, true)
+    magicLinkSent.value = true
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
+  } finally {
+    magicLinkPending.value = false
   }
 }
 </script>
@@ -128,6 +163,19 @@ async function onOAuth(provider: OAuthProvider) {
 
             <button type="submit" class="button auth-submit" :disabled="submitting">
               {{ submitting ? 'Creating account…' : 'Create account' }}
+            </button>
+
+            <p v-if="magicLinkSent" class="magic-link-sent">
+              Check <strong>{{ email }}</strong> for a link to finish creating your account.
+            </p>
+            <button
+              v-else
+              type="button"
+              class="link-button"
+              :disabled="magicLinkPending"
+              @click="onMagicLink"
+            >
+              {{ magicLinkPending ? 'Sending…' : 'Or sign up with a magic link instead' }}
             </button>
           </form>
 
@@ -244,6 +292,35 @@ section {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
+}
+
+.link-button {
+  align-self: flex-start;
+  margin-top: 0.85rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-terracotta);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button:focus-visible {
+  color: var(--color-brass);
+}
+
+.link-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.magic-link-sent {
+  margin-top: 0.85rem;
+  font-size: 0.9rem;
+  color: var(--color-moss);
 }
 
 .form-error {

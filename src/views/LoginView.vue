@@ -5,13 +5,18 @@ import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
 const route = useRoute()
 const router = useRouter()
-const { signIn, signInWithOAuth } = useAuth()
+const { signIn, signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
 const email = ref('')
 const password = ref('')
-const error = ref('')
+// Consumed once here rather than read reactively, so navigating away and
+// back within the same session doesn't keep re-showing a stale error.
+const error = ref(oauthError.value)
+oauthError.value = ''
 const submitting = ref(false)
 const oauthPending = ref<OAuthProvider | null>(null)
+const magicLinkPending = ref(false)
+const magicLinkSent = ref(false)
 
 const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
 
@@ -36,6 +41,26 @@ async function onOAuth(provider: OAuthProvider) {
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not log in.'
     oauthPending.value = null
+  }
+}
+
+// Reuses whatever's already typed into the email field above rather than
+// asking for it twice - false here (unlike SignupView's true) so a
+// mistyped email on the login page can't silently register a new account.
+async function onMagicLink() {
+  if (!email.value) {
+    error.value = 'Enter your email above first.'
+    return
+  }
+  error.value = ''
+  magicLinkPending.value = true
+  try {
+    await signInWithMagicLink(email.value, redirectPath, false)
+    magicLinkSent.value = true
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
+  } finally {
+    magicLinkPending.value = false
   }
 }
 </script>
@@ -85,6 +110,19 @@ async function onOAuth(provider: OAuthProvider) {
 
           <button type="submit" class="button auth-submit" :disabled="submitting">
             {{ submitting ? 'Logging in…' : 'Log in' }}
+          </button>
+
+          <p v-if="magicLinkSent" class="magic-link-sent">
+            Check <strong>{{ email }}</strong> for a link to log in.
+          </p>
+          <button
+            v-else
+            type="button"
+            class="link-button"
+            :disabled="magicLinkPending"
+            @click="onMagicLink"
+          >
+            {{ magicLinkPending ? 'Sending…' : 'Or email me a magic link instead' }}
           </button>
         </form>
 
@@ -203,6 +241,35 @@ section {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
+}
+
+.link-button {
+  align-self: flex-start;
+  margin-top: 0.85rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-terracotta);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button:focus-visible {
+  color: var(--color-brass);
+}
+
+.link-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.magic-link-sent {
+  margin-top: 0.85rem;
+  font-size: 0.9rem;
+  color: var(--color-moss);
 }
 
 .form-error {

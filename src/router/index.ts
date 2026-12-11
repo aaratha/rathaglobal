@@ -154,6 +154,20 @@ const router = createRouter({
         noindex: true,
       },
     },
+    // Where the router guard below sends a signed-in user who hasn't
+    // supplied everything the signup form or their OAuth provider didn't
+    // already - excluded from that same check (see the guard) so it's
+    // actually reachable.
+    {
+      path: '/complete-profile',
+      component: () => import('../views/CompleteProfileView.vue'),
+      meta: {
+        title: 'Complete your profile | Ratha Global',
+        description: 'A few more details before you can access reports and data.',
+        noindex: true,
+        requiresAuth: true,
+      },
+    },
     {
       path: '/account',
       component: () => import('../views/AccountView.vue'),
@@ -204,11 +218,18 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth) return true
 
-  const { ready, user } = useAuth()
+  const { ready, user, ensureProfileLoaded, isProfileComplete } = useAuth()
   await ready
-  if (user.value) return true
+  if (!user.value) return { path: '/login', query: { redirect: to.fullPath } }
 
-  return { path: '/login', query: { redirect: to.fullPath } }
+  if (to.path === '/complete-profile') return true
+
+  await ensureProfileLoaded()
+  if (!isProfileComplete()) {
+    return { path: '/complete-profile', query: { redirect: to.fullPath } }
+  }
+
+  return true
 })
 
 router.afterEach((to) => {

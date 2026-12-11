@@ -134,6 +134,13 @@ create policy "product_files_select_if_purchased" on storage.objects
 -- download form would ask for), so from here on an open-access item is
 -- opened the same gated, watermarked way a paid one is, via
 -- download-product.
+--
+-- full_name falls back to 'name' because that's the key an OAuth
+-- provider's metadata actually uses (Google/Azure never set 'full_name'
+-- themselves) - company/country have no such fallback since no provider
+-- supplies them at all. Whatever's still null after this is exactly what
+-- CompleteProfileView.vue (via the router guard) asks the user for -
+-- nothing they already gave an auth provider gets asked twice.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -144,7 +151,7 @@ begin
   insert into public.profiles (id, full_name, company, country)
   values (
     new.id,
-    new.raw_user_meta_data ->> 'full_name',
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
     new.raw_user_meta_data ->> 'company',
     new.raw_user_meta_data ->> 'country'
   );
