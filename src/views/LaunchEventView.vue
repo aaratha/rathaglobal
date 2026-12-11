@@ -18,7 +18,7 @@ const program: ProgramRow[] = [
   },
   {
     time: '9:10–9:20',
-    speaker: 'Dilip Ratha, CEO, Ratha Global',
+    speaker: 'Dilip Ratha, CEO, Ratha Global · Chairman, Nextera Global',
     segment: 'Global Remittances Report',
   },
   {
