@@ -62,6 +62,24 @@ const router = createRouter({
       },
     },
     {
+      path: '/privacy',
+      component: () => import('../views/PrivacyPolicyView.vue'),
+      meta: {
+        title: 'Privacy Policy | Ratha Global',
+        description: 'How Ratha Global collects, uses, and protects your information.',
+        noindex: true,
+      },
+    },
+    {
+      path: '/terms',
+      component: () => import('../views/TermsOfServiceView.vue'),
+      meta: {
+        title: 'Terms of Service | Ratha Global',
+        description: 'The terms that govern your use of rathaglobal.com and your account.',
+        noindex: true,
+      },
+    },
+    {
       path: '/blog/:slug',
       component: () => import('../views/BlogPost.vue'),
     },
