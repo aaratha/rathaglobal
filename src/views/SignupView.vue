@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
@@ -8,6 +8,11 @@ const router = useRouter()
 const { signUp, signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
 const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
+// Forwarded to the "Log in" link so switching pages before finishing
+// either one doesn't lose where the user was trying to go.
+const authLinkQuery = computed(() =>
+  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+)
 
 const fullName = ref('')
 const email = ref('')
@@ -180,7 +185,8 @@ async function onMagicLink() {
           </form>
 
           <p class="auth-switch">
-            Already have an account? <RouterLink to="/login">Log in</RouterLink>
+            Already have an account?
+            <RouterLink :to="{ path: '/login', query: authLinkQuery }">Log in</RouterLink>
           </p>
         </template>
       </div>

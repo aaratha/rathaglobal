@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 
+const route = useRoute()
 const router = useRouter()
 const { ready, user, updatePassword } = useAuth()
+
+// Set by ForgotPasswordView when it sent the reset email, carried here via
+// the email link's own URL (not the router guard - this route isn't
+// requiresAuth, since the recovery session is what proves identity here).
+const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
+const authLinkQuery = computed(() =>
+  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+)
 
 const password = ref('')
 const confirmPassword = ref('')
@@ -30,7 +39,7 @@ async function onSubmit() {
   try {
     await updatePassword(password.value)
     done.value = true
-    setTimeout(() => router.push('/account'), 1500)
+    setTimeout(() => router.push(redirectPath), 1500)
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not reset password.'
   } finally {
@@ -51,12 +60,14 @@ async function onSubmit() {
         <template v-else-if="!user">
           <p>
             This reset link is invalid or has expired.
-            <RouterLink to="/forgot-password">Request a new one</RouterLink>.
+            <RouterLink :to="{ path: '/forgot-password', query: authLinkQuery }"
+              >Request a new one</RouterLink
+            >.
           </p>
         </template>
 
         <template v-else-if="done">
-          <p>Your password has been updated. Taking you to your account…</p>
+          <p>Your password has been updated. Taking you back…</p>
         </template>
 
         <template v-else>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 
+const route = useRoute()
 const { resetPasswordForEmail } = useAuth()
 
 const email = ref('')
@@ -10,11 +11,22 @@ const error = ref('')
 const submitting = ref(false)
 const sent = ref(false)
 
+// Forwarded both to the reset-password link in the email itself (so
+// ResetPasswordView knows where to send the user once their password's
+// updated) and to the "Back to log in" link below.
+const authLinkQuery = computed(() =>
+  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+)
+
 async function onSubmit() {
   error.value = ''
   submitting.value = true
   try {
-    await resetPasswordForEmail(email.value, '/reset-password')
+    const redirectTarget =
+      typeof route.query.redirect === 'string'
+        ? `/reset-password?redirect=${encodeURIComponent(route.query.redirect)}`
+        : '/reset-password'
+    await resetPasswordForEmail(email.value, redirectTarget)
     sent.value = true
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not send reset email.'
@@ -54,7 +66,7 @@ async function onSubmit() {
         </template>
 
         <p class="auth-switch">
-          <RouterLink to="/login">Back to log in</RouterLink>
+          <RouterLink :to="{ path: '/login', query: authLinkQuery }">Back to log in</RouterLink>
         </p>
       </div>
     </section>

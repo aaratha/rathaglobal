@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { RouterLink, useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { parseFrontmatter } from '../content/parseFrontmatter'
 import { useAuth } from '../composables/useAuth'
 
+const route = useRoute()
 const router = useRouter()
 const { user, signOut } = useAuth()
 
@@ -10,6 +12,21 @@ async function onSignOut() {
   await signOut()
   router.push('/')
 }
+
+// This button is the sitewide masthead login link, shown on every page -
+// without this, clicking it instead of a page's own inline "Log in" link
+// would silently drop whatever redirect that inline link was already
+// carrying (see LoginView.vue et al). Forwards an existing ?redirect= as
+// is rather than wrapping it (so this link on the login page itself, mid
+// product->login->signup round trip, doesn't nest redirects); otherwise
+// sends the user back to the page they're already on, unless that page is
+// itself one of the auth pages, which would be a pointless self-loop.
+const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/complete-profile']
+const loginLinkQuery = computed(() => {
+  if (typeof route.query.redirect === 'string') return { redirect: route.query.redirect }
+  if (AUTH_PATHS.includes(route.path)) return {}
+  return { redirect: route.fullPath }
+})
 
 // Same featured post as the homepage's highlights card (HomeView.vue) - kept
 // as a matching hardcoded slug here too, since there's no shared "currently
@@ -71,7 +88,9 @@ const featuredPostTitle = parseFrontmatter(
         <button v-if="user" type="button" class="masthead-login" @click="onSignOut">
           LOG OUT
         </button>
-        <RouterLink v-else to="/login" class="masthead-login">LOG IN</RouterLink>
+        <RouterLink v-else :to="{ path: '/login', query: loginLinkQuery }" class="masthead-login"
+          >LOG IN</RouterLink
+        >
       </div>
     </div>
 

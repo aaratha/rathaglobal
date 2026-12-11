@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 
 const route = useRoute()
 const router = useRouter()
 const { signIn, signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
+
+// Carries whatever page the user was trying to reach (set by the
+// requiresAuth router guard, or by a page like ProductsView/InviteClaimView
+// linking here directly) through to Signup/Forgot-password too, so
+// bouncing between those pages before finishing one doesn't lose it - the
+// param only ever needs to survive until one of signIn/signUp/magic
+// link/OAuth actually succeeds.
+const authLinkQuery = computed(() =>
+  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+)
 
 const email = ref('')
 const password = ref('')
@@ -127,10 +137,13 @@ async function onMagicLink() {
         </form>
 
         <p class="auth-switch">
-          <RouterLink to="/forgot-password">Forgot your password?</RouterLink>
+          <RouterLink :to="{ path: '/forgot-password', query: authLinkQuery }"
+            >Forgot your password?</RouterLink
+          >
         </p>
         <p class="auth-switch">
-          Don't have an account? <RouterLink to="/signup">Create one</RouterLink>
+          Don't have an account?
+          <RouterLink :to="{ path: '/signup', query: authLinkQuery }">Create one</RouterLink>
         </p>
       </div>
     </section>

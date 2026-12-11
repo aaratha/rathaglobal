@@ -60,8 +60,6 @@ function contactMailto(name: string) {
   return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
-const loggedIn = computed(() => Boolean(user.value))
-
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
@@ -170,12 +168,6 @@ const columns = computed(() =>
             </div>
           </div>
         </div>
-
-        <p v-if="!loading && !loggedIn" class="products-note">
-          <RouterLink to="/login">Log in</RouterLink> or
-          <RouterLink to="/signup">create an account</RouterLink>
-          to track items you've been granted access to.
-        </p>
       </div>
     </section>
   </main>
@@ -432,12 +424,6 @@ section {
 .product-text-link:hover .product-text-link-arrow,
 .product-text-link:focus-visible .product-text-link-arrow {
   transform: translateX(4px);
-}
-
-.products-note {
-  margin-top: 2rem;
-  font-size: 0.9rem;
-  color: var(--color-moss);
 }
 
 .form-error {
