@@ -102,7 +102,10 @@ alter table public.profiles enable row level security;
 alter table public.products enable row level security;
 alter table public.purchases enable row level security;
 
--- Profiles: a user can read and update only their own row.
+-- Profiles: a user can read, update, and (see updateProfile() in
+-- useAuth.ts, which upserts) insert only their own row - insert matters
+-- for a user whose row is somehow missing despite handle_new_user(),
+-- so CompleteProfileView.vue's save isn't a silent no-op for them.
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles
   for select using (auth.uid() = id);
@@ -110,6 +113,10 @@ create policy "profiles_select_own" on public.profiles
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles
   for update using (auth.uid() = id);
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (auth.uid() = id);
 
 -- Products: the catalog is public (needed for the marketing/products page).
 drop policy if exists "products_select_all" on public.products;
@@ -211,6 +218,20 @@ drop trigger if exists on_profiles_marketing_opt_in_change on public.profiles;
 create trigger on_profiles_marketing_opt_in_change
   before update on public.profiles
   for each row execute function public.stamp_marketing_opt_in();
+
+-- Backfills a profiles row for any existing auth.users row missing one -
+-- handle_new_user() only fires going forward, at signup, so this covers
+-- whatever got out of sync before (or by some means other than signup)
+-- the same way the open-access purchases backfill above does. Safe and
+-- idempotent to rerun. Whatever's still null afterward (full_name here;
+-- company/country never came from anywhere but the signup form itself)
+-- is exactly what CompleteProfileView.vue will ask that user for the
+-- next time they hit a gated page.
+insert into public.profiles (id, full_name)
+select u.id, coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name')
+from auth.users u
+where not exists (select 1 from public.profiles p where p.id = u.id)
+on conflict (id) do nothing;
 
 -- Seed the Global Remittances Report & Database catalog (see
 -- SubscribeView.vue for the matching public descriptions).

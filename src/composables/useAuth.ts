@@ -113,9 +113,13 @@ function isProfileComplete() {
   return Boolean(profile.value?.full_name && profile.value?.company && profile.value?.country)
 }
 
+// Upsert, not update - an update silently matches zero rows (no error)
+// for a user whose profiles row is somehow missing despite
+// handle_new_user(), which would make CompleteProfileView.vue's save
+// look like it worked while actually persisting nothing.
 async function updateProfile(fields: Partial<Profile>) {
   if (!user.value) throw new Error('Not signed in.')
-  const { error } = await supabase.from('profiles').update(fields).eq('id', user.value.id)
+  const { error } = await supabase.from('profiles').upsert({ id: user.value.id, ...fields })
   if (error) throw error
   profile.value = { full_name: null, company: null, country: null, ...profile.value, ...fields }
 }
