@@ -173,10 +173,17 @@ create trigger on_auth_user_created
 -- Seed the Global Remittances Report & Database catalog (see
 -- SubscribeView.vue for the matching public descriptions).
 --
--- Every item below gets a storage_path, including the two Open Access
--- ones - upload the actual files to the private product-files bucket
--- (Storage -> product-files in the dashboard) at these exact object
--- paths before anyone with a purchases row tries to open one.
+-- open-access-data (the free-tier country time series CSV) was dropped
+-- from the catalog - also removes it from a database that still has it
+-- from before. Cascades to purchases automatically (see that table's own
+-- foreign key); the matching storage object (open-access-data/data.csv)
+-- isn't deleted here, since that needs the Storage API, not SQL.
+delete from public.products where slug = 'open-access-data';
+
+-- Every item below gets a storage_path - upload the actual files to the
+-- private product-files bucket (Storage -> product-files in the
+-- dashboard) at these exact object paths before anyone with a purchases
+-- row tries to open one.
 insert into public.products (slug, name, description, content_url, storage_path, tier) values
   (
     'open-access-report',
@@ -184,14 +191,6 @@ insert into public.products (slug, name, description, content_url, storage_path,
     'The Remittances Report, 2000-2024 edition - free for everyone with an account.',
     null,
     'open-access-report/report.pdf',
-    'open'
-  ),
-  (
-    'open-access-data',
-    'Country Remittances Data (Open Access)',
-    'Inward and outward remittances by country, 2000-2024 - free for everyone with an account.',
-    null,
-    'open-access-data/data.csv',
     'open'
   ),
   (

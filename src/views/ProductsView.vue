@@ -91,9 +91,8 @@ const columns = computed(() =>
         <p class="eyebrow">Products</p>
         <h1 id="products-title">Reports &amp; data</h1>
         <p>
-          The Open Access report and data below are free - your account gets access to them
-          automatically. See the
-          <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>
+          The Open Access report below is free - your account gets access to it automatically. See
+          the <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>
           page for full bundle details, or request any other item via email.
         </p>
 

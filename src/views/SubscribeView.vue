@@ -15,7 +15,7 @@ const columns: Column[] = [
   {
     name: 'Open Access',
     audience: 'Free for everyone*',
-    features: ['Remittances Report', '2000–2024', '—'],
+    features: ['Remittances Report', '—', '—'],
   },
   {
     name: 'Professional',
