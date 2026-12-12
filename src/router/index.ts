@@ -67,7 +67,7 @@ const router = createRouter({
       path: '/privacy',
       component: () => import('../views/PrivacyPolicyView.vue'),
       meta: {
-        title: 'Privacy Policy | Ratha Global',
+        title: 'Privacy Notice | Ratha Global',
         description: 'How Ratha Global collects, uses, and protects your information.',
       },
     },
