@@ -1,23 +1,25 @@
 // Deploy via the Supabase Dashboard: Edge Functions -> Deploy a new function
-// -> name it "download-product" -> paste this file's contents, or
+// -> name it "download-product" -> paste this folder's contents, or
 // `supabase functions deploy download-product`.
 //
 // Streams a product's file back to the signed-in caller, identified
-// either way: a PDF gets every page stamped with their name and license
-// number (if any); anything else (a CSV today) ships zipped together
-// with a LICENSE.txt carrying the same information, since there's no
-// per-page footer to stamp onto tabular data without corrupting it for
-// whatever reads it next. Access itself is enforced by the
-// storage.objects RLS policy (see schema.sql) - the download below runs
-// as the caller via their forwarded JWT, so it simply fails for anyone
-// without a matching purchases row; this function never checks
-// ownership itself.
+// either way: a PDF gets a cover page (Notice A for the free report,
+// Notice B for the paid one - see notices.ts) prepended, then every page
+// (cover included) stamped with the caller's name and license number (if
+// any); anything else (a CSV today) ships zipped together with a
+// LICENSE.txt carrying Notice C, since there's no per-page footer to
+// stamp onto tabular data without corrupting it for whatever reads it
+// next. Access itself is enforced by the storage.objects RLS policy (see
+// schema.sql) - the download below runs as the caller via their
+// forwarded JWT, so it simply fails for anyone without a matching
+// purchases row; this function never checks ownership itself.
 //
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { PDFDocument, rgb, StandardFonts } from 'npm:pdf-lib@1.17.1'
+import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from 'npm:pdf-lib@1.17.1'
 import JSZip from 'npm:jszip@3.10.1'
+import { databaseNotice, OPEN_ACCESS_NOTICE, proNotice } from './notices.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +34,63 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
+}
+
+// US Letter, with a roomy margin - the notices are long enough that this
+// still usually takes two pages, but should never need more than a few.
+const PAGE_WIDTH = 612
+const PAGE_HEIGHT = 792
+const MARGIN = 54
+const BODY_SIZE = 9
+const LINE_HEIGHT = 12
+
+function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const words = text.split(/\s+/)
+  const lines: string[] = []
+  let current = ''
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word
+    if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(current)
+      current = word
+    } else {
+      current = candidate
+    }
+  }
+  if (current) lines.push(current)
+  return lines
+}
+
+// Prepends as many pages as the notice text needs, each page the size
+// above - paragraphs (split on blank lines) wrap and flow across pages
+// automatically. Inserted at an always-increasing index, so each new
+// cover page lands right after the previous one and before whatever was
+// originally page 0.
+async function prependCoverPages(pdfDoc: PDFDocument, noticeText: string) {
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+  const maxWidth = PAGE_WIDTH - MARGIN * 2
+
+  let pageIndex = 0
+  let page: PDFPage = pdfDoc.insertPage(pageIndex, [PAGE_WIDTH, PAGE_HEIGHT])
+  let y = PAGE_HEIGHT - MARGIN
+
+  function ensureSpace() {
+    if (y - LINE_HEIGHT < MARGIN) {
+      pageIndex += 1
+      page = pdfDoc.insertPage(pageIndex, [PAGE_WIDTH, PAGE_HEIGHT])
+      y = PAGE_HEIGHT - MARGIN
+    }
+  }
+
+  const paragraphs = noticeText.split(/\n\n+/)
+  for (const paragraph of paragraphs) {
+    for (const line of wrapToWidth(paragraph, font, BODY_SIZE, maxWidth)) {
+      ensureSpace()
+      page.drawText(line, { x: MARGIN, y, size: BODY_SIZE, font, color: rgb(0.15, 0.15, 0.15) })
+      y -= LINE_HEIGHT
+    }
+    y -= LINE_HEIGHT * 0.5
+  }
 }
 
 Deno.serve(async (req) => {
@@ -65,7 +124,7 @@ Deno.serve(async (req) => {
 
     const { data: product, error: productError } = await supabase
       .from('products')
-      .select('id, storage_path')
+      .select('id, storage_path, tier')
       .eq('slug', slug)
       .maybeSingle()
     if (productError || !product) {
@@ -91,6 +150,7 @@ Deno.serve(async (req) => {
     ])
 
     const licensee = profile?.full_name || user.email || 'Licensed user'
+    const now = new Date()
     const stampLine = licenseNumber
       ? `Licensed to ${licensee} - License ${licenseNumber} - Not for redistribution`
       : `Licensed to ${licensee} - Not for redistribution`
@@ -100,7 +160,7 @@ Deno.serve(async (req) => {
       zip.file(fileName, fileBytes)
       zip.file(
         'LICENSE.txt',
-        `${stampLine}\nDownloaded ${new Date().toISOString().slice(0, 10)} from rathaglobal.com\n`,
+        databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now }),
       )
       const zipBytes = await zip.generateAsync({ type: 'uint8array' })
       const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip'
@@ -121,6 +181,16 @@ Deno.serve(async (req) => {
     }
 
     const pdfDoc = await PDFDocument.load(fileBytes)
+
+    const noticeText =
+      product.tier === 'open'
+        ? OPEN_ACCESS_NOTICE
+        : proNotice({ licensee, tier: product.tier, licenseNumber, date: now })
+    await prependCoverPages(pdfDoc, noticeText)
+
+    // Runs over every page, cover pages included - the cover page already
+    // states the license in full, but the short footer line is what
+    // survives if a page is ever copied or screenshotted on its own.
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
     for (const page of pdfDoc.getPages()) {
       page.drawText(stampLine, {
