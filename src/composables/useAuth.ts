@@ -124,6 +124,7 @@ interface SignUpProfile {
   fullName: string
   company: string
   country: string
+  marketingOptIn: boolean
 }
 
 // The only way to sign in or create an account by email now - there's no
@@ -162,6 +163,7 @@ async function signInWithMagicLink(
               full_name: profile.fullName,
               company: profile.company,
               country: profile.country,
+              marketing_opt_in: profile.marketingOptIn,
             },
           }
         : {}),

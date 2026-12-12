@@ -17,6 +17,7 @@ const fullName = ref('')
 const email = ref('')
 const company = ref('')
 const country = ref('')
+const marketingOptIn = ref(false)
 // Consumed once here rather than read reactively, so navigating away and
 // back within the same session doesn't keep re-showing a stale error.
 const error = ref(oauthError.value)
@@ -36,6 +37,7 @@ async function onSubmit() {
       fullName: fullName.value,
       company: company.value,
       country: country.value,
+      marketingOptIn: marketingOptIn.value,
     })
     magicLinkSent.value = true
   } catch (e) {
@@ -116,6 +118,12 @@ async function onOAuth(provider: OAuthProvider) {
               required
               autocomplete="country-name"
             />
+
+            <label class="checkbox-label" for="signup-marketing">
+              <input id="signup-marketing" v-model="marketingOptIn" type="checkbox" />
+              Yes, send me news about new editions and events from Ratha Global (optional;
+              unsubscribe any time).
+            </label>
 
             <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
@@ -206,7 +214,7 @@ section {
   color: var(--color-moss);
 }
 
-.auth-form input {
+.auth-form input:not([type='checkbox']) {
   padding: 0.6rem 0.75rem;
   border: 1px solid rgba(168, 137, 88, 0.35);
   border-radius: 0;
@@ -218,6 +226,23 @@ section {
 .auth-form input:focus-visible {
   outline: 2px solid var(--color-terracotta);
   outline-offset: 1px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  color: var(--color-ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.checkbox-label input[type='checkbox'] {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  width: auto;
 }
 
 .auth-submit {

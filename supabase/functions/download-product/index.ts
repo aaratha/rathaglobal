@@ -19,7 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from 'npm:pdf-lib@1.17.1'
 import JSZip from 'npm:jszip@3.10.1'
-import { databaseNotice, OPEN_ACCESS_NOTICE, proNotice } from './notices.ts'
+import { databaseNotice, NoticeDoc, noticeToPlainText, openAccessNotice, proNotice } from './notices.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,8 +41,19 @@ function jsonResponse(body: unknown, status = 200) {
 const PAGE_WIDTH = 612
 const PAGE_HEIGHT = 792
 const MARGIN = 54
-const BODY_SIZE = 9
-const LINE_HEIGHT = 12
+const TITLE_SIZE = 16
+const HEADING_SIZE = 10.5
+const BODY_SIZE = 9.5
+const LINE_HEIGHT = 13
+
+// Ratha Global's brand palette (see --color-* in src/App.vue), as 0-1 RGB
+// for pdf-lib rather than CSS hex, so the cover page reads as part of the
+// same site rather than a generic legal insert.
+const COLOR_INK = rgb(23 / 255, 33 / 255, 31 / 255)
+const COLOR_INDIGO = rgb(36 / 255, 59 / 255, 83 / 255)
+const COLOR_TERRACOTTA = rgb(184 / 255, 92 / 255, 69 / 255)
+const COLOR_MOSS = rgb(102 / 255, 115 / 255, 90 / 255)
+const COLOR_BADGE_BG = rgb(238 / 255, 227 / 255, 217 / 255)
 
 function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/)
@@ -61,35 +72,94 @@ function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number
   return lines
 }
 
-// Prepends as many pages as the notice text needs, each page the size
-// above - paragraphs (split on blank lines) wrap and flow across pages
-// automatically. Inserted at an always-increasing index, so each new
-// cover page lands right after the previous one and before whatever was
-// originally page 0.
-async function prependCoverPages(pdfDoc: PDFDocument, noticeText: string) {
-  const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+// Prepends as many pages as the notice needs, each page the size above:
+// a title with an accent rule, the copyright/contact line, a highlighted
+// "Licensed to" badge when the notice has one, then each section with a
+// bold heading before its body. Inserted at an always-increasing index,
+// so each new cover page lands right after the previous one and before
+// whatever was originally page 0. Finishes with "Page x of y" on every
+// cover page once the total is known.
+async function prependCoverPages(pdfDoc: PDFDocument, doc: NoticeDoc) {
+  const regular = await pdfDoc.embedFont(StandardFonts.Helvetica)
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
+  const serifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold)
   const maxWidth = PAGE_WIDTH - MARGIN * 2
 
   let pageIndex = 0
   let page: PDFPage = pdfDoc.insertPage(pageIndex, [PAGE_WIDTH, PAGE_HEIGHT])
   let y = PAGE_HEIGHT - MARGIN
 
-  function ensureSpace() {
-    if (y - LINE_HEIGHT < MARGIN) {
+  function ensureSpace(height: number) {
+    if (y - height < MARGIN) {
       pageIndex += 1
       page = pdfDoc.insertPage(pageIndex, [PAGE_WIDTH, PAGE_HEIGHT])
       y = PAGE_HEIGHT - MARGIN
     }
   }
 
-  const paragraphs = noticeText.split(/\n\n+/)
-  for (const paragraph of paragraphs) {
-    for (const line of wrapToWidth(paragraph, font, BODY_SIZE, maxWidth)) {
-      ensureSpace()
-      page.drawText(line, { x: MARGIN, y, size: BODY_SIZE, font, color: rgb(0.15, 0.15, 0.15) })
+  function drawParagraph(text: string, font: PDFFont, size: number, color: ReturnType<typeof rgb>) {
+    for (const line of wrapToWidth(text, font, size, maxWidth)) {
+      ensureSpace(LINE_HEIGHT)
+      page.drawText(line, { x: MARGIN, y, size, font, color })
       y -= LINE_HEIGHT
     }
-    y -= LINE_HEIGHT * 0.5
+  }
+
+  // Title + accent rule, matching the site's own h2 underline treatment.
+  ensureSpace(TITLE_SIZE)
+  page.drawText(doc.title, { x: MARGIN, y, size: TITLE_SIZE, font: serifBold, color: COLOR_INDIGO })
+  y -= TITLE_SIZE + 8
+  ensureSpace(4)
+  page.drawLine({
+    start: { x: MARGIN, y },
+    end: { x: MARGIN + 54, y },
+    thickness: 2,
+    color: COLOR_TERRACOTTA,
+  })
+  y -= 16
+
+  drawParagraph(doc.meta, regular, 8, COLOR_MOSS)
+  y -= 8
+
+  if (doc.badge) {
+    const padding = 8
+    const badgeLineHeight = 13
+    const lines = wrapToWidth(doc.badge, bold, 9.5, maxWidth - padding * 2)
+    const blockHeight = lines.length * badgeLineHeight + padding * 2
+    ensureSpace(blockHeight + 10)
+    page.drawRectangle({ x: MARGIN, y: y - blockHeight, width: maxWidth, height: blockHeight, color: COLOR_BADGE_BG })
+    let textY = y - padding - 8
+    for (const line of lines) {
+      page.drawText(line, { x: MARGIN + padding, y: textY, size: 9.5, font: bold, color: COLOR_INK })
+      textY -= badgeLineHeight
+    }
+    y -= blockHeight + 14
+  }
+
+  for (const section of doc.sections) {
+    if (section.heading) {
+      y -= 4
+      ensureSpace(HEADING_SIZE)
+      page.drawText(section.heading, { x: MARGIN, y, size: HEADING_SIZE, font: bold, color: COLOR_INDIGO })
+      y -= HEADING_SIZE + 6
+    }
+    drawParagraph(section.body, regular, BODY_SIZE, COLOR_INK)
+    y -= 10
+  }
+
+  const totalCoverPages = pageIndex + 1
+  for (let i = 0; i < totalCoverPages; i++) {
+    const label = `Page ${i + 1} of ${totalCoverPages}`
+    const labelWidth = regular.widthOfTextAtSize(label, 7.5)
+    pdfDoc
+      .getPage(i)
+      .drawText(label, {
+        x: PAGE_WIDTH / 2 - labelWidth / 2,
+        y: MARGIN / 2,
+        size: 7.5,
+        font: regular,
+        color: COLOR_MOSS,
+      })
   }
 }
 
@@ -160,7 +230,7 @@ Deno.serve(async (req) => {
       zip.file(fileName, fileBytes)
       zip.file(
         'LICENSE.txt',
-        databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now }),
+        noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })),
       )
       const zipBytes = await zip.generateAsync({ type: 'uint8array' })
       const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip'
@@ -182,11 +252,11 @@ Deno.serve(async (req) => {
 
     const pdfDoc = await PDFDocument.load(fileBytes)
 
-    const noticeText =
+    const notice =
       product.tier === 'open'
-        ? OPEN_ACCESS_NOTICE
+        ? openAccessNotice()
         : proNotice({ licensee, tier: product.tier, licenseNumber, date: now })
-    await prependCoverPages(pdfDoc, noticeText)
+    await prependCoverPages(pdfDoc, notice)
 
     // Runs over every page, cover pages included - the cover page already
     // states the license in full, but the short footer line is what

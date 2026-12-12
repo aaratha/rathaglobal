@@ -35,9 +35,9 @@
               <td>You buy a license</td>
               <td>
                 Name, email and organization of the buyer and each named user, and purchase and
-                license details. We don't yet process card payments ourselves - purchases are
-                arranged directly with us, outside this website, until self-serve checkout is
-                built.
+                license details. Card payments are processed by Stripe; we do not receive or store
+                full card numbers. Checkout currently happens off our website (for example, by
+                invoice or payment link) while we build self-serve checkout into the site.
               </td>
             </tr>
             <tr>
@@ -70,6 +70,10 @@
             our contract with you, and to meet our legal and accounting obligations.
           </li>
           <li>
+            <strong>Send news about new editions, events and products:</strong> your consent, given
+            by opting in at registration, which you can withdraw at any time.
+          </li>
+          <li>
             <strong>Understand how the website and reports are used, and improve them:</strong> our
             legitimate interest in running and improving the site.
           </li>
@@ -90,8 +94,8 @@
           <li>
             <strong>Service providers acting for us:</strong> GitHub Pages (website hosting),
             Supabase (database and authentication, including Google and Microsoft sign-in),
-            Microsoft 365 (email and office software), and our accountants and lawyers. They may
-            use the data only to provide their services to us.
+            Microsoft 365 (email and office software), Stripe (payments), and our accountants and
+            lawyers. They may use the data only to provide their services to us.
           </li>
           <li>
             <strong>Authorities or others</strong> where the law requires it, or to protect our
@@ -122,6 +126,11 @@
 
         <h2>Your choices and rights</h2>
         <ul>
+          <li>
+            <strong>Marketing emails:</strong> unsubscribe at any time using the link in each email
+            or by writing to us. You can register for the Open Access report without opting in to
+            marketing emails.
+          </li>
           <li>
             <strong>Your information:</strong> you can review or update your account information by
             signing in, or by contacting us.

@@ -38,6 +38,17 @@ create table if not exists public.profiles (
 alter table public.profiles add column if not exists company text;
 alter table public.profiles add column if not exists country text;
 
+-- The optional "send me news about new editions and events" checkbox on
+-- signup (see PrivacyPolicyView.vue's "Marketing emails" choice) - the
+-- *_at columns are the consent/opt-out record the privacy notice
+-- promises to keep, not just the current boolean. This table plus a
+-- `where marketing_opt_in` filter on a join to auth.users for the email
+-- address is the mailing list itself - no separate table duplicating
+-- emails that already live in auth.users.
+alter table public.profiles add column if not exists marketing_opt_in boolean not null default false;
+alter table public.profiles add column if not exists marketing_opt_in_at timestamptz;
+alter table public.profiles add column if not exists marketing_unsubscribed_at timestamptz;
+
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
@@ -147,13 +158,17 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_marketing_opt_in boolean := coalesce((new.raw_user_meta_data ->> 'marketing_opt_in')::boolean, false);
 begin
-  insert into public.profiles (id, full_name, company, country)
+  insert into public.profiles (id, full_name, company, country, marketing_opt_in, marketing_opt_in_at)
   values (
     new.id,
     coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
     new.raw_user_meta_data ->> 'company',
-    new.raw_user_meta_data ->> 'country'
+    new.raw_user_meta_data ->> 'country',
+    v_marketing_opt_in,
+    case when v_marketing_opt_in then now() else null end
   );
 
   insert into public.purchases (user_id, product_id)
@@ -169,6 +184,33 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Keeps marketing_opt_in_at/marketing_unsubscribed_at correct no matter
+-- how marketing_opt_in gets toggled later (there's no account-settings
+-- UI for it yet, but a plain profiles update from one is all it'll ever
+-- need) - callers only ever have to set the boolean itself.
+create or replace function public.stamp_marketing_opt_in()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.marketing_opt_in is distinct from old.marketing_opt_in then
+    if new.marketing_opt_in then
+      new.marketing_opt_in_at := now();
+      new.marketing_unsubscribed_at := null;
+    else
+      new.marketing_unsubscribed_at := now();
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_profiles_marketing_opt_in_change on public.profiles;
+
+create trigger on_profiles_marketing_opt_in_change
+  before update on public.profiles
+  for each row execute function public.stamp_marketing_opt_in();
 
 -- Seed the Global Remittances Report & Database catalog (see
 -- SubscribeView.vue for the matching public descriptions).
