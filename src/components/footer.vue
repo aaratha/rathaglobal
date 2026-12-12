@@ -24,7 +24,13 @@ const year = new Date().getFullYear()
       </nav>
     </div>
 
-    <p class="copyright">&copy; {{ year }} Ratha Global. All rights reserved.</p>
+    <p class="copyright">
+      &copy; {{ year }} Ratha Global. All rights reserved.
+      <span class="legal-links">
+        <RouterLink to="/privacy">Privacy Notice</RouterLink>
+        <RouterLink to="/terms">Terms of Service</RouterLink>
+      </span>
+    </p>
   </footer>
 </template>
 
@@ -97,6 +103,24 @@ nav a:focus-visible {
   color: var(--color-moss);
   font-size: 0.82rem;
   text-align: center;
+}
+
+.legal-links {
+  display: inline-flex;
+  gap: 1rem;
+  margin-left: 1rem;
+}
+
+.legal-links a {
+  color: var(--color-moss);
+  text-decoration: underline;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.legal-links a:hover,
+.legal-links a:focus-visible {
+  color: var(--color-terracotta);
 }
 
 @media (max-width: 640px) {
