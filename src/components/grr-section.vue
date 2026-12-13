@@ -17,7 +17,7 @@ function onCardClick(event: MouseEvent) {
     <RouterLink to="/launch-event" class="grr-event-banner">
       <span class="grr-event-banner-label">Virtual launch event</span>
       <span class="grr-event-banner-detail"
-        >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST&nbsp;&rarr;</span
+        >Wednesday, December 16, 2026 &middot; 9:45 a.m. EST&nbsp;&rarr;</span
       >
     </RouterLink>
 

@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
   <RouterLink to="/launch-event" class="event-banner">
     <span class="event-banner-label">Virtual launch event</span>
     <span class="event-banner-detail"
-      >Wednesday, December 16, 2026 &middot; 9:00 a.m. EST &mdash; details &amp;
+      >Wednesday, December 16, 2026 &middot; 9:45 a.m. EST &mdash; details &amp;
       registration&nbsp;&rarr;</span
     >
   </RouterLink>

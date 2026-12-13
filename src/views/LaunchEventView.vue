@@ -10,30 +10,30 @@ interface ProgramRow {
 
 const program: ProgramRow[] = [
   {
-    time: '9:00–9:10',
+    time: '9:45–9:55',
     speaker:
       'Mahmoud Mohieldin, UN Special Envoy on Financing the 2030 Agenda for Sustainable Development (moderator)',
     segment:
       'Welcome and a policy perspective on remittances and diaspora finance in financing the SDGs',
   },
   {
-    time: '9:10–9:20',
+    time: '9:55–10:05',
     speaker:
       'Dilip Ratha, CEO, Ratha Global · Chairman, <a href="https://nexteraglobal.io/" target="_blank" rel="noopener">Nextera Global</a>',
     segment: 'Global Remittances Report',
   },
   {
-    time: '9:20–9:30',
+    time: '10:05–10:15',
     speaker: 'Richard Meszaros, North America Head of Cross-Border Money Movement, Visa',
     segment: 'Industry perspective',
   },
   {
-    time: '9:30–9:40',
+    time: '10:15–10:25',
     speaker: 'All speakers',
     segment: 'Questions from audience',
   },
   {
-    time: '9:40–9:45',
+    time: '10:25–10:30',
     speaker: 'Mahmoud Mohieldin',
     segment: 'Concluding remarks',
   },
@@ -47,7 +47,7 @@ const program: ProgramRow[] = [
         <p class="eyebrow">
           Virtual launch event
           <span class="eyebrow-divider">&middot;</span>
-          Wednesday, December 16, 2026 &middot; 9:00&ndash;9:40 a.m. EST
+          Wednesday, December 16, 2026 &middot; 9:45&ndash;10:25 a.m. EST
         </p>
         <h1 id="event-title">Global Remittances Report: Virtual Launch Event</h1>
         <p class="event-subtitle">Remittances and Diaspora Finance in a Fractured World</p>
