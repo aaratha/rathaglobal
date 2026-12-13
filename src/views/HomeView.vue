@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import GrrSection from '../components/grr-section.vue'
+import { prefetchRoute } from '../utils/prefetchRoute'
 
 const heroEl = ref<HTMLElement | null>(null)
 const heroBgEl = ref<HTMLElement | null>(null)
@@ -141,6 +142,7 @@ const latestPostDate = latestPostData.date
             :to="`/blog/${latestPostSlug}`"
             class="card-link latest-post-card"
             aria-labelledby="latest-post-title"
+            @mouseenter="prefetchRoute(`/blog/${latestPostSlug}`)"
           >
             <p class="eyebrow">
               Latest
@@ -161,6 +163,7 @@ const latestPostDate = latestPostData.date
             :to="`/blog/${featuredPostSlug}`"
             class="card-link featured-post-card"
             aria-labelledby="featured-post-title"
+            @mouseenter="prefetchRoute(`/blog/${featuredPostSlug}`)"
           >
             <p class="eyebrow">
               Featured
@@ -211,19 +214,25 @@ const latestPostDate = latestPostData.date
         <p>Strategic, advisory, analytic, growth and partnership services on:</p>
         <ul>
           <li>
-            <RouterLink to="/solutions/remittances">
+            <RouterLink to="/solutions/remittances" @mouseenter="prefetchRoute('/solutions/remittances')">
               Remittances, Payments, and Fintechs
               <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
             </RouterLink>
           </li>
           <li>
-            <RouterLink to="/solutions/diaspora-finance">
+            <RouterLink
+              to="/solutions/diaspora-finance"
+              @mouseenter="prefetchRoute('/solutions/diaspora-finance')"
+            >
               Diaspora Finances
               <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
             </RouterLink>
           </li>
           <li>
-            <RouterLink to="/solutions/structured-finance">
+            <RouterLink
+              to="/solutions/structured-finance"
+              @mouseenter="prefetchRoute('/solutions/structured-finance')"
+            >
               Structured Finance & Guarantees
               <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
             </RouterLink>
@@ -399,7 +408,7 @@ const latestPostDate = latestPostData.date
           <img class="resources-more-icon" src="/scholar_thumb.png" alt="" />
           Research and Policy Resources
         </a>
-        <RouterLink class="resources-more-cta" to="/blog">
+        <RouterLink class="resources-more-cta" to="/blog" @mouseenter="prefetchRoute('/blog')">
           <img class="resources-more-icon" src="/ratha_global_new_no_border.png" alt="" />
           Publications
         </RouterLink>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { parseFrontmatter } from '../content/parseFrontmatter'
+import { prefetchRoute } from '../utils/prefetchRoute'
 
 // Same featured post as the homepage's highlights card (HomeView.vue) - kept
 // as a matching hardcoded slug here too, since there's no shared "currently
@@ -29,13 +30,22 @@ const featuredPostTitle = parseFrontmatter(
       <div class="masthead-columns">
         <nav class="solutions-links" aria-label="Solutions">
           <a href="/#services" class="column-label">Solutions</a>
-          <RouterLink to="/solutions/remittances" class="masthead-detail-link"
+          <RouterLink
+            to="/solutions/remittances"
+            class="masthead-detail-link"
+            @mouseenter="prefetchRoute('/solutions/remittances')"
             >Remittances, Payments, and Fintechs</RouterLink
           >
-          <RouterLink to="/solutions/diaspora-finance" class="masthead-detail-link"
+          <RouterLink
+            to="/solutions/diaspora-finance"
+            class="masthead-detail-link"
+            @mouseenter="prefetchRoute('/solutions/diaspora-finance')"
             >Diaspora Finances</RouterLink
           >
-          <RouterLink to="/solutions/structured-finance" class="masthead-detail-link"
+          <RouterLink
+            to="/solutions/structured-finance"
+            class="masthead-detail-link"
+            @mouseenter="prefetchRoute('/solutions/structured-finance')"
             >Structured Finance &amp; Guarantees</RouterLink
           >
         </nav>
@@ -49,6 +59,7 @@ const featuredPostTitle = parseFrontmatter(
             v-if="featuredPostTitle"
             :to="`/blog/${featuredPostSlug}`"
             class="masthead-detail-link"
+            @mouseenter="prefetchRoute(`/blog/${featuredPostSlug}`)"
             >{{ featuredPostTitle }}</RouterLink
           >
         </nav>

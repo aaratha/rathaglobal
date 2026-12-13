@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { prefetchRoute } from '../utils/prefetchRoute'
 
 const props = defineProps<{ logoReveal?: number }>()
 
@@ -99,8 +100,12 @@ const isSticky = computed(() => (props.logoReveal ?? 0) > 0.15)
         :class="{ 'nav-drawer-open': menuOpen }"
         aria-label="Primary navigation"
       >
-        <RouterLink to="/blog" @click="closeMenu">PUBLICATIONS</RouterLink>
-        <RouterLink to="/press" @click="closeMenu">PRESS</RouterLink>
+        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')" @click="closeMenu"
+          >PUBLICATIONS</RouterLink
+        >
+        <RouterLink to="/press" @mouseenter="prefetchRoute('/press')" @click="closeMenu"
+          >PRESS</RouterLink
+        >
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <RouterLink to="/subscribe" class="nav-drawer-subscribe" @click="closeMenu"
           >SUBSCRIBE</RouterLink

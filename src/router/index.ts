@@ -1,5 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { setMeta } from '../composables/useMeta'
+// Imported eagerly (not lazy `() => import(...)`) - these three are the
+// highest-traffic, most stylistically complex pages (hero/vine graphics,
+// pricing tables, the program table), where the gap between the masthead
+// rendering and the route's own JS+CSS chunk arriving reads as a visible
+// pop-in. Bundled into the main chunk instead, at the cost of a slightly
+// larger initial download.
+import HomeView from '../views/HomeView.vue'
+import LaunchEventView from '../views/LaunchEventView.vue'
+import SubscribeView from '../views/SubscribeView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,7 +23,7 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      component: () => import('../views/HomeView.vue'),
+      component: HomeView,
       meta: {
         title: 'Ratha Global | Remittances & Development Finance Advisory',
         description:
@@ -45,7 +54,7 @@ const router = createRouter({
     },
     {
       path: '/subscribe',
-      component: () => import('../views/SubscribeView.vue'),
+      component: SubscribeView,
       meta: {
         title: 'Global Remittances Report & Database | Ratha Global',
         description:
@@ -54,7 +63,7 @@ const router = createRouter({
     },
     {
       path: '/launch-event',
-      component: () => import('../views/LaunchEventView.vue'),
+      component: LaunchEventView,
       meta: {
         title: 'Virtual Launch Event | Global Remittances Report | Ratha Global',
         description:
