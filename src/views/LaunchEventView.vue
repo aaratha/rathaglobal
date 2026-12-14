@@ -51,7 +51,7 @@ const program: ProgramRow[] = [
         </p>
         <h1 id="event-title">Global Remittances Report: Virtual Launch Event</h1>
         <p class="event-subtitle">Remittances and Diaspora Finance in a Fractured World</p>
-        <p class="event-tagline">A Trillion and Rising</p>
+        <p class="event-tagline">A Trillion Dollars and Rising</p>
 
         <p>
           In 2026, remittance flows to low- and middle-income countries (LMICs) exceeded foreign
