@@ -111,6 +111,13 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         <RouterLink to="/press" @mouseenter="prefetchRoute('/press')" @click="closeMenu"
           >PRESS</RouterLink
         >
+        <RouterLink
+          v-if="user"
+          to="/products"
+          @mouseenter="prefetchRoute('/products')"
+          @click="closeMenu"
+          >PRODUCTS</RouterLink
+        >
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <RouterLink :to="ctaTo" class="nav-drawer-subscribe" @click="closeMenu">{{
           ctaLabel
