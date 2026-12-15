@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 
@@ -13,6 +13,7 @@ interface Product {
   description: string | null
   content_url: string | null
   tier: Tier | null
+  stripe_price_id: string | null
 }
 
 const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
@@ -21,16 +22,27 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
   { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 users' },
 ]
 
+const route = useRoute()
 const { user } = useAuth()
 const products = ref<Product[]>([])
 const ownedIds = ref<Set<string>>(new Set())
 const loading = ref(true)
 const error = ref('')
+const buying = ref<string | null>(null)
+const buyError = ref('')
+// route.query.checkout is read once on mount, not watched - the query
+// string only ever gets here as the landing page of a Stripe redirect, so
+// there's nothing to react to after the initial render.
+const checkoutNotice = ref<'success' | 'cancelled' | null>(
+  route.query.checkout === 'success' || route.query.checkout === 'cancelled'
+    ? route.query.checkout
+    : null,
+)
 
 onMounted(async () => {
   const { data, error: queryError } = await supabase
     .from('products')
-    .select('id, slug, name, description, content_url, tier')
+    .select('id, slug, name, description, content_url, tier, stripe_price_id')
     .order('name')
 
   if (queryError) {
@@ -58,6 +70,24 @@ function contactMailto(name: string) {
   const subject = `Access inquiry – ${name}`
   const body = `Hi Ratha Global team,\n\nI'd like to access ${name}. Could you send pricing and next steps?\n\nThanks,`
   return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+// Redirects to Stripe-hosted Checkout - the actual purchases row only
+// ever gets created by stripe-webhook once Stripe confirms payment, never
+// by this function or by the redirect back, so "Owned" may take a few
+// seconds to show up after a successful payment (see checkoutNotice).
+async function buyNow(product: Product) {
+  buying.value = product.slug
+  buyError.value = ''
+  const { data, error: invokeError } = await supabase.functions.invoke('create-checkout-session', {
+    body: { slug: product.slug },
+  })
+  if (invokeError || !data?.url) {
+    buyError.value = data?.error || invokeError?.message || 'Could not start checkout.'
+    buying.value = null
+    return
+  }
+  window.location.href = data.url
 }
 
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
@@ -95,6 +125,15 @@ const columns = computed(() =>
           the <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>
           page for full bundle details, or request any other item via email.
         </p>
+
+        <p v-if="checkoutNotice === 'success'" class="checkout-notice">
+          Payment received — this can take a few seconds to show as owned below; refresh if it's
+          not here yet.
+        </p>
+        <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
+          Checkout cancelled — nothing was charged.
+        </p>
+        <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
@@ -141,6 +180,15 @@ const columns = computed(() =>
                         >&nbsp;&rarr;</span
                       >
                     </RouterLink>
+                    <button
+                      v-else-if="product.stripe_price_id"
+                      type="button"
+                      class="button product-cta"
+                      :disabled="buying === product.slug"
+                      @click="buyNow(product)"
+                    >
+                      {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
+                    </button>
                     <a v-else class="product-text-link" :href="contactMailto(product.name)"
                       >Request individually<span class="product-text-link-arrow" aria-hidden="true"
                         >&nbsp;&rarr;</span
@@ -160,6 +208,15 @@ const columns = computed(() =>
                     >&nbsp;&rarr;</span
                   >
                 </RouterLink>
+                <button
+                  v-else-if="column.bundle.stripe_price_id"
+                  type="button"
+                  class="button product-cta"
+                  :disabled="buying === column.bundle.slug"
+                  @click="buyNow(column.bundle)"
+                >
+                  {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
+                </button>
                 <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
                   Request bundle
                 </a>
@@ -427,5 +484,20 @@ section {
 
 .form-error {
   color: var(--color-terracotta);
+}
+
+.checkout-notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+}
+
+button.product-cta {
+  cursor: pointer;
+}
+
+button.product-cta:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 </style>

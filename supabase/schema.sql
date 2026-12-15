@@ -536,3 +536,42 @@ $$;
 
 revoke all on function public.license_number_for(uuid, uuid) from public, anon;
 grant execute on function public.license_number_for(uuid, uuid) to authenticated;
+
+-- Stripe checkout for Professional-tier products (open-access is free via
+-- handle_new_user() above; enterprise stays negotiated/manual via the
+-- licensing tables above it - neither gets a stripe_price_id). A product
+-- is only checkout-eligible when tier = 'professional' AND this is set -
+-- create-checkout-session checks both explicitly, not just presence of a
+-- price id, so a future professional item with no price yet is never
+-- accidentally buyable for $0.
+alter table public.products add column if not exists stripe_price_id text;
+
+update public.products set stripe_price_id = 'price_1Un5CnIeeqXqBaAaGOD5yWSN'
+  where slug = 'grr-report';
+update public.products set stripe_price_id = 'price_1Un5D1IeeqXqBaAaP3zkbniP'
+  where slug = 'country-time-series';
+update public.products set stripe_price_id = 'price_1Un5D2IeeqXqBaAaZsFTTK7N'
+  where slug = 'professional-bundle';
+
+-- Lets the refund/dispute webhook handler find and revoke exactly the
+-- purchases rows one payment created (a bundle purchase grants several
+-- rows from one session/payment, so this isn't unique).
+alter table public.purchases add column if not exists stripe_checkout_session_id text;
+alter table public.purchases add column if not exists stripe_payment_intent_id text;
+create index if not exists purchases_stripe_session_idx
+  on public.purchases (stripe_checkout_session_id);
+create index if not exists purchases_stripe_payment_intent_idx
+  on public.purchases (stripe_payment_intent_id);
+
+-- Webhook idempotency: Stripe delivers events at-least-once, so the same
+-- checkout.session.completed can arrive twice. Insert the event id before
+-- acting on it - a primary-key conflict means "already handled," skip.
+create table if not exists public.stripe_events (
+  id text primary key,
+  type text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.stripe_events enable row level security;
+-- No select/insert policies - only the webhook's service-role key ever
+-- touches this table, same reasoning as every other admin-only write path
+-- in this file (e.g. the purchases insert in claim_license_seat above).
