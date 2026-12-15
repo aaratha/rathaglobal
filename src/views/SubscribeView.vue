@@ -124,6 +124,15 @@ onUnmounted(() => {
           </table>
         </div>
 
+        <div class="tier-custom-work">
+          <p>
+            <strong>Custom work, priced on request:</strong> specific country time series and
+            remittance corridors, expert consultations, advance access up to 72 hours before
+            public release, country and corridor studies, Global Finance Factsheets, projections
+            and policy briefs.
+          </p>
+        </div>
+
         <div class="subscribe-cta">
           <RouterLink to="/signup" class="button signup-cta-button">
             Sign up for more information
@@ -243,18 +252,9 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section aria-label="Custom work and contact">
+    <section aria-label="Contact and disclaimer">
       <div class="content-container">
         <div class="tier-notes">
-          <div class="tier-custom-work">
-            <p>
-              <strong>Custom work, priced on request:</strong> specific country time series and
-              remittance corridors, expert consultations, advance access up to 72 hours before
-              public release, country and corridor studies, Global Finance Factsheets, projections
-              and policy briefs.
-            </p>
-          </div>
-
           <p class="tier-contact">
             Subscribe or ask a question:
             <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
@@ -515,9 +515,13 @@ section {
 /* "Custom work" is a real offering, not a footnote - a tinted panel (same
    treatment as .help-featured on the homepage) gives it the weight of
    actual content instead of burying it in the small print. */
+/* Sits flush against the table above (same background tint, no gap) with
+   a divider instead of a margin, so it reads as one continuous card
+   rather than two separate boxes stacked with a gap between them. */
 .tier-custom-work {
-  margin-top: 1.5rem;
+  margin-top: 0;
   padding: 1.1rem 1.25rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
   background: rgba(36, 59, 83, 0.05);
 }
 

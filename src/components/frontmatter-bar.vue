@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { parseFrontmatter } from '../content/parseFrontmatter'
 import { useAuth } from '../composables/useAuth'
+import { prefetchRoute } from '../utils/prefetchRoute'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,13 +61,22 @@ const featuredPostTitle = parseFrontmatter(
         <div class="masthead-columns">
           <nav class="solutions-links" aria-label="Solutions">
             <a href="/#services" class="column-label">Solutions</a>
-            <RouterLink to="/solutions/remittances" class="masthead-detail-link"
+            <RouterLink
+              to="/solutions/remittances"
+              class="masthead-detail-link"
+              @mouseenter="prefetchRoute('/solutions/remittances')"
               >Remittances, Payments, and Fintechs</RouterLink
             >
-            <RouterLink to="/solutions/diaspora-finance" class="masthead-detail-link"
+            <RouterLink
+              to="/solutions/diaspora-finance"
+              class="masthead-detail-link"
+              @mouseenter="prefetchRoute('/solutions/diaspora-finance')"
               >Diaspora Finances</RouterLink
             >
-            <RouterLink to="/solutions/structured-finance" class="masthead-detail-link"
+            <RouterLink
+              to="/solutions/structured-finance"
+              class="masthead-detail-link"
+              @mouseenter="prefetchRoute('/solutions/structured-finance')"
               >Structured Finance &amp; Guarantees</RouterLink
             >
           </nav>
@@ -80,6 +90,7 @@ const featuredPostTitle = parseFrontmatter(
               v-if="featuredPostTitle"
               :to="`/blog/${featuredPostSlug}`"
               class="masthead-detail-link"
+              @mouseenter="prefetchRoute(`/blog/${featuredPostSlug}`)"
               >{{ featuredPostTitle }}</RouterLink
             >
           </nav>

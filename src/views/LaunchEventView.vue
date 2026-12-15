@@ -18,7 +18,8 @@ const program: ProgramRow[] = [
   },
   {
     time: '9:10–9:20',
-    speaker: 'Dilip Ratha, CEO, Ratha Global · Chairman, Nextera Global',
+    speaker:
+      'Dilip Ratha, CEO, Ratha Global · Chairman, <a href="https://nexteraglobal.io/" target="_blank" rel="noopener">Nextera Global</a>',
     segment: 'Global Remittances Report',
   },
   {
@@ -46,11 +47,11 @@ const program: ProgramRow[] = [
         <p class="eyebrow">
           Virtual launch event
           <span class="eyebrow-divider">&middot;</span>
-          Wednesday, December 16, 2026 &middot; 9:00&ndash;9:40 a.m. EST
+          Wednesday, December 16, 2026 &middot; 9:00&ndash;9:45 a.m. EST
         </p>
         <h1 id="event-title">Global Remittances Report: Virtual Launch Event</h1>
         <p class="event-subtitle">Remittances and Diaspora Finance in a Fractured World</p>
-        <p class="event-tagline">A Trillion and Rising</p>
+        <p class="event-tagline">A Trillion Dollars and Rising</p>
 
         <p>
           In 2026, remittance flows to low- and middle-income countries (LMICs) exceeded foreign
@@ -107,7 +108,7 @@ const program: ProgramRow[] = [
             <tbody>
               <tr v-for="row in program" :key="row.time + row.segment">
                 <td>{{ row.time }}</td>
-                <td>{{ row.speaker }}</td>
+                <td v-html="row.speaker" />
                 <td>{{ row.segment }}</td>
               </tr>
             </tbody>
@@ -136,9 +137,10 @@ const program: ProgramRow[] = [
 
         <div class="speaker">
           <h3 class="speaker-name">Dilip Ratha</h3>
-          <p class="speaker-title">CEO, Ratha Global &middot; Chairman, Nextera Global</p>
           <p>
-            Dilip Ratha is Founder and CEO of Ratha Global. His career spans more than three decades
+            Dilip Ratha is Founder and CEO of Ratha Global and chairman of
+            <a href="https://nexteraglobal.io/" target="_blank" rel="noopener">Nextera Global</a>.
+            His career spans more than three decades
             at the World Bank, MIGA, investment banking and academia. He led 40 editions of the
             World Bank's Migration and Development Brief, compiled the first global tally of
             remittance flows, and proposed the remittances definition adopted in the IMF's Balance
@@ -300,11 +302,5 @@ section {
   color: var(--color-moss);
   font-weight: 400;
   font-size: 0.85rem;
-}
-
-.speaker-title {
-  margin: 0 0 0.75rem;
-  color: var(--color-moss);
-  font-size: 0.9rem;
 }
 </style>

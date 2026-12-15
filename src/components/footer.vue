@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { prefetchRoute } from '../utils/prefetchRoute'
 
 const year = new Date().getFullYear()
 </script>
@@ -17,8 +18,8 @@ const year = new Date().getFullYear()
 
       <nav aria-label="Footer navigation">
         <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/blog">Publications</RouterLink>
-        <RouterLink to="/press">Press</RouterLink>
+        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')">Publications</RouterLink>
+        <RouterLink to="/press" @mouseenter="prefetchRoute('/press')">Press</RouterLink>
         <a href="/#contact">Contact</a>
         <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>
       </nav>
@@ -27,8 +28,8 @@ const year = new Date().getFullYear()
     <p class="copyright">
       &copy; {{ year }} Ratha Global. All rights reserved.
       <span class="legal-links">
-        <RouterLink to="/privacy">Privacy Policy</RouterLink>
-        <RouterLink to="/terms">Terms of Service</RouterLink>
+        <RouterLink to="/privacy" @mouseenter="prefetchRoute('/privacy')">Privacy Notice</RouterLink>
+        <RouterLink to="/terms" @mouseenter="prefetchRoute('/terms')">Terms of Service</RouterLink>
       </span>
     </p>
   </footer>
