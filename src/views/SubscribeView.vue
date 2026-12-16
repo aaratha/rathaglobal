@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 
 interface Column {
   name: string
@@ -133,14 +134,25 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <div class="subscribe-cta">
-          <RouterLink to="/signup" class="button signup-cta-button">
-            Create a free account
-          </RouterLink>
+        <div id="download" class="subscribe-cta">
+          <div class="subscribe-cta-actions">
+            <a
+              :href="OPEN_ACCESS_REPORT_PDF"
+              target="_blank"
+              rel="noopener"
+              class="button download-cta-button"
+            >
+              Download the Open Access report
+            </a>
+            <span class="subscribe-cta-or">or</span>
+            <RouterLink to="/signup" class="button signup-cta-button">
+              Create a free account
+            </RouterLink>
+          </div>
           <p class="signup-cta-note">
-            The Open Access report is a free download on the
-            <RouterLink to="/products">Products page</RouterLink>, no account needed. Professional
-            and Enterprise items, and everything under "Custom work," are arranged by email for now.
+            The Open Access report is free to download, no account needed. Sign up for more product
+            details and to purchase Professional and Enterprise items. Reach out
+            for inquiries on custom work.
           </p>
         </div>
 
@@ -478,10 +490,49 @@ section {
 }
 
 .subscribe-cta {
+  /* #download is linked to from the press release - leave room above the
+     buttons so they don't land flush against the top of the window. */
+  scroll-margin-top: 6rem;
   margin-top: 1.75rem;
   padding-top: 1.75rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
   text-align: center;
+}
+
+.subscribe-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+}
+
+.subscribe-cta-or {
+  color: var(--color-moss);
+  font-style: italic;
+}
+
+/* Too narrow for both buttons on one line - stack them with "or" between,
+   rather than letting the "or" wrap onto the end of the first row. */
+@media (max-width: 640px) {
+  .subscribe-cta-actions {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+/* Secondary to the filled sign-up button beside it: same terracotta, but
+   outlined on paper rather than solid. */
+.download-cta-button {
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
+
+.download-cta-button:hover,
+.download-cta-button:focus-visible {
+  color: #a24e38;
+  border-color: #a24e38;
 }
 
 .signup-cta-button {
