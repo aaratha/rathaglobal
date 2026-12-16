@@ -171,7 +171,7 @@ const latestPostDate = latestPostData.date
             @mouseenter="prefetchRoute(`/blog/${latestPostSlug}`)"
           >
             <p class="eyebrow">
-              Latest
+              Press release
               <span v-if="latestPostDate" class="eyebrow-divider">&middot;</span>
               {{ latestPostDate }}
             </p>

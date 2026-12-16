@@ -12,6 +12,7 @@ interface PostData {
   date: string
   description: string
   contributors: string
+  label: string
   html: string
   pdf: string
   banner: string
@@ -68,6 +69,7 @@ const loadPost = async (slug: string) => {
     date,
     description,
     contributors,
+    label: String(data.label ?? ''),
     html,
     pdf: String(data.pdf ?? ''),
     banner,
@@ -148,9 +150,10 @@ watch(
         <div class="post-banner-overlay" />
         <div class="post-banner-overlay-content">
           <div class="post-container">
-            <div v-if="post.date || post.contributors" class="post-meta-line">
+            <div v-if="post.date || post.contributors || post.label" class="post-meta-line">
               <p v-if="post.date" class="eyebrow post-date">{{ post.date }}</p>
               <p v-if="post.contributors" class="post-contributors">By {{ post.contributors }}</p>
+              <p v-if="post.label" class="eyebrow post-label">{{ post.label }}</p>
             </div>
             <h1>{{ post.title }}</h1>
             <p v-if="post.description" class="post-description">{{ post.description }}</p>
@@ -205,9 +208,10 @@ watch(
 
         <article v-else-if="post">
           <header v-if="!post.banner">
-            <div v-if="post.date || post.contributors" class="post-meta-line">
+            <div v-if="post.date || post.contributors || post.label" class="post-meta-line">
               <p v-if="post.date" class="eyebrow post-date">{{ post.date }}</p>
               <p v-if="post.contributors" class="post-contributors">By {{ post.contributors }}</p>
+              <p v-if="post.label" class="eyebrow post-label">{{ post.label }}</p>
             </div>
             <h1>{{ post.title }}</h1>
             <p v-if="post.description" class="post-description">{{ post.description }}</p>
@@ -386,6 +390,22 @@ watch(
 
 .post-date {
   color: var(--color-terracotta);
+}
+
+/* When a post has a label (e.g. News Release), it leads the line on the
+   left and the date moves to the right. */
+.post-meta-line .post-label {
+  order: -1;
+  color: var(--color-terracotta);
+}
+
+.post-meta-line:has(.post-label) .post-date {
+  margin-left: auto;
+  text-align: right;
+}
+
+.post-banner-overlay-content .post-label {
+  color: #fff;
 }
 
 .post-container {

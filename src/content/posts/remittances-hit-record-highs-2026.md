@@ -3,11 +3,12 @@ title: Remittances Hit Record Highs in 2026; Outlook Uncertain for 2027
 date: 2026-12-16
 description: Remittances worldwide rose 8.4% in 2026 to an estimated record $1.16 trillion, according to a new report from Ratha Global.
 pdf: /documents/grr-press-release.pdf
+label: News Release
 ---
 
 WASHINGTON, December 16, 2026—Remittances worldwide rose 8.4% in 2026 to an estimated record $1.16 trillion, powered by strong increases of money flows to South Asia (14.7%), the Middle East and North Africa (14.2%), according to a new report issued today. India was the largest recipient of remittances in 2026 with $175 billion, followed by Mexico with $67 billion. While remittances to Latin America and the Caribbean rose by 4.5% this year, the outlook for 2027 was more subdued amid expected modest US payroll growth, a weaker Mexican peso and continued tight US immigration enforcement, the report says.
 
-The report, *Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising*, was put together by Ratha Global, an independent advisory firm based in Washington D.C. and founded by Dilip Ratha, a leading global expert on remittances who put together 40 editions of the World Bank's Migration and Development Brief.
+The report, [*Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising*](/subscribe#outline-title), was put together by Ratha Global, an independent advisory firm based in Washington D.C. and founded by Dilip Ratha, a leading global expert on remittances who put together 40 editions of the World Bank's Migration and Development Brief.
 
 "Remittances are a vital source of sustenance for billions, particularly in the poorest and most vulnerable nations," said Dilip Ratha, author of the report. "Remittances have shown strong resilience amid tightening immigration enforcement and conflicts around the world. They will continue to grow for at least another decade, backed by migration driven by income differences among countries, demographic imbalance, and climate change."
 
@@ -25,6 +26,13 @@ Using new estimates of bilateral remittance flows, the report found that money f
 - Remittances are a major source of foreign currency for countries, far outranking foreign direct investments and official development assistance.
 - The closing of gaps between official and parallel exchange rates in Egypt, Bangladesh, Pakistan, and Ethiopia moved money from informal to formal channels, a one-time gain in recorded flows. Such gaps, however, persist in Algeria, Libya, Myanmar, Malawi, Sudan, and Turkmenistan.
 - India shows both the potential these funds have for national economic development and the risks. Deposits held by nonresident Indians stood at $168.5 billion in June 2026. In June–August 2026 the Reserve Bank of India let banks swap new foreign-currency deposits at no hedging cost should the rupee lose value, and banks raised a record $133 billion of FCNR(B) deposits in under three months.
+
+### Contacts
+
+In Washington: Alejandra Viveros, Aviveroscomms@gmail.com, +1 202 468-3909\
+Pablo Bachelet, P2bachelet@gmail.com, +1 202 294-1550
+
+News Release: 2026/001/RG
 
 ### Remittance inflows by country group and region, US$ billion
 
@@ -55,9 +63,3 @@ Using new estimates of bilateral remittance flows, the report found that money f
 ### About Dilip Ratha and Ratha Global
 
 Dilip Ratha is Founder and CEO of Ratha Global. His career spans more than three decades at the World Bank Group, investment banking, and academia. He led 40 editions of the World Bank's Migration and Development Brief, compiled the first global tally of remittance flows, and proposed the remittances definition adopted in the IMF's Balance of Payments Manual. Ratha Global is an advisory firm based in Washington, DC, which works on remittances, diaspora bonds, and structured finance and guarantees.
-
-### Contacts
-
-In Washington: Alejandra Viveros, Aviveroscomms@gmail.com, +1 202 468-3909; Pablo Bachelet, P2bachelet@gmail.com, +1 202 294-1550
-
-Website: [rathaglobal.com](https://www.rathaglobal.com/)

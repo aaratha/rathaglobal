@@ -5,23 +5,35 @@ import NavBar from './components/navbar.vue'
 import SiteFooter from './components/footer.vue'
 import FrontmatterBar from './components/frontmatter-bar.vue'
 import LeafIcon from './components/leaf-icon.vue'
+import EventBanner from './components/event-banner.vue'
 
 const route = useRoute()
 const isHome = computed(() => route.path === '/')
 
+const eventBannerEl = ref<HTMLElement | null>(null)
 const frontmatterEl = ref<HTMLElement | null>(null)
 const navEl = ref<HTMLElement | null>(null)
 // Frontmatter bar: tracks absolute scroll position directly, so it only
 // ever reappears by actually scrolling back to the top of the page.
-// Outermost tier of the masthead stack now - collapses first.
 const frontmatterShift = ref(0)
+// Event banner: same absolute-scroll-position tracking as the frontmatter
+// bar, but collapses first - the frontmatter bar doesn't start its own
+// collapse until this one has fully finished (see handleScroll).
+const eventBannerShift = ref(0)
 // Nav bar: tracks scroll delta instead, so it hides while scrolling down and
 // reappears as soon as the user scrolls up, from anywhere on the page.
 const navShift = ref(0)
 const mastheadHeight = ref(0)
 const frontmatterHeight = ref(0)
 const navHeight = ref(0)
-const frontmatterTranslateY = computed(() => -frontmatterShift.value)
+const eventBannerHeight = ref(0)
+// The frontmatter bar's resting slot sits right below the event banner -
+// as the banner collapses (eventBannerShift grows), the frontmatter bar
+// rises to take its place, the same relationship frontmatter has with nav
+// below it.
+const frontmatterTranslateY = computed(
+  () => eventBannerHeight.value - eventBannerShift.value - frontmatterShift.value,
+)
 // The nav bar's resting slot sits right below the frontmatter bar - as the
 // frontmatter bar collapses (frontmatterShift grows), the nav bar rises to
 // take its place, then its own navShift hides it independently on top of
@@ -228,7 +240,8 @@ function measure() {
   // (the hero photo) showing through.
   frontmatterHeight.value = Math.ceil(frontmatterEl.value?.getBoundingClientRect().height ?? 0)
   navHeight.value = Math.ceil(navEl.value?.getBoundingClientRect().height ?? 0)
-  mastheadHeight.value = frontmatterHeight.value + navHeight.value
+  eventBannerHeight.value = Math.ceil(eventBannerEl.value?.getBoundingClientRect().height ?? 0)
+  mastheadHeight.value = frontmatterHeight.value + navHeight.value + eventBannerHeight.value
   document.documentElement.style.setProperty('--frontmatter-height', `${frontmatterHeight.value}px`)
   document.documentElement.style.setProperty('--nav-height', `${navHeight.value}px`)
 }
@@ -315,7 +328,11 @@ function handleScroll() {
   window.requestAnimationFrame(() => {
     const y = window.scrollY
     const delta = y - lastScrollY
-    frontmatterShift.value = Math.max(0, Math.min(frontmatterHeight.value, y))
+    eventBannerShift.value = Math.max(0, Math.min(eventBannerHeight.value, y))
+    frontmatterShift.value = Math.max(
+      0,
+      Math.min(frontmatterHeight.value, y - eventBannerHeight.value),
+    )
     // Only let the nav bar start hiding itself once the frontmatter bar has
     // fully collapsed and the nav bar has actually reached the top - not
     // while it's still riding up to close that gap.
@@ -344,13 +361,18 @@ function handleScroll() {
 onMounted(() => {
   measure()
   lastScrollY = window.scrollY
-  frontmatterShift.value = Math.max(0, Math.min(frontmatterHeight.value, window.scrollY))
+  eventBannerShift.value = Math.max(0, Math.min(eventBannerHeight.value, window.scrollY))
+  frontmatterShift.value = Math.max(
+    0,
+    Math.min(frontmatterHeight.value, window.scrollY - eventBannerHeight.value),
+  )
   navShift.value = 0
   updateGrowthLine()
   updateHeadingHighlights()
   resizeObserver = new ResizeObserver(measure)
   if (frontmatterEl.value) resizeObserver.observe(frontmatterEl.value)
   if (navEl.value) resizeObserver.observe(navEl.value)
+  if (eventBannerEl.value) resizeObserver.observe(eventBannerEl.value)
   growthResizeObserver = new ResizeObserver(() => {
     updateGrowthLine()
     updateHeadingHighlights()
@@ -374,6 +396,13 @@ onUnmounted(() => {
 
 <template>
   <div class="page-shell">
+    <div
+      ref="eventBannerEl"
+      class="masthead-event-banner"
+      :style="{ transform: `translateY(-${eventBannerShift}px)` }"
+    >
+      <EventBanner />
+    </div>
     <div
       ref="frontmatterEl"
       class="masthead-frontmatter"
@@ -529,10 +558,20 @@ a:focus-visible {
 }
 
 /* Outermost tier of the masthead stack - collapses first (see
-   frontmatterShift/handleScroll). top: 0 plus a JS-computed translateY,
-   exactly like nav below it - no static CSS-var offset, so there's one
-   single source of truth for every bar's position instead of splitting it
+   eventBannerShift/handleScroll), same absolute-scroll-position
+   mechanism the frontmatter bar below it uses, just one layer further
+   out. top: 0 plus a JS-computed translateY, exactly like frontmatter
+   and nav below it - no static CSS-var offset, so there's one single
+   source of truth for every bar's position instead of splitting it
    between a CSS custom property and a transform. */
+.masthead-event-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+}
+
 .masthead-frontmatter {
   position: fixed;
   top: 0;
