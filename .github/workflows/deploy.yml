@@ -28,6 +28,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          # src/lib/supabase.ts throws at import if either is missing, and
+          # useAuth.ts (imported by the router and navbar) imports that
+          # client - without these, every page crashes at load. Safe to be
+          # public (see .env.example); set as repo secrets or variables in
+          # Settings -> Secrets and variables -> Actions, using the same
+          # values as the local .env.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       # Copy index.html to 404.html so GitHub Pages falls back to the Vue
       # Router for any URL it doesn't recognise (SPA routing fix).
       - run: cp dist/index.html dist/404.html
