@@ -14,6 +14,15 @@
 // forwarded JWT, so it simply fails for anyone without a matching
 // purchases row; this function never checks ownership itself.
 //
+// The source PDF (Word-exported) already carries its own generic footer
+// line on every body page - a placeholder meant for the openly-shared
+// copy ("free download ... share unchanged ... no commercial use"),
+// wrong once the file is personalized to one named licensee. It's baked
+// into the file, not a layer we can strip, so the stamping loop below
+// paints over it with the page's own background color before the real
+// stamp goes down in its place. See SOURCE_FOOTER_COVER below for where
+// that band was measured.
+//
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -54,6 +63,33 @@ const COLOR_INDIGO = rgb(36 / 255, 59 / 255, 83 / 255)
 const COLOR_TERRACOTTA = rgb(184 / 255, 92 / 255, 69 / 255)
 const COLOR_MOSS = rgb(102 / 255, 115 / 255, 90 / 255)
 const COLOR_BADGE_BG = rgb(238 / 255, 227 / 255, 217 / 255)
+// The source PDF's own page-background fill - sampled directly from its
+// content stream (`0.969 0.957 0.925 rg`, consistent on every page, cover
+// included), not the site's --color-paper (#f3efe6, src/App.vue). The two
+// are close but not identical - Word's export background is a touch
+// lighter/warmer - and the difference is visible as an off-color patch if
+// you paint over the baked-in footer with the CSS value instead of this
+// one. Re-sample this if a future edition's export pipeline changes it
+// (e.g. `python3 -c "import pikepdf; ..."` to dump a page's content
+// stream and find the fill right before the footer's BT/ET block).
+const COLOR_PAPER = rgb(0.969, 0.957, 0.925)
+
+// Measured against the Dec 2026 Open Access final PDF (every body page,
+// pdftotext -bbox): the generic footer text runs x 54-525, y 35.8-47.0pt
+// from the bottom. This band is deliberately wider/taller than that and
+// stops short of the page number (which sits further right, ~x 553+) so
+// the number - which the report's own table of contents and
+// cross-references point to - survives untouched. Re-measure this if a
+// future edition's export pipeline changes the page template.
+const SOURCE_FOOTER_COVER = { x: 40, y: 30, width: 500, height: 22 }
+
+function fitSize(text: string, font: PDFFont, maxWidth: number, startSize: number, minSize = 6) {
+  let size = startSize
+  while (size > minSize && font.widthOfTextAtSize(text, size) > maxWidth) {
+    size -= 0.5
+  }
+  return size
+}
 
 function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/)
@@ -77,9 +113,12 @@ function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number
 // "Licensed to" badge when the notice has one, then each section with a
 // bold heading before its body. Inserted at an always-increasing index,
 // so each new cover page lands right after the previous one and before
-// whatever was originally page 0. Finishes with "Page x of y" on every
-// cover page once the total is known.
-async function prependCoverPages(pdfDoc: PDFDocument, doc: NoticeDoc) {
+// whatever was originally page 0. Returns how many cover pages it added,
+// so the caller can foot each one with "Page x of y" alongside the
+// license stamp (see the stamping loop below) instead of this function
+// drawing a page-number line of its own that the stamp would then land
+// on top of.
+async function prependCoverPages(pdfDoc: PDFDocument, doc: NoticeDoc): Promise<number> {
   const regular = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
   const serifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold)
@@ -147,20 +186,7 @@ async function prependCoverPages(pdfDoc: PDFDocument, doc: NoticeDoc) {
     y -= 10
   }
 
-  const totalCoverPages = pageIndex + 1
-  for (let i = 0; i < totalCoverPages; i++) {
-    const label = `Page ${i + 1} of ${totalCoverPages}`
-    const labelWidth = regular.widthOfTextAtSize(label, 7.5)
-    pdfDoc
-      .getPage(i)
-      .drawText(label, {
-        x: PAGE_WIDTH / 2 - labelWidth / 2,
-        y: MARGIN / 2,
-        size: 7.5,
-        font: regular,
-        color: COLOR_MOSS,
-      })
-  }
+  return pageIndex + 1
 }
 
 Deno.serve(async (req) => {
@@ -256,21 +282,43 @@ Deno.serve(async (req) => {
       product.tier === 'open'
         ? openAccessNotice()
         : proNotice({ licensee, tier: product.tier, licenseNumber, date: now })
-    await prependCoverPages(pdfDoc, notice)
+    const coverPageCount = await prependCoverPages(pdfDoc, notice)
 
     // Runs over every page, cover pages included - the cover page already
     // states the license in full, but the short footer line is what
     // survives if a page is ever copied or screenshotted on its own.
+    // Cover pages (ours, freshly laid out) get "Page x of y" folded into
+    // the same line, since nothing else numbers them. Pages from the
+    // source file get their baked-in generic footer painted over first
+    // (see SOURCE_FOOTER_COVER above), so the personalized line replaces
+    // it rather than sitting awkwardly alongside it; the source file's
+    // own page number, further right, is left alone.
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
-    for (const page of pdfDoc.getPages()) {
-      page.drawText(stampLine, {
-        x: 24,
-        y: 24,
-        size: 8,
+    const pages = pdfDoc.getPages()
+    const footerMaxWidth = PAGE_WIDTH - MARGIN - SOURCE_FOOTER_COVER.x
+    pages.forEach((page, index) => {
+      const isCoverPage = index < coverPageCount
+      const line = isCoverPage ? `Page ${index + 1} of ${coverPageCount} · ${stampLine}` : stampLine
+
+      if (!isCoverPage) {
+        page.drawRectangle({
+          x: SOURCE_FOOTER_COVER.x,
+          y: SOURCE_FOOTER_COVER.y,
+          width: SOURCE_FOOTER_COVER.width,
+          height: SOURCE_FOOTER_COVER.height,
+          color: COLOR_PAPER,
+        })
+      }
+
+      const size = fitSize(line, font, footerMaxWidth, 8)
+      page.drawText(line, {
+        x: MARGIN,
+        y: isCoverPage ? 24 : 38,
+        size,
         font,
         color: rgb(0.45, 0.45, 0.45),
       })
-    }
+    })
     // Carries the same identification where a quick visual check won't
     // see it (e.g. after a screenshot or print-to-PDF of just the stamped
     // text) - belt-and-suspenders, not a replacement for the visible line.
