@@ -1190,10 +1190,11 @@ const latestPostDate = latestPostData.date
   margin-top: calc(-1rem - var(--frontmatter-height, 0px));
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  min-height: calc(62vh + 1rem + var(--frontmatter-height, 0px));
+  /* 62vh, but never so short that the text can't fit (a phone held
+     sideways is only ~390px tall). */
+  min-height: calc(max(62vh, 20rem) + 1rem + var(--frontmatter-height, 0px));
   padding: 0;
   color: var(--color-paper);
-  --hero-text-width: 680px;
   --hero-left-inset: 2.5rem;
 }
 
@@ -1276,8 +1277,17 @@ const latestPostDate = latestPostData.date
   margin: 0;
 }
 
+/* The hero is a share of the viewport's height (62vh), so the text scales
+   with height too, not just width: on a laptop with Windows display
+   scaling at 125-150% the browser reports a wide but short viewport (e.g.
+   1536x730), and full-size text would fill most of the banner. Each size
+   reaches its full value only on a tall enough screen. */
+.hero {
+  --hero-text-width: clamp(560px, 76vh, 680px);
+}
+
 .hero-box-title h1 {
-  font-size: 3.1rem;
+  font-size: clamp(2rem, 5.5vh, 3.1rem);
   line-height: 1.15;
 }
 
@@ -1287,40 +1297,42 @@ const latestPostDate = latestPostData.date
 }
 
 .hero-box-text p {
-  font-size: 1.55rem;
+  font-size: clamp(1.1rem, 2.75vh, 1.55rem);
   line-height: 1.35;
 }
 
 @media (min-width: 1440px) {
   .hero {
-    --hero-text-width: 820px;
+    --hero-text-width: clamp(560px, 80vh, 820px);
   }
 
   .hero-box-title h1 {
-    font-size: 3.6rem;
+    font-size: clamp(2rem, 5.5vh, 3.6rem);
   }
 
   .hero-box-text p {
-    font-size: 1.8rem;
+    font-size: clamp(1.1rem, 2.75vh, 1.8rem);
   }
 }
 
 @media (max-width: 640px) {
   .hero {
-    --hero-text-width: min(90vw, 480px);
-    --hero-left-inset: 0.85rem;
+    /* Room on both sides of the text rather than running it edge to edge. */
+    --hero-text-width: min(calc(100vw - 3rem), 480px);
+    --hero-left-inset: 1.5rem;
     min-height: calc(66vh + 1rem + var(--frontmatter-height, 0px));
   }
 
   .hero-inner {
-    right: 0.85rem;
+    right: 1.5rem;
     bottom: 0.5rem;
     align-items: center;
-    gap: 0.5rem;
+    gap: 1rem;
   }
 
   .hero-box-title h1 {
-    font-size: clamp(2.4rem, 1.9rem + 2.5vw, 2.9rem);
+    font-size: clamp(1.9rem, 1.45rem + 2vw, 2.4rem);
+    line-height: 1.2;
   }
 
   .hero-box-text {
@@ -1329,7 +1341,8 @@ const latestPostDate = latestPostData.date
   }
 
   .hero-box-text p {
-    font-size: clamp(1.2rem, 0.9rem + 1.5vw, 1.5rem);
+    font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.25rem);
+    line-height: 1.45;
   }
 }
 
