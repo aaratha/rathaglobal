@@ -2,6 +2,14 @@
 // Secrets it needs (already configured - Edge Functions -> Secrets):
 //   STRIPE_SECRET_KEY - Stripe secret key (sk_...)
 //   SITE_URL          - e.g. https://rathaglobal.com
+// Optional secret:
+//   SELF_SERVE_SLUGS  - comma-separated product slugs that can be bought
+//                       by card, e.g. "grr-report". Unset or empty = no
+//                       self-serve checkout at all. product-price reads the
+//                       same secret, and the Products page only shows
+//                       "Buy now" for items product-price returns a price
+//                       for - so this one secret is the on/off switch for
+//                       the whole flow, with no code change or redeploy.
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -25,13 +33,16 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'
 
-// Empty for now: the Dec 16 launch covers the free Open Access report and
-// accounts, not Pro self-serve - grr-report's final PDF doesn't exist yet
-// (see CLAUDE.local.md section 15), so there's nothing to sell. Add
-// 'grr-report' back here and in ProductsView.vue's matching
-// SELF_SERVE_SLUGS once that file is uploaded. Enterprise items are
-// excluded separately below, by tier, regardless of this list.
-const SELF_SERVE_SLUGS = new Set<string>([])
+// Leave SELF_SERVE_SLUGS unset until the item's file is in the
+// product-files bucket (grr-report's final PDF wasn't at launch), so nobody
+// can pay for something they can't download yet. Enterprise and Open items
+// are excluded separately below, by tier, whatever this list says.
+const SELF_SERVE_SLUGS = new Set(
+  (Deno.env.get('SELF_SERVE_SLUGS') ?? '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean),
+)
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -96,6 +107,23 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'You already own this item.' }, 400)
     }
 
+    // The download is stamped "Licensed to <full name>" (download-product),
+    // and the Stripe page tells the buyer it's personalized to their name -
+    // so don't take payment until there is one. The Products page sends
+    // people with an incomplete profile to /complete-profile first; this is
+    // the server-side backstop for that.
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle()
+    if (!profile?.full_name?.trim()) {
+      return jsonResponse(
+        { error: 'Please add your full name to your profile before buying.', code: 'profile_incomplete' },
+        400,
+      )
+    }
+
     // Metadata is mirrored onto the PaymentIntent too (not just the
     // Checkout Session) - charge.refunded/charge.dispute.created events
     // carry the Charge/PaymentIntent, not the Session, so the webhook
@@ -109,6 +137,13 @@ Deno.serve(async (req) => {
     // which isn't public - see notices.ts for the same substitution).
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      // Card (which includes Apple Pay and Google Pay) and Link only - all
+      // settle immediately, so checkout.session.completed arrives already
+      // paid and the thank-you page can hand over the download within
+      // seconds. Delayed methods like bank debits would leave a buyer who
+      // has "paid" waiting days for access. stripe-webhook still handles
+      // checkout.session.async_payment_succeeded in case this changes.
+      payment_method_types: ['card', 'link'],
       line_items: [{ price: product.stripe_price_id, quantity: 1 }],
       customer_email: user.email,
       client_reference_id: user.id,
@@ -133,7 +168,11 @@ Deno.serve(async (req) => {
           message: `${product.name} — a one-time purchase for one named user (you), personalized to your name and license. Provided "as is," with no warranty as to accuracy or fitness for any purpose. Fees are non-refundable once access is provided, except for a release delay of more than 60 days or where required by law.`,
         },
       },
-      success_url: `${siteUrl}/products?checkout=success`,
+      // {CHECKOUT_SESSION_ID} is filled in by Stripe. The thank-you page
+      // uses it to find the purchases rows this payment created (they
+      // carry stripe_checkout_session_id) and waits for the webhook to
+      // write them.
+      success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/products?checkout=cancelled`,
     })
 

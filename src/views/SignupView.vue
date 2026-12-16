@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
+import { safeRedirect } from '../lib/safeRedirect'
 
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
@@ -10,11 +11,11 @@ const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 // account is how someone gets to the free report and Professional
 // checkout in the first place, so that's where a plain /signup visit
 // should land once it's done.
-const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/products'
+const redirectPath = safeRedirect(route.query.redirect, '/products')
 // Forwarded to the "Log in" link so switching pages before finishing
 // either one doesn't lose where the user was trying to go.
 const authLinkQuery = computed(() =>
-  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+  safeRedirect(route.query.redirect, '') ? { redirect: redirectPath } : {},
 )
 
 const fullName = ref('')

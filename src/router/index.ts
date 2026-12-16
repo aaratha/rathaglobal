@@ -116,6 +116,19 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
+    // Stripe's success_url (see create-checkout-session). Behind
+    // requiresAuth so a buyer whose session lapsed while paying is sent to
+    // log in and then straight back here, session_id intact.
+    {
+      path: '/checkout/success',
+      component: () => import('../views/CheckoutSuccessView.vue'),
+      meta: {
+        title: 'Thank you for your purchase | Ratha Global',
+        description: 'Your Ratha Global purchase is confirmed.',
+        noindex: true,
+        requiresAuth: true,
+      },
+    },
     {
       path: '/login',
       component: () => import('../views/LoginView.vue'),

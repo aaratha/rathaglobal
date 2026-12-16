@@ -2,12 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+import { safeRedirect } from '../lib/safeRedirect'
 
 const route = useRoute()
 const router = useRouter()
 const { profile, ensureProfileLoaded, updateProfile } = useAuth()
 
-const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
+const redirectPath = safeRedirect(route.query.redirect, '/account')
 
 const fullName = ref('')
 const company = ref('')

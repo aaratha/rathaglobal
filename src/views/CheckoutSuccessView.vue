@@ -1,0 +1,341 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../composables/useAuth'
+import { downloadProductFile } from '../lib/downloadProduct'
+
+// Where Stripe sends a buyer after a successful payment
+// (create-checkout-session's success_url). The purchases rows themselves
+// are only ever written by stripe-webhook once Stripe confirms the payment,
+// which can land a few seconds after this page loads - so this page polls
+// for the rows carrying this checkout session's id instead of assuming
+// they're already there.
+
+interface PurchasedProduct {
+  id: string
+  slug: string
+  name: string
+  storage_path: string | null
+}
+
+const POLL_INTERVAL_MS = 2000
+const POLL_TIMEOUT_MS = 60_000
+
+const route = useRoute()
+const { user, profile } = useAuth()
+
+const sessionId =
+  typeof route.query.session_id === 'string' && route.query.session_id.startsWith('cs_')
+    ? route.query.session_id
+    : null
+
+const state = ref<'waiting' | 'ready' | 'slow' | 'missing'>(sessionId ? 'waiting' : 'missing')
+const items = ref<PurchasedProduct[]>([])
+const downloading = ref<string | null>(null)
+const downloadError = ref('')
+
+let timer: ReturnType<typeof setTimeout> | null = null
+let startedAt = 0
+
+// A bundle grants several rows from one payment - the bundle row itself
+// has no file of its own, so list it last.
+const sortedItems = computed(() =>
+  [...items.value].sort((a, b) => Number(!a.storage_path) - Number(!b.storage_path)),
+)
+const itemNames = computed(() => sortedItems.value.filter((p) => p.storage_path).map((p) => p.name))
+const licenseeName = computed(() => profile.value?.full_name?.trim() || '')
+
+async function checkOnce() {
+  if (!sessionId || !user.value) return
+  const { data } = await supabase
+    .from('purchases')
+    .select('products ( id, slug, name, storage_path )')
+    .eq('user_id', user.value.id)
+    .eq('stripe_checkout_session_id', sessionId)
+
+  const found = ((data ?? []) as unknown as { products: PurchasedProduct | null }[])
+    .map((row) => row.products)
+    .filter((p): p is PurchasedProduct => p !== null)
+
+  if (found.length > 0) {
+    items.value = found
+    state.value = 'ready'
+    return
+  }
+  if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+    state.value = 'slow'
+    return
+  }
+  timer = setTimeout(checkOnce, POLL_INTERVAL_MS)
+}
+
+function startPolling() {
+  if (!sessionId) return
+  if (timer) clearTimeout(timer)
+  state.value = 'waiting'
+  startedAt = Date.now()
+  checkOnce()
+}
+
+async function download(product: PurchasedProduct) {
+  if (!product.storage_path) return
+  downloadError.value = ''
+  downloading.value = product.id
+  try {
+    await downloadProductFile(product.slug, product.storage_path)
+  } catch {
+    downloadError.value =
+      "We couldn't prepare your download just now. Try again in a moment, or from Your products."
+  } finally {
+    downloading.value = null
+  }
+}
+
+onMounted(startPolling)
+onUnmounted(() => {
+  if (timer) clearTimeout(timer)
+})
+</script>
+
+<template>
+  <main class="page-content">
+    <section aria-labelledby="checkout-title">
+      <div class="content-container">
+        <p class="eyebrow">Checkout</p>
+
+        <template v-if="state === 'missing'">
+          <h1 id="checkout-title">We couldn't find this checkout</h1>
+          <p>
+            This link is missing its payment details. If you've just paid, your purchase will be
+            listed in <RouterLink to="/account/owned">Your products</RouterLink> once Stripe confirms
+            it, usually within a minute.
+          </p>
+          <p>
+            Questions? Email
+            <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>.
+          </p>
+        </template>
+
+        <template v-else>
+          <h1 id="checkout-title">Thank you for your purchase</h1>
+
+          <div v-if="state === 'waiting'" class="checkout-status" role="status">
+            <span class="checkout-spinner" aria-hidden="true" />
+            <p>Confirming your payment with Stripe. This usually takes a few seconds.</p>
+          </div>
+
+          <template v-else-if="state === 'slow'">
+            <p class="checkout-lede">
+              Your payment is still being confirmed. This is taking longer than usual, but there's
+              no need to buy again: you won't be charged twice.
+            </p>
+            <p>
+              Your purchase will appear in
+              <RouterLink to="/account/owned">Your products</RouterLink> as soon as Stripe confirms
+              it, usually within a few minutes. If it hasn't appeared within an hour, email
+              <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a> with your Stripe
+              receipt and we'll sort it out.
+            </p>
+            <p v-if="user?.email" class="checkout-small">
+              Make sure you're signed in as <strong>{{ user.email }}</strong>, the account you
+              bought with.
+            </p>
+            <div class="checkout-actions">
+              <button type="button" class="button checkout-primary" @click="startPolling">
+                Check again
+              </button>
+              <RouterLink to="/account/owned" class="button">Your products</RouterLink>
+            </div>
+          </template>
+
+          <template v-else>
+            <p class="checkout-lede">
+              Your payment went through<template v-if="itemNames.length">
+                and {{ itemNames.join(' and ') }}
+                {{ itemNames.length === 1 ? 'is' : 'are' }} now in your account</template
+              >.
+            </p>
+
+            <div class="checkout-items">
+              <div
+                v-for="product in sortedItems.filter((p) => p.storage_path)"
+                :key="product.id"
+                class="checkout-item"
+              >
+                <h2 class="checkout-item-name">{{ product.name }}</h2>
+                <button
+                  type="button"
+                  class="button checkout-primary"
+                  :disabled="downloading === product.id"
+                  @click="download(product)"
+                >
+                  {{ downloading === product.id ? 'Preparing your copy…' : 'Download your copy' }}
+                </button>
+              </div>
+            </div>
+            <p v-if="downloadError" class="form-error" role="alert">{{ downloadError }}</p>
+
+            <h2 class="checkout-next-title">What happens next</h2>
+            <ul class="checkout-next">
+              <li>
+                Your copy is personalized<template v-if="licenseeName">
+                  to <strong>{{ licenseeName }}</strong></template
+                >
+                under a single-user license. Please don't share or repost it.
+              </li>
+              <li v-if="user?.email">
+                Stripe will email your receipt to <strong>{{ user.email }}</strong>.
+              </li>
+              <li>
+                You can download it again any time from
+                <RouterLink to="/account/owned">Your products</RouterLink>, and see this order in
+                your <RouterLink to="/account/purchases">Purchase history</RouterLink>.
+              </li>
+              <li>
+                Questions about your purchase or license? Email
+                <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>.
+              </li>
+            </ul>
+          </template>
+        </template>
+      </div>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+section {
+  padding-top: 1.1rem;
+  padding-bottom: 1.1rem;
+}
+
+/* Global `section` (App.vue) reserves an asymmetric 20%/10% left/right
+   gutter for the homepage's vine graphic - swap in a symmetric one here so
+   .content-container's auto margins actually center it on the page. */
+@media (min-width: 641px) {
+  section {
+    padding-left: 3%;
+    padding-right: 3%;
+  }
+}
+
+.content-container {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+#checkout-title {
+  margin-bottom: 1.5rem;
+}
+
+.checkout-lede {
+  font-size: 1.15rem;
+}
+
+.checkout-small {
+  font-size: 0.95rem;
+  color: var(--color-moss);
+}
+
+.checkout-status {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.checkout-status p {
+  margin: 0;
+}
+
+.checkout-spinner {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid rgba(168, 137, 88, 0.35);
+  border-top-color: var(--color-terracotta);
+  border-radius: 50%;
+  animation: checkout-spin 0.9s linear infinite;
+}
+
+@keyframes checkout-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-spinner {
+    animation-duration: 3s;
+  }
+}
+
+.checkout-items {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.checkout-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgba(168, 137, 88, 0.35);
+  background: var(--color-paper);
+}
+
+.checkout-item-name {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.checkout-item-name::after {
+  display: none;
+}
+
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.checkout-primary {
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+  color: var(--color-paper);
+  font-weight: 700;
+}
+
+.checkout-primary:hover,
+.checkout-primary:focus-visible {
+  color: var(--color-paper);
+  background: #a24e38;
+}
+
+.checkout-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.checkout-next-title {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.checkout-next {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.checkout-next li + li {
+  margin-top: 0.5rem;
+}
+
+.form-error {
+  color: var(--color-terracotta);
+}
+</style>

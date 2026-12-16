@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
@@ -32,19 +33,19 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: 
   },
 ]
 
-// Empty for now: the Dec 16 launch covers the free Open Access report and
-// accounts, not Pro self-serve - grr-report's final PDF doesn't exist yet
-// (see CLAUDE.local.md section 15). Every professional-tier item falls
-// through to "Request individually"/"Request bundle" until a slug is
-// added back here and in create-checkout-session/index.ts's matching
-// SELF_SERVE_SLUGS.
-const SELF_SERVE_SLUGS = new Set<string>([])
-function isSelfServe(product: Pick<Product, 'slug' | 'stripe_price_id'>) {
-  return Boolean(product.stripe_price_id) && SELF_SERVE_SLUGS.has(product.slug)
+// An item can be bought by card exactly when the product-price Edge
+// Function returns a price for it - which it only does for slugs in the
+// SELF_SERVE_SLUGS Edge Function secret (shared with
+// create-checkout-session). That secret is the one on/off switch; while
+// it's unset every professional item falls through to "Request
+// individually"/"Request bundle".
+function isSelfServe(product: Pick<Product, 'slug'>) {
+  return Boolean(prices.value[product.slug])
 }
 
 const route = useRoute()
-const { user } = useAuth()
+const router = useRouter()
+const { user, ensureProfileLoaded, isProfileComplete } = useAuth()
 const products = ref<Product[]>([])
 // bundle_product_id -> the item products it unlocks (schema.sql's
 // bundle_items) - fetched so a bundle's column can say what it includes
@@ -56,14 +57,17 @@ const ownedIds = ref<Set<string>>(new Set())
 // Keyed by slug - fetched live from Stripe (product-price Edge Function)
 // for self-serve items only, so a price is never hardcoded in this public
 // repository (CLAUDE.local.md section 1, rule 3).
+// The final amount Stripe charges, payment service fees included (see
+// product-price) - the same figure the buyer then sees on Stripe's page.
 const prices = ref<Record<string, string>>({})
 const loading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
 const buyError = ref('')
-// route.query.checkout is read once on mount, not watched - the query
-// string only ever gets here as the landing page of a Stripe redirect, so
-// there's nothing to react to after the initial render.
+// route.query.checkout is read once on mount, then stripped from the URL
+// (see onMounted) so a refresh or a shared link doesn't keep re-showing
+// it. 'cancelled' is Stripe's cancel_url; 'success' is only reachable from
+// a checkout started before success_url moved to /checkout/success.
 const checkoutNotice = ref<'success' | 'cancelled' | null>(
   route.query.checkout === 'success' || route.query.checkout === 'cancelled'
     ? route.query.checkout
@@ -71,6 +75,12 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
 )
 
 onMounted(async () => {
+  if (route.query.checkout) {
+    const rest = { ...route.query }
+    delete rest.checkout
+    router.replace({ query: rest })
+  }
+
   const { data, error: queryError } = await supabase
     .from('products')
     .select('id, slug, name, description, content_url, tier, stripe_price_id')
@@ -103,9 +113,13 @@ onMounted(async () => {
       .eq('user_id', user.value.id)
     ownedIds.value = new Set((owned ?? []).map((row) => row.product_id))
 
-    const selfServeProducts = products.value.filter((p) => isSelfServe(p) && !ownedIds.value.has(p.id))
+    // Asks about every professional item with a Stripe price; the function
+    // answers with no price for anything not switched on for self-serve.
+    const candidates = products.value.filter(
+      (p) => p.tier === 'professional' && p.stripe_price_id && !ownedIds.value.has(p.id),
+    )
     await Promise.all(
-      selfServeProducts.map(async (product) => {
+      candidates.map(async (product) => {
         const { data } = await supabase.functions.invoke('product-price', {
           body: { slug: product.slug },
         })
@@ -116,6 +130,8 @@ onMounted(async () => {
 
   loading.value = false
 })
+
+const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
 function isOwned(productId: string) {
   return ownedIds.value.has(productId)
@@ -129,17 +145,39 @@ function contactMailto(name: string) {
 
 // Redirects to Stripe-hosted Checkout - the actual purchases row only
 // ever gets created by stripe-webhook once Stripe confirms payment, never
-// by this function or by the redirect back, so "Owned" may take a few
-// seconds to show up after a successful payment (see checkoutNotice).
+// by this function or by the redirect back. Stripe then returns the buyer
+// to /checkout/success, which waits for that row (CheckoutSuccessView).
+//
+// The download is personalized to the buyer's full name, so anyone with an
+// incomplete profile is sent to fill it in first and brought back here.
+// create-checkout-session refuses them too, as a backstop.
 async function buyNow(product: Product) {
-  buying.value = product.slug
   buyError.value = ''
+  await ensureProfileLoaded()
+  if (!isProfileComplete()) {
+    router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+    return
+  }
+
+  buying.value = product.slug
   const { data, error: invokeError } = await supabase.functions.invoke('create-checkout-session', {
     body: { slug: product.slug },
   })
   if (invokeError || !data?.url) {
-    buyError.value = data?.error || invokeError?.message || 'Could not start checkout.'
+    // On a non-2xx response supabase-js leaves `data` empty and puts the
+    // function's JSON body on the error's response instead.
+    let body: { error?: string; code?: string } | null = null
+    if (invokeError instanceof FunctionsHttpError) {
+      body = await invokeError.context.json().catch(() => null)
+    }
     buying.value = null
+    if (body?.code === 'profile_incomplete') {
+      router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+      return
+    }
+    buyError.value =
+      body?.error ||
+      "We couldn't start checkout. Please try again, or email contact@rathaglobal.com."
     return
   }
   window.location.href = data.url
@@ -203,18 +241,22 @@ const columns = computed(() =>
         </div>
         <p>
           The Open Access report is free to download, no account needed. Professional and
-          Enterprise items need a free account and are arranged by email for now. For the full tier
-          and edition comparison, see
+          Enterprise items need a free account.
+          <template v-if="hasSelfServe">
+            Items with a price below can be bought online by card; others are arranged by email.
+          </template>
+          <template v-else>They are arranged by email for now.</template>
+          For the full tier and edition comparison, see
           <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>.
           Professional and Enterprise downloads are personalized to your name and license.
         </p>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
-          Payment received — this can take a few seconds to show as owned below; refresh if it's not
-          here yet.
+          Payment received. It can take a minute to show as owned; your purchase will be in
+          <RouterLink to="/account/owned">Your products</RouterLink>.
         </p>
         <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
-          Checkout cancelled — nothing was charged.
+          Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
         </p>
         <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
@@ -247,9 +289,6 @@ const columns = computed(() =>
                     <p v-if="product.description" class="product-description">
                       {{ product.description }}
                     </p>
-                    <p v-if="!isOwned(product.id) && prices[product.slug]" class="product-price">
-                      {{ prices[product.slug] }}
-                    </p>
 
                     <!-- The Open Access download is the column's own button, at the
                          bottom like the bundle buttons in the other columns. -->
@@ -259,7 +298,9 @@ const columns = computed(() =>
                       :to="{ path: '/signup', query: { redirect: '/products' } }"
                       class="product-text-link"
                     >
-                      Sign up to request access<span class="product-text-link-arrow" aria-hidden="true"
+                      Sign up for pricing and access<span
+                        class="product-text-link-arrow"
+                        aria-hidden="true"
                         >&nbsp;&rarr;</span
                       >
                     </RouterLink>
@@ -279,15 +320,26 @@ const columns = computed(() =>
                         >&nbsp;&rarr;</span
                       >
                     </RouterLink>
-                    <button
-                      v-else-if="isSelfServe(product)"
-                      type="button"
-                      class="button product-item-cta"
-                      :disabled="buying === product.slug"
-                      @click="buyNow(product)"
-                    >
-                      {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
-                    </button>
+                    <template v-else-if="isSelfServe(product)">
+                      <div class="product-buy-row">
+                        <button
+                          type="button"
+                          class="button product-item-cta"
+                          :disabled="buying === product.slug"
+                          @click="buyNow(product)"
+                        >
+                          {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
+                        </button>
+                        <p class="product-price">
+                          {{ prices[product.slug] }}
+                          <span class="product-price-terms">Includes payment service fees</span>
+                          <span class="product-price-terms">One-time purchase, 1 named user</span>
+                        </p>
+                      </div>
+                      <p class="product-secure-note">
+                        Secure card payment by Stripe. Download right after paying.
+                      </p>
+                    </template>
                     <RouterLink
                       v-else-if="product.tier === 'open'"
                       to="/signup"
@@ -651,9 +703,38 @@ section {
 
 /* Fetched live from Stripe (product-price Edge Function), never
    hardcoded here - see the ref's comment in the script block. */
+/* Buy now with its list price beside it; wraps under the button in a
+   narrow column. */
+.product-buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.3rem;
+}
+
+.product-buy-row .product-item-cta {
+  margin-top: 0;
+}
+
 .product-price {
+  display: flex;
+  flex-direction: column;
   margin: 0;
+  font-size: 1.2rem;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.product-price-terms,
+.product-secure-note {
+  color: var(--color-moss);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.product-secure-note {
+  margin: 0;
 }
 
 /* Bundle actions only (Buy bundle / Request bundle) - the one loud,

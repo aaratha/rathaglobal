@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
+import { safeRedirect } from '../lib/safeRedirect'
 
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
@@ -12,7 +13,7 @@ const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 // pages before finishing one doesn't lose it - the param only ever needs
 // to survive until magic link or OAuth actually succeeds.
 const authLinkQuery = computed(() =>
-  typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : {},
+  safeRedirect(route.query.redirect, '') ? { redirect: redirectPath } : {},
 )
 
 const email = ref('')
@@ -24,7 +25,7 @@ const submitting = ref(false)
 const magicLinkSent = ref(false)
 const oauthPending = ref<OAuthProvider | null>(null)
 
-const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/account'
+const redirectPath = safeRedirect(route.query.redirect, '/account')
 
 // false (unlike SignupView's true) so a mistyped email on the login page
 // can't silently register a brand-new account instead of signing in to
