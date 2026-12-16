@@ -95,10 +95,9 @@ const router = createRouter({
       path: '/solutions/:slug',
       component: () => import('../views/SolutionView.vue'),
     },
-    // Gated behind an account, same as /account* below - creating one is
-    // also the lead-capture step (name/company/country) that used to be a
-    // separate form in front of the free Open Access items specifically;
-    // now every item, free or paid, is only ever opened from here.
+    // Public: anyone can browse the catalogue and download the free Open
+    // Access report. Paid items show sign-up prompts (no prices) until the
+    // visitor signs in; /products/:slug stays behind an account.
     {
       path: '/products',
       component: () => import('../views/ProductsView.vue'),
