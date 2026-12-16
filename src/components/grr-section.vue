@@ -35,6 +35,9 @@ function onCardClick(event: MouseEvent) {
         Learn more
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>
+      <RouterLink class="button grr-download-button" to="/subscribe#download">
+        Download the report
+      </RouterLink>
     </div>
   </div>
 </template>
@@ -44,6 +47,10 @@ function onCardClick(event: MouseEvent) {
   position: relative;
   display: flex;
   flex-direction: column;
+  /* On the home page this card is stretched to the height of the two post
+     cards beside it - center its content in that height rather than
+     leaving the extra space as a gap above the button. */
+  justify-content: center;
   cursor: pointer;
   padding: 2rem 1.75rem;
   background: transparent;
@@ -92,7 +99,6 @@ function onCardClick(event: MouseEvent) {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.5rem;
-  margin-top: auto;
   padding-top: 1.25rem;
 }
 
@@ -128,6 +134,21 @@ function onCardClick(event: MouseEvent) {
 .grr-card:hover .grr-button-arrow,
 .grr-card:focus-within .grr-button-arrow {
   transform: translateX(3px);
+}
+
+/* Secondary to Learn more (which the whole card's click also leads to):
+   same terracotta, outlined on paper, and it only reacts to its own hover. */
+.grr-download-button {
+  border-color: var(--color-terracotta);
+  background: transparent;
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
+
+.grr-download-button:hover,
+.grr-download-button:focus-visible {
+  color: #a24e38;
+  border-color: #a24e38;
 }
 
 .grr-disclaimer {
