@@ -61,6 +61,12 @@ collections:
         required: false
         hint: "Names of the contributors to this publication."
 
+      - name: label
+        label: Label
+        widget: string
+        required: false
+        hint: "Optional tag shown on the right of the date line, e.g. News Release."
+
       - name: banner
         label: Banner Photo
         widget: image

@@ -15,7 +15,7 @@ function onCardClick(event: MouseEvent) {
 <template>
   <div id="grr" class="grr-card" aria-labelledby="grr-title" @click="onCardClick">
     <p class="eyebrow grr-eyebrow">
-      New 
+      New!
       <span class="eyebrow-divider">&middot;</span>
       First edition
     </p>
