@@ -95,7 +95,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     })),
     { onConflict: 'user_id,product_id' },
   )
-  if (error) console.error('Failed to record purchase', error)
+  // Thrown, not just logged - claimEvent() below has already recorded this
+  // event as handled by the time this runs, so the caller needs to see the
+  // failure in order to un-claim it and let Stripe's retry actually retry.
+  if (error) throw error
 }
 
 // charge.refunded fires for a partial refund too - amount_refunded equals
@@ -118,7 +121,8 @@ async function revokeByPaymentIntent(paymentIntent: string | Stripe.PaymentInten
     .from('purchases')
     .delete()
     .eq('stripe_payment_intent_id', paymentIntentId)
-  if (error) console.error('Failed to revoke purchase', error)
+  // Thrown, same reason as handleCheckoutCompleted above.
+  if (error) throw error
 }
 
 Deno.serve(async (req) => {
@@ -148,18 +152,28 @@ Deno.serve(async (req) => {
       })
     }
 
-    switch (event.type) {
-      case 'checkout.session.completed':
-        await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
-        break
-      case 'charge.refunded':
-        await handleChargeRefunded(event.data.object as Stripe.Charge)
-        break
-      case 'charge.dispute.created':
-        await handleDisputeCreated(event.data.object as Stripe.Dispute)
-        break
-      default:
-        break
+    try {
+      switch (event.type) {
+        case 'checkout.session.completed':
+          await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
+          break
+        case 'charge.refunded':
+          await handleChargeRefunded(event.data.object as Stripe.Charge)
+          break
+        case 'charge.dispute.created':
+          await handleDisputeCreated(event.data.object as Stripe.Dispute)
+          break
+        default:
+          break
+      }
+    } catch (err) {
+      // claimEvent() already recorded this event as handled, before the
+      // outcome of actually handling it was known - a failure here must
+      // un-claim it, or a paying customer could be left with no purchases
+      // row and no way to retry (Stripe's retry would see the id already
+      // in stripe_events and skip it as a duplicate forever).
+      await supabaseAdmin.from('stripe_events').delete().eq('id', event.id)
+      throw err
     }
   } catch (err) {
     console.error('stripe-webhook error', err)
