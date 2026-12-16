@@ -112,7 +112,6 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           >PRESS</RouterLink
         >
         <RouterLink
-          v-if="user"
           to="/products"
           @mouseenter="prefetchRoute('/products')"
           @click="closeMenu"
