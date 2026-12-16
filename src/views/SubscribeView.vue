@@ -146,13 +146,13 @@ onUnmounted(() => {
             </a>
             <span class="subscribe-cta-or">or</span>
             <RouterLink to="/signup" class="button signup-cta-button">
-              Create a free account
+              Sign up for more details
             </RouterLink>
           </div>
           <p class="signup-cta-note">
-            The Open Access report is free to download, no account needed. Sign up for more product
-            details and to purchase Professional and Enterprise items. Reach out
-            for inquiries on custom work.
+            Sign up for more product details and to purchase Professional and Enterprise items.
+            The Open Access report is free to download, no account needed. Reach out for inquiries
+            on custom work.
           </p>
         </div>
 
@@ -521,31 +521,31 @@ section {
   }
 }
 
-/* Secondary to the filled sign-up button beside it: same terracotta, but
-   outlined on paper rather than solid. */
+/* The download is the primary action (solid terracotta); sign-up beside
+   it is secondary - same terracotta, but outlined on paper. */
 .download-cta-button {
-  border-color: var(--color-terracotta);
-  color: var(--color-terracotta);
-  font-weight: 700;
-}
-
-.download-cta-button:hover,
-.download-cta-button:focus-visible {
-  color: #a24e38;
-  border-color: #a24e38;
-}
-
-.signup-cta-button {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
   font-weight: 700;
 }
 
-.signup-cta-button:hover,
-.signup-cta-button:focus-visible {
+.download-cta-button:hover,
+.download-cta-button:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
+}
+
+.signup-cta-button {
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
+
+.signup-cta-button:hover,
+.signup-cta-button:focus-visible {
+  color: #a24e38;
+  border-color: #a24e38;
 }
 
 .signup-cta-note {

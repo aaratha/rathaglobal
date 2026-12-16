@@ -251,17 +251,9 @@ const columns = computed(() =>
                       {{ prices[product.slug] }}
                     </p>
 
-                    <a
-                      v-if="product.slug === OPEN_ACCESS_REPORT_SLUG"
-                      :href="OPEN_ACCESS_REPORT_PDF"
-                      target="_blank"
-                      rel="noopener"
-                      class="product-text-link"
-                    >
-                      Download the report (PDF)<span class="product-text-link-arrow" aria-hidden="true"
-                        >&nbsp;&rarr;</span
-                      >
-                    </a>
+                    <!-- The Open Access download is the column's own button, at the
+                         bottom like the bundle buttons in the other columns. -->
+                    <template v-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
                     <RouterLink
                       v-else-if="!user"
                       :to="{ path: '/signup', query: { redirect: '/products' } }"
@@ -338,7 +330,17 @@ const columns = computed(() =>
                 </p>
               </div>
 
-              <div v-if="column.bundle" class="product-column-bundle">
+              <div v-if="column.tier === 'open'" class="product-column-bundle">
+                <a
+                  :href="OPEN_ACCESS_REPORT_PDF"
+                  target="_blank"
+                  rel="noopener"
+                  class="button product-cta"
+                >
+                  Download the report
+                </a>
+              </div>
+              <div v-else-if="column.bundle" class="product-column-bundle">
                 <RouterLink
                   v-if="!user"
                   :to="{ path: '/signup', query: { redirect: '/products' } }"
