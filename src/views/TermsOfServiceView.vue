@@ -35,7 +35,7 @@
           EU Directive 2019/790, to the extent applicable.
         </p>
 
-        <h2>Global Remittances Report (Open Access)</h2>
+        <h2>Global Remittances Report, Open Access</h2>
         <p>
           Following registration and subject to these Terms, you may access, download, read, cite
           and share the Open Access report for non-commercial purposes, with attribution. Any copy

@@ -250,8 +250,8 @@ delete from public.products where slug = 'open-access-data';
 insert into public.products (slug, name, description, content_url, storage_path, tier) values
   (
     'open-access-report',
-    'Global Remittances Report (Open Access)',
-    'Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising - Global Remittances Report No. 1, December 2026. Free for everyone with an account.',
+    'Global Remittances Report, Open Access',
+    'Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising. December 2026 edition, with headline global and regional figures, free with your account.',
     null,
     'open-access-report/report.pdf',
     'open'
