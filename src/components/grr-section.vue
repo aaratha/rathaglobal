@@ -32,11 +32,8 @@ function onCardClick(event: MouseEvent) {
 
     <div class="grr-actions">
       <RouterLink class="button grr-button" to="/subscribe">
-        Learn more
+        Learn more and download
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
-      </RouterLink>
-      <RouterLink class="button grr-download-button" to="/subscribe#download">
-        Download the report
       </RouterLink>
     </div>
   </div>
@@ -134,21 +131,6 @@ function onCardClick(event: MouseEvent) {
 .grr-card:hover .grr-button-arrow,
 .grr-card:focus-within .grr-button-arrow {
   transform: translateX(3px);
-}
-
-/* Secondary to Learn more (which the whole card's click also leads to):
-   same terracotta, outlined on paper, and it only reacts to its own hover. */
-.grr-download-button {
-  border-color: var(--color-terracotta);
-  background: transparent;
-  color: var(--color-terracotta);
-  font-weight: 700;
-}
-
-.grr-download-button:hover,
-.grr-download-button:focus-visible {
-  color: #a24e38;
-  border-color: #a24e38;
 }
 
 .grr-disclaimer {
