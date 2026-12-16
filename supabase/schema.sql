@@ -259,7 +259,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'professional-bundle',
     'Professional Bundle',
-    'Global Remittances Report Pro, 2000-2026, for one named user.',
+    'Global Remittances Report Pro, with 2026 estimates and a 2027 forecast, and the country time series (2000-2026), for one named user.',
     null,
     null,
     'professional'
@@ -267,7 +267,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'grr-report',
     'Global Remittances Report Pro',
-    'The December 2026 edition of the Global Remittances Report.',
+    'The December 2026 edition of the Global Remittances Report, with 2026 estimates and a 2027 forecast.',
     null,
     'grr-report/global-remittances-report-2026.pdf',
     'professional'
@@ -283,7 +283,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Global Remittances Report Pro, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro, with 2026 estimates and a 2027 forecast, the country time series (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'

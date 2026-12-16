@@ -22,13 +22,13 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
   { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 named users' },
 ]
 
-// For now, only the Pro report sells self-serve - country-time-series and
-// professional-bundle keep a stripe_price_id in the database (so turning
-// them back on is a one-line change here and in
-// create-checkout-session/index.ts's matching SELF_SERVE_SLUGS), but
-// their buttons fall through to "Request individually"/"Request bundle"
-// until Aseem says otherwise.
-const SELF_SERVE_SLUGS = new Set(['grr-report'])
+// Empty for now: the Dec 16 launch covers the free Open Access report and
+// accounts, not Pro self-serve - grr-report's final PDF doesn't exist yet
+// (see CLAUDE.local.md section 15). Every professional-tier item falls
+// through to "Request individually"/"Request bundle" until a slug is
+// added back here and in create-checkout-session/index.ts's matching
+// SELF_SERVE_SLUGS.
+const SELF_SERVE_SLUGS = new Set<string>([])
 function isSelfServe(product: Pick<Product, 'slug' | 'stripe_price_id'>) {
   return Boolean(product.stripe_price_id) && SELF_SERVE_SLUGS.has(product.slug)
 }
@@ -193,9 +193,8 @@ const columns = computed(() =>
         </div>
         <p>
           The Open Access report is free and already in
-          <RouterLink to="/account/owned">your products</RouterLink>. Professional items below are a
-          one-time purchase by card, for immediate access; Enterprise and anything else is arranged by
-          email. For the full tier and edition comparison, see
+          <RouterLink to="/account/owned">your products</RouterLink>. Professional and Enterprise
+          items are arranged by email for now. For the full tier and edition comparison, see
           <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>. Every
           download is personalized to your name and license.
         </p>

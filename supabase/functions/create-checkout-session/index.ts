@@ -25,12 +25,13 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'
 
-// For now, only the Pro report sells self-serve - country-time-series and
-// professional-bundle keep their stripe_price_id (so turning them back on
-// later is a one-line change here and in ProductsView.vue's matching
-// SELF_SERVE_SLUGS), but checkout stays closed for them until Aseem says
-// otherwise. Enterprise items are excluded separately below, by tier.
-const SELF_SERVE_SLUGS = new Set(['grr-report'])
+// Empty for now: the Dec 16 launch covers the free Open Access report and
+// accounts, not Pro self-serve - grr-report's final PDF doesn't exist yet
+// (see CLAUDE.local.md section 15), so there's nothing to sell. Add
+// 'grr-report' back here and in ProductsView.vue's matching
+// SELF_SERVE_SLUGS once that file is uploaded. Enterprise items are
+// excluded separately below, by tier, regardless of this list.
+const SELF_SERVE_SLUGS = new Set<string>([])
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

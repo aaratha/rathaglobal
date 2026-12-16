@@ -138,9 +138,8 @@ onUnmounted(() => {
             Create a free account
           </RouterLink>
           <p class="signup-cta-note">
-            Your account gets the Open Access report automatically. Professional items can be
-            purchased by card from there; Enterprise licenses and everything under "Custom work" are
-            arranged by email.
+            Your account gets the Open Access report automatically. Professional and Enterprise
+            items, and everything under "Custom work," are arranged by email for now.
           </p>
         </div>
 
