@@ -500,7 +500,8 @@ const latestPostDate = latestPostData.date
      section use the space the vine would otherwise need as a gutter. */
   background: #e9e6df;
   border-bottom: 2px solid var(--color-moss);
-  /* The outer (viewport-edge-facing) inset for both cards. Padding lives on
+  /* The side inset for both cards, used on both their left and right edges
+     so each card's content is evenly spaced. Padding lives on
      the cards themselves, not this grid, so each card's own box - and so
      its hover highlight and divider border - reaches the section's true
      edges instead of stopping at an outer wrapper's padding. Only one step
@@ -568,15 +569,9 @@ const latestPostDate = latestPostData.date
 }
 
 @media (min-width: 1025px) {
-  .highlights-grid :deep(.grr-card) {
-    padding-right: 2.5rem;
-  }
-
-  .latest-post-card,
-  .featured-post-card {
-    padding-left: 2.5rem;
-  }
-
+  /* No narrower padding on the shared inner edge here: each card keeps the
+     same inset on both sides, so its content sits evenly inside its own
+     box (and its hover highlight) instead of hugging the divider. */
   .featured-column {
     /* Pulled 1px into the GRR card (instead of just abutting it) so a
        sub-pixel rounding gap between the two auto-sized grid items can
