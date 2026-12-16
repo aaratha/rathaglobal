@@ -9,9 +9,10 @@
 //   STRIPE_WEBHOOK_SECRET - signing secret for this endpoint (whsec_...).
 //                           The live endpoint already points here and is
 //                           subscribed to checkout.session.completed,
-//                           charge.refunded, and charge.dispute.created -
-//                           adding event types to it doesn't rotate this
-//                           secret.
+//                           charge.refunded, and charge.dispute.created
+//                           (add checkout.session.async_payment_succeeded
+//                           too - see the switch below) - adding event
+//                           types to it doesn't rotate this secret.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are reserved - the Edge
 // Functions runtime injects them automatically. The service role key is
 // what lets this function write to purchases/stripe_events despite
@@ -154,7 +155,13 @@ Deno.serve(async (req) => {
 
     try {
       switch (event.type) {
+        // async_payment_succeeded is the "paid" event for a delayed payment
+        // method (completed arrives with payment_status 'unpaid' for those,
+        // which handleCheckoutCompleted skips). Checkout is card/Link only
+        // today, so this shouldn't fire - but if a delayed method is ever
+        // enabled, the buyer still gets access once the money arrives.
         case 'checkout.session.completed':
+        case 'checkout.session.async_payment_succeeded':
           await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
           break
         case 'charge.refunded':

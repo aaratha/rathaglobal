@@ -2,6 +2,10 @@
 // Secrets it needs (already configured for the other two Stripe
 // functions - Edge Functions -> Secrets):
 //   STRIPE_SECRET_KEY - Stripe secret key (sk_...)
+//   SELF_SERVE_SLUGS  - optional; same comma-separated list
+//                       create-checkout-session reads. Only those items get
+//                       a price back, and the Products page only shows
+//                       "Buy now" for items that have one.
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -13,15 +17,12 @@
 // here is per-user - there's no reason to expose it to a visitor who
 // hasn't even created an account yet.
 //
-// The live Stripe Price's unit_amount is what the card is actually
-// charged, which per CLAUDE.local.md section 3 may run higher than
-// Dilip's list price (unconfirmed whether that's deliberate, e.g. to
-// cover card fees). To show the list price instead, set a `list_amount`
-// metadata key on the Stripe Price itself (Dashboard -> that Price ->
-// Metadata), value = the list price in the price's smallest currency unit
-// as a string (e.g. "49900" for $499.00) - no code change or redeploy
-// needed after that. Falls back to unit_amount (the charged amount) if
-// that metadata isn't set.
+// Always the live Stripe Price's unit_amount - exactly what the card is
+// charged, so the price on the Products page and the total on Stripe's
+// page always match. That amount runs above Dilip's list price to cover
+// payment processing, which the Products page says next to the price
+// ("Includes payment service fees"). Any list-price metadata on the Stripe
+// Price or Product is deliberately ignored.
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -36,6 +37,21 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+
+const SELF_SERVE_SLUGS = new Set(
+  (Deno.env.get('SELF_SERVE_SLUGS') ?? '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean),
+)
+
+function formatAmount(amount: number, currency: string) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
+  }).format(amount / 100)
+}
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -68,6 +84,12 @@ Deno.serve(async (req) => {
     if (typeof slug !== 'string' || !slug) {
       return jsonResponse({ error: 'Missing slug.' }, 400)
     }
+    // 200 with no price rather than an error status - "not for sale online"
+    // is an ordinary answer here, and supabase-js logs non-2xx responses as
+    // errors in the browser console.
+    if (!SELF_SERVE_SLUGS.has(slug)) {
+      return jsonResponse({ formatted: null })
+    }
 
     const { data: product, error: productError } = await supabase
       .from('products')
@@ -79,19 +101,11 @@ Deno.serve(async (req) => {
     }
 
     const price = await stripe.prices.retrieve(product.stripe_price_id)
-    const listAmount = Number.parseInt(price.metadata?.list_amount ?? '', 10)
-    const amount = Number.isFinite(listAmount) && listAmount > 0 ? listAmount : price.unit_amount
-    if (!amount) {
+    if (!price.unit_amount) {
       return jsonResponse({ error: 'No live price for this item.' }, 404)
     }
 
-    const formatted = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: price.currency.toUpperCase(),
-      minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
-    }).format(amount / 100)
-
-    return jsonResponse({ formatted })
+    return jsonResponse({ formatted: formatAmount(price.unit_amount, price.currency.toUpperCase()) })
   } catch (err) {
     console.error('product-price error', err)
     return jsonResponse({ error: 'Could not look up this price.' }, 500)
