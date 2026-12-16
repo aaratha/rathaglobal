@@ -150,8 +150,8 @@ onUnmounted(() => {
             </RouterLink>
           </div>
           <p class="signup-cta-note">
-            The Open Access report is free to download, no account needed. Sign up for a free account
-            to see more product details and to purchase Professional and Enterprise items. Reach out
+            The Open Access report is free to download, no account needed. Sign up for more product
+            details and to purchase Professional and Enterprise items. Reach out
             for inquiries on custom work.
           </p>
         </div>
