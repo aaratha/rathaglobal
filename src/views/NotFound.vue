@@ -12,7 +12,7 @@ import { RouterLink } from 'vue-router'
       </p>
       <p>
         <RouterLink to="/" class="button">Back to home</RouterLink>
-        <RouterLink to="/blog" class="button">View publications</RouterLink>
+        <RouterLink to="/notes" class="button">Read notes</RouterLink>
       </p>
     </section>
   </main>

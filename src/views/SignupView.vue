@@ -7,11 +7,11 @@ import { safeRedirect } from '../lib/safeRedirect'
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
-// Defaults to /products (not /account, unlike Login) - creating an
+// Defaults to /publications (not /account, unlike Login) - creating an
 // account is how someone gets to the free report and Professional
 // checkout in the first place, so that's where a plain /signup visit
 // should land once it's done.
-const redirectPath = safeRedirect(route.query.redirect, '/products')
+const redirectPath = safeRedirect(route.query.redirect, '/publications')
 // Forwarded to the "Log in" link so switching pages before finishing
 // either one doesn't lose where the user was trying to go.
 const authLinkQuery = computed(() =>

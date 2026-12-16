@@ -173,7 +173,7 @@ Deno.serve(async (req) => {
       // carry stripe_checkout_session_id) and waits for the webhook to
       // write them.
       success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/products?checkout=cancelled`,
+      cancel_url: `${siteUrl}/publications?checkout=cancelled`,
     })
 
     return jsonResponse({ url: session.url })

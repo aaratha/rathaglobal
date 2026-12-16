@@ -32,13 +32,18 @@ const router = createRouter({
       },
     },
     {
-      path: '/blog',
+      path: '/notes',
       component: () => import('../views/BlogIndex.vue'),
       meta: {
-        title: 'Publications | Ratha Global',
+        title: 'Notes | Ratha Global',
         description:
-          'Briefs, reports, and blog posts on remittances, diaspora finance, sovereign ratings, and global development from Ratha Global.',
+          'Insights, commentary, and perspectives on remittances, diaspora finance, sovereign ratings, and global development from Ratha Global.',
       },
+    },
+    // Notes used to live at /blog; keep old links and bookmarks working.
+    {
+      path: '/blog',
+      redirect: '/notes',
     },
     {
       path: '/press',
@@ -88,8 +93,12 @@ const router = createRouter({
       },
     },
     {
-      path: '/blog/:slug',
+      path: '/notes/:slug',
       component: () => import('../views/BlogPost.vue'),
+    },
+    {
+      path: '/blog/:slug',
+      redirect: (to) => ({ path: `/notes/${to.params.slug}` }),
     },
     {
       path: '/solutions/:slug',
@@ -97,23 +106,32 @@ const router = createRouter({
     },
     // Public: anyone can browse the catalogue and download the free Open
     // Access report. Paid items show sign-up prompts (no prices) until the
-    // visitor signs in; /products/:slug stays behind an account.
+    // visitor signs in; /publications/:slug stays behind an account.
+    // Was /products - redirects below keep old links working.
     {
-      path: '/products',
-      component: () => import('../views/ProductsView.vue'),
+      path: '/publications',
+      component: () => import('../views/PublicationsView.vue'),
       meta: {
-        title: 'Products | Ratha Global',
+        title: 'Publications | Ratha Global',
         description: 'Reports and data products from Ratha Global.',
         noindex: true,
       },
     },
     {
-      path: '/products/:slug',
-      component: () => import('../views/ProductDetailView.vue'),
+      path: '/publications/:slug',
+      component: () => import('../views/PublicationDetailView.vue'),
       meta: {
         noindex: true,
         requiresAuth: true,
       },
+    },
+    {
+      path: '/products',
+      redirect: '/publications',
+    },
+    {
+      path: '/products/:slug',
+      redirect: (to) => ({ path: `/publications/${to.params.slug}` }),
     },
     // Stripe's success_url (see create-checkout-session). Behind
     // requiresAuth so a buyer whose session lapsed while paying is sent to

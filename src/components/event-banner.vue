@@ -3,7 +3,7 @@ import { RouterLink } from 'vue-router'
 </script>
 
 <template>
-  <RouterLink to="/blog/remittances-hit-record-highs-2026" class="event-banner">
+  <RouterLink to="/notes/remittances-hit-record-highs-2026" class="event-banner">
     <span class="event-banner-label">News Release</span>
     <span class="event-banner-detail"
       >Remittances Hit Record Highs in 2026; Outlook Uncertain for 2027&nbsp;&rarr;</span
