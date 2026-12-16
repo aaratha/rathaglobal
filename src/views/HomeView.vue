@@ -113,6 +113,23 @@ const featuredPostDate = featuredPostData.date
     })
   : ''
 
+// A press release sometimes gets its own blog post (for its page and
+// Print button - see src/content/press/*.md's own comment) - its
+// src/content/press/ entry's url names that post's slug, which is what
+// excludes it here, the same way BlogIndex.vue excludes it from /blog:
+// it's not a blog post for this card's purposes, even though it has one.
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+const pressReleaseSlugs = new Set(
+  Object.values(rawPressReleases)
+    .map((raw) => parseFrontmatter(raw).url ?? '')
+    .filter((url) => url.startsWith('/blog/'))
+    .map((url) => url.replace('/blog/', '')),
+)
+
 // The most recently dated post, independent of the hand-picked
 // featuredPostSlug above, so new publications surface here automatically.
 const latestPost = Object.entries(featuredPostRaw)
@@ -120,6 +137,7 @@ const latestPost = Object.entries(featuredPostRaw)
     slug: path.replace('../content/posts/', '').replace('.md', ''),
     data: parseFrontmatter(raw),
   }))
+  .filter((entry) => !pressReleaseSlugs.has(entry.slug))
   .reduce((latest, entry) => {
     const entryTime = entry.data.date
       ? new Date(`${entry.data.date}T00:00:00`).getTime()

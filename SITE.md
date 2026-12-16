@@ -1,0 +1,68 @@
+# rathaglobal.com: site guide
+
+What the site is, how its pages are organized, and where its content lives. For environment
+setup, build, and deploy, see the README and `.github/workflows/`.
+
+## Sections
+
+The site is organized into four top-level sections, in nav order:
+
+- **Publications** (`/publications`) — reports and data products: the free Open Access report,
+  and Professional/Enterprise items arranged by email or self-serve checkout where enabled.
+- **Press** (`/press`) — official press releases, plus "In the Media" (interviews and outside
+  coverage of Ratha Global).
+- **Blog** (`/blog`) — blog posts and briefs. Deliberately excludes press releases, even ones
+  published as a blog post for their own page (see "Content model" below) — those surface on
+  Press instead, and only in the Blog's own post-detail listing in the sense that they have a
+  `/blog/:slug` page, not in the Blog index.
+- **Subscribe** (`/subscribe`) — the Global Remittances Report & Database: coverage, tiers,
+  audience, and the lead author.
+
+Plus a signed-in **Account** area (`/account` and its sub-pages) for purchases, owned items, and
+profile.
+
+## Routes
+
+| Path | Page | Notes |
+|---|---|---|
+| `/` | Home | Hero, latest/featured post, partners, services, resources, contact |
+| `/publications` | Publications | Reports/data catalogue. `/products` and `/products/:slug` redirect here (old URLs) |
+| `/publications/:slug` | Publication detail | Only for items with a direct preview file |
+| `/press` | Press | Press releases + In the Media |
+| `/media` | — | Redirects to `/press` |
+| `/blog` | Blog | Blog posts only, newest first, plus a hand-picked featured post |
+| `/blog/:slug` | Blog post | Individual post page; a `pdf` front-matter field adds a Print button |
+| `/subscribe` | Subscribe | Global Remittances Report & Database: tiers, audience, author |
+| `/solutions/:slug` | Solutions | `remittances`, `diaspora-finance`, `structured-finance` |
+| `/privacy`, `/terms` | Legal | Privacy Notice, Terms of Service |
+| `/login`, `/signup`, `/complete-profile` | Auth | Magic link, Google, Microsoft; signup collects name/company/country |
+| `/account`, `/account/purchases`, `/account/owned` | Account | Signed-in only |
+| `/invite/:token` | Invite | Enterprise seat claim |
+| `/checkout/success` | Checkout | Stripe's return URL after a successful payment |
+
+## Content model
+
+Content lives as Markdown under `src/content/`, loaded at build time (no CMS backend calls at
+runtime):
+
+- **Posts** (`src/content/posts/*.md`) — blog posts. Front matter: `title`, `date`, `description`,
+  optional `contributors`, `banner`, `banner_alt`, `banner_credit`, `pdf`. A post with a `pdf`
+  field gets a Print button on its page linking to a print-ready PDF in `public/documents/`.
+- **Press releases** (`src/content/press/*.md`) — front matter `title`, `date`, `description`,
+  `url`. A press release gets its own page by publishing it as an ordinary blog post (above) and
+  pointing `url` at that post's `/blog/:slug` path; the Press page renders an internal `url`
+  (one starting with `/`) as a same-site link rather than a new tab, and the Blog index excludes
+  any post a press release's `url` points at, so it doesn't appear in both places as unrelated
+  listings.
+- **Media mentions** (`src/content/media/YYYY-MM-DD-<outlet>.md`) — interviews/outside coverage.
+  Front matter `outlet`, `date`, `title`, `description`, `cta`, `url`, optional `thumbnail`.
+- **Solutions pages** (`src/content/solutions.ts`) — data, not Markdown.
+
+Editing: Decap CMS at `/admin` commits Markdown directly to the repo (editorial workflow - CMS
+saves land on a `cms/*` branch and go live only once published from the CMS board).
+
+## Content rules
+
+- No prices, anywhere on the site or in its metadata/commit history — this repository is public.
+- No client names.
+- Legal text (Privacy Notice, Terms of Service, license notices) is counsel's; don't reword it.

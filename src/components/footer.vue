@@ -18,8 +18,11 @@ const year = new Date().getFullYear()
 
       <nav aria-label="Footer navigation">
         <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')">Publications</RouterLink>
+        <RouterLink to="/publications" @mouseenter="prefetchRoute('/publications')"
+          >Publications</RouterLink
+        >
         <RouterLink to="/press" @mouseenter="prefetchRoute('/press')">Press</RouterLink>
+        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')">Blog</RouterLink>
         <a href="/#contact">Contact</a>
         <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>
       </nav>

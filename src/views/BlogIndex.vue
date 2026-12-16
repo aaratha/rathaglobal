@@ -9,6 +9,29 @@ const rawPosts = import.meta.glob('../content/posts/*.md', {
   import: 'default',
 }) as Record<string, string>
 
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+// A press release is sometimes published as an ordinary blog post (for its
+// own page, with a Print-ready PDF - see src/content/press/*.md's own
+// comment), which would otherwise list it here too. Its src/content/press/
+// entry's url names that post's slug (e.g. "/blog/<slug>") - anything
+// press names that way is a press release, not a blog post, so it's
+// excluded from this page; it still has its own /blog/<slug> page, and
+// still shows on /press.
+const pressReleaseSlugs = computed<Set<string>>(
+  () =>
+    new Set(
+      Object.values(rawPressReleases)
+        .map((raw) => String(parseFrontmatter(raw).data.url ?? ''))
+        .filter((url) => url.startsWith('/blog/'))
+        .map((url) => url.replace('/blog/', '')),
+    ),
+)
+
 interface Post {
   slug: string
   title: string
@@ -35,15 +58,16 @@ const posts = computed<Post[]>(() =>
           contributors: String(data.contributors ?? ''),
       }
     })
+    .filter((post) => !pressReleaseSlugs.value.has(post.slug))
     .sort((a, b) => b.rawDate - a.rawDate),
 )
 </script>
 
 <template>
   <main class="page-content">
-    <section class="publications-intro" aria-labelledby="publications-title">
+    <section class="publications-intro" aria-labelledby="blog-title">
       <p class="eyebrow">Insights &amp; Analysis</p>
-      <h1 id="publications-title">Publications</h1>
+      <h1 id="blog-title">Blog</h1>
       <p>
         Briefs, reports, and blog posts on remittances, diaspora finance, sovereign ratings,
         and global development.
@@ -102,7 +126,7 @@ const posts = computed<Post[]>(() =>
   }
 }
 
-#publications-title {
+#blog-title {
   font-size: 2.6rem;
 }
 

@@ -155,7 +155,7 @@ async function buyNow(product: Product) {
   buyError.value = ''
   await ensureProfileLoaded()
   if (!isProfileComplete()) {
-    router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+    router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
     return
   }
 
@@ -172,7 +172,7 @@ async function buyNow(product: Product) {
     }
     buying.value = null
     if (body?.code === 'profile_incomplete') {
-      router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+      router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
       return
     }
     buyError.value =
@@ -228,12 +228,12 @@ const columns = computed(() =>
 
 <template>
   <main class="page-content">
-    <section aria-labelledby="products-title">
+    <section aria-labelledby="publications-title">
       <div class="content-container">
         <div class="products-header">
           <div>
-            <p class="eyebrow">Products</p>
-            <h1 id="products-title">Reports &amp; data</h1>
+            <p class="eyebrow">Publications</p>
+            <h1 id="publications-title">Reports &amp; data</h1>
           </div>
           <RouterLink v-if="user" to="/account/owned" class="product-text-link products-header-link">
             Your products<span class="product-text-link-arrow" aria-hidden="true">&nbsp;&rarr;</span>
@@ -295,7 +295,7 @@ const columns = computed(() =>
                     <template v-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
                     <RouterLink
                       v-else-if="!user"
-                      :to="{ path: '/signup', query: { redirect: '/products' } }"
+                      :to="{ path: '/signup', query: { redirect: '/publications' } }"
                       class="product-text-link"
                     >
                       Sign up for pricing and access<span
@@ -306,7 +306,7 @@ const columns = computed(() =>
                     </RouterLink>
                     <RouterLink
                       v-else-if="product.content_url"
-                      :to="`/products/${product.slug}`"
+                      :to="`/publications/${product.slug}`"
                       class="button product-item-cta"
                     >
                       Preview &amp; download
@@ -365,7 +365,7 @@ const columns = computed(() =>
                         Sign up if you would like to receive future free reports or newsletters.
                       </p>
                       <RouterLink
-                        :to="{ path: '/signup', query: { redirect: '/products' } }"
+                        :to="{ path: '/signup', query: { redirect: '/publications' } }"
                         class="product-text-link"
                       >
                         Sign up<span class="product-text-link-arrow" aria-hidden="true"
@@ -395,7 +395,7 @@ const columns = computed(() =>
               <div v-else-if="column.bundle" class="product-column-bundle">
                 <RouterLink
                   v-if="!user"
-                  :to="{ path: '/signup', query: { redirect: '/products' } }"
+                  :to="{ path: '/signup', query: { redirect: '/publications' } }"
                   class="button product-cta"
                 >
                   Sign up to request bundle
@@ -451,7 +451,7 @@ section {
   margin: 0 auto;
 }
 
-#products-title {
+#publications-title {
   margin-bottom: 0;
 }
 

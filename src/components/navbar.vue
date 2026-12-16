@@ -105,17 +105,17 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         :class="{ 'nav-drawer-open': menuOpen }"
         aria-label="Primary navigation"
       >
-        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')" @click="closeMenu"
+        <RouterLink
+          to="/publications"
+          @mouseenter="prefetchRoute('/publications')"
+          @click="closeMenu"
           >PUBLICATIONS</RouterLink
         >
         <RouterLink to="/press" @mouseenter="prefetchRoute('/press')" @click="closeMenu"
           >PRESS</RouterLink
         >
-        <RouterLink
-          to="/products"
-          @mouseenter="prefetchRoute('/products')"
-          @click="closeMenu"
-          >PRODUCTS</RouterLink
+        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')" @click="closeMenu"
+          >BLOG</RouterLink
         >
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <RouterLink :to="ctaTo" class="nav-drawer-subscribe" @click="closeMenu">{{

@@ -89,7 +89,7 @@ async function openStoredFile(product: OwnedProduct) {
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="products.length === 0">
-          You don't own any products yet. <RouterLink to="/products">Browse products</RouterLink>.
+          You don't own any products yet. <RouterLink to="/publications">Browse publications</RouterLink>.
         </p>
         <div v-else class="owned-list">
           <div v-for="product in products" :key="product.id" class="owned-product">

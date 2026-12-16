@@ -78,7 +78,7 @@ watch(
     setMeta({
       title: `${p.name} | Ratha Global`,
       description: p.description ?? `${p.name} from Ratha Global.`,
-      path: `/products/${p.slug}`,
+      path: `/publications/${p.slug}`,
     })
   },
   { immediate: true },
@@ -89,15 +89,15 @@ watch(
   <main class="page-content">
     <section aria-labelledby="product-title">
       <div class="content-container">
-        <p class="back-link"><RouterLink to="/products">All products</RouterLink></p>
+        <p class="back-link"><RouterLink to="/publications">All publications</RouterLink></p>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="notFound">
-          This product doesn't exist. <RouterLink to="/products">Browse products</RouterLink>.
+          This item doesn't exist. <RouterLink to="/publications">Browse publications</RouterLink>.
         </p>
         <template v-else-if="product">
-          <p class="eyebrow">Products</p>
+          <p class="eyebrow">Publications</p>
           <h1 id="product-title">{{ product.name }}</h1>
           <p v-if="product.description" class="product-description">{{ product.description }}</p>
 
