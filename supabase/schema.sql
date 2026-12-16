@@ -251,7 +251,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'open-access-report',
     'Global Remittances Report (Open Access)',
-    'The Remittances Report, 2000-2024 edition - free for everyone with an account.',
+    'Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising - Global Remittances Report No. 1, December 2026. Free for everyone with an account.',
     null,
     'open-access-report/report.pdf',
     'open'
@@ -283,15 +283,15 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 11,100 corridors), for up to 10 users.',
+    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
   ),
   (
     'bilateral-remittance-matrix',
-    'Bilateral remittance matrix (about 11,100 corridors)',
-    'The full bilateral remittance matrix, estimating flows across about 11,100 corridors - an enterprise-level item, available on request.',
+    'Bilateral remittance matrix (about 9,400 corridors)',
+    'The full bilateral remittance matrix, estimating flows across about 9,400 corridors - an enterprise-level item, available on request.',
     null,
     null,
     'enterprise'

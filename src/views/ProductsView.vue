@@ -18,8 +18,8 @@ interface Product {
 
 const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
   { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone' },
-  { tier: 'professional', label: 'Professional', sublabel: '1 user' },
-  { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 users' },
+  { tier: 'professional', label: 'Professional', sublabel: '1 named user' },
+  { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 named users' },
 ]
 
 const route = useRoute()
@@ -127,8 +127,8 @@ const columns = computed(() =>
         </p>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
-          Payment received — this can take a few seconds to show as owned below; refresh if it's
-          not here yet.
+          Payment received — this can take a few seconds to show as owned below; refresh if it's not
+          here yet.
         </p>
         <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
           Checkout cancelled — nothing was charged.
@@ -189,6 +189,17 @@ const columns = computed(() =>
                     >
                       {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
                     </button>
+                    <RouterLink
+                      v-else-if="product.tier === 'open'"
+                      to="/signup"
+                      class="product-text-link"
+                    >
+                      Sign up for free access<span
+                        class="product-text-link-arrow"
+                        aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </RouterLink>
                     <a v-else class="product-text-link" :href="contactMailto(product.name)"
                       >Request individually<span class="product-text-link-arrow" aria-hidden="true"
                         >&nbsp;&rarr;</span

@@ -28,7 +28,7 @@ const columns: Column[] = [
     features: [
       'Remittances Report + Insights + Regional Annexes',
       '2000–2026, 2027 forecast',
-      'About 11,100 corridors',
+      'About 9,400 corridors',
     ],
   },
 ]
@@ -99,7 +99,7 @@ onUnmounted(() => {
         <h2 id="pricing-title" ref="pricingTitleEl">Pricing and access</h2>
         <p>
           Access to the December 2026 and June 2027 editions of the report, the country time series
-          for 218 economies, and the bilateral remittance matrix of about 11,100 corridors.
+          for 218 economies, and the bilateral remittance matrix of about 9,400 corridors.
         </p>
 
         <div class="feature-chart-wrap">
@@ -127,9 +127,9 @@ onUnmounted(() => {
         <div class="tier-custom-work">
           <p>
             <strong>Custom work, priced on request:</strong> specific country time series and
-            remittance corridors, expert consultations, advance access up to 72 hours before
-            public release, country and corridor studies, Global Finance Factsheets, projections
-            and policy briefs.
+            remittance corridors, expert consultations, advance access up to 72 hours before public
+            release, country and corridor studies, Global Finance Factsheets, projections and policy
+            briefs.
           </p>
         </div>
 
@@ -157,16 +157,15 @@ onUnmounted(() => {
       <div class="content-container">
         <h2 id="outline-title">The Report</h2>
         <p>
-          Each edition runs to about 30 to 40 pages in three parts. The first presents
-          <strong>global and regional trends</strong>: estimates of inward and outward flows for the
-          current year and forecasts for the next year; the main drivers, from growth and labor
-          markets in host economies to exchange rates, oil prices and migration; and the upside and
-          downside risks for remittance-dependent countries. The second looks at
-          <strong>corridors</strong>, drawing on new bilateral migration and remittance matrices,
-          the <strong>cost of sending money</strong> and the shift from cash to digital
-          <strong>channels</strong>. The third is a <strong>policy and regulatory watch</strong>
-          covering taxes and exchange controls, visa policies and deportations, aid cuts, conflicts
-          and the regulation of payment service providers.
+          Each edition runs to about 35 pages in two parts, plus data annexes. Part 1 covers
+          <strong>global and regional trends and outlook</strong>: estimates of inward and outward
+          flows for the current year and forecasts for the next year; the drivers behind them, from
+          jobs and wages in host economies to oil prices, exchange rates, conflicts and sanctions,
+          and immigration policy; regional trends; <strong>corridors</strong>, drawing on the
+          bilateral remittance matrix; and the <strong>cost of sending money</strong>. Part 2 is
+          this edition's special focus, <strong>diaspora finance</strong>: how diaspora savings can
+          support economic stability in emerging and developing economies, including a look at
+          India's 2026 FCNR(B) deposit swap.
         </p>
       </div>
     </section>
@@ -178,7 +177,7 @@ onUnmounted(() => {
           The Global Remittances Database (GRD) provides the numbers behind the Global Remittances
           Report in ready-to-use files, on consistent definitions across years and editions.
           Remittances are measured as personal transfers plus compensation of employees, following
-          the IMF balance-of-payments definition.
+          the IMF's Balance of Payments Manual (BPM6).
         </p>
         <p>
           <strong>Country data.</strong> Annual remittance inflows for 218 economies from 2000 to
@@ -194,9 +193,9 @@ onUnmounted(() => {
           <strong>Bilateral data.</strong> A bilateral migration matrix of 313 million migrants in
           about 11,500 origin&ndash;destination corridors, built from the latest censuses,
           population registers and work-permit statistics. From it, a bilateral remittance matrix
-          estimates flows in about 11,100 corridors among the 218 economies, using a method
-          developed by Dilip Ratha in 2007. Both matrices are updated about twice a year, whenever a
-          new edition of the Global Remittances Report is published.
+          estimates flows in about 9,400 corridors among the 218 economies, using a method developed
+          by Dilip Ratha in 2007. Both matrices are updated about twice a year, whenever a new
+          edition of the Global Remittances Report is published.
         </p>
       </div>
     </section>
