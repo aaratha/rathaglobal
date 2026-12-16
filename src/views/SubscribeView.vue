@@ -15,18 +15,18 @@ const columns: Column[] = [
   {
     name: 'Open Access',
     audience: 'Free for everyone*',
-    features: ['Remittances Report', '—', '—'],
+    features: ['Global Remittances Report', '—', '—'],
   },
   {
     name: 'Professional',
     audience: '1 named user · December edition',
-    features: ['Remittances Report + Insights + Regional Annexes', '2000–2026', '—'],
+    features: ['Global Remittances Report Pro', '2000–2026', '—'],
   },
   {
     name: 'Enterprise',
     audience: 'Up to 10 users · December and June editions',
     features: [
-      'Remittances Report + Insights + Regional Annexes',
+      'Global Remittances Report Pro',
       '2000–2026, 2027 forecast',
       'About 9,400 corridors',
     ],
@@ -135,8 +135,13 @@ onUnmounted(() => {
 
         <div class="subscribe-cta">
           <RouterLink to="/signup" class="button signup-cta-button">
-            Sign up for more information
+            Create a free account
           </RouterLink>
+          <p class="signup-cta-note">
+            Your account gets the Open Access report automatically. Professional items can be
+            purchased by card from there; Enterprise licenses and everything under "Custom work" are
+            arranged by email.
+          </p>
         </div>
 
         <div class="tier-notes">
@@ -490,6 +495,14 @@ section {
 .signup-cta-button:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
+}
+
+.signup-cta-note {
+  max-width: 34rem;
+  margin: 0.85rem auto 0;
+  color: var(--color-moss);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .tier-notes {

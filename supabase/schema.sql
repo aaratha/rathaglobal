@@ -250,7 +250,7 @@ delete from public.products where slug = 'open-access-data';
 insert into public.products (slug, name, description, content_url, storage_path, tier) values
   (
     'open-access-report',
-    'Global Remittances Report, Open Access',
+    'Global Remittances Report',
     'Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising. December 2026 edition, with headline global and regional figures, free with your account.',
     null,
     'open-access-report/report.pdf',
@@ -259,15 +259,15 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'professional-bundle',
     'Professional Bundle',
-    'Remittances Report + Insights + Regional Annexes, 2000-2026, for one named user.',
+    'Global Remittances Report Pro, 2000-2026, for one named user.',
     null,
     null,
     'professional'
   ),
   (
     'grr-report',
-    'Remittances Report + Insights + Regional Annexes',
-    'The December 2026 edition of the Global Remittances Report, one-time purchase.',
+    'Global Remittances Report Pro',
+    'The December 2026 edition of the Global Remittances Report.',
     null,
     'grr-report/global-remittances-report-2026.pdf',
     'professional'
@@ -275,7 +275,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'country-time-series',
     'Country time series (2000-2026)',
-    'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies, one-time purchase.',
+    'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies.',
     null,
     'country-time-series/country-time-series-2000-2026.csv',
     'professional'
@@ -283,7 +283,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Remittances Report + Insights + Regional Annexes, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro, 2000-2026 with 2027 forecast, and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
