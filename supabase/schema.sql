@@ -505,38 +505,9 @@ join public.products item
 where eb.slug = 'enterprise-bundle'
 on conflict do nothing;
 
--- Used by the download-product Edge Function to stamp a downloaded PDF
--- with its owner's license number (if any) alongside their name. Runs as
--- SECURITY DEFINER so it can read license_seats/licenses regardless of
--- who's named on them (a seat holder who isn't the purchaser can't select
--- the licenses row directly - see licenses_select_own), but the p_user =
--- auth.uid() check means it only ever returns data about the caller
--- themselves, never anyone else's.
-create or replace function public.license_number_for(p_user uuid, p_product_id uuid)
-returns text
-language sql
-security definer
-set search_path = public
-stable
-as $$
-  select ls.license_number
-  from public.license_seats ls
-  join public.licenses li on li.id = ls.license_id
-  where ls.user_id = p_user
-    and p_user = auth.uid()
-    and ls.status = 'active'
-    and (
-      li.product_id = p_product_id
-      or exists (
-        select 1 from public.bundle_items bi
-        where bi.bundle_product_id = li.product_id and bi.item_product_id = p_product_id
-      )
-    )
-  limit 1;
-$$;
-
-revoke all on function public.license_number_for(uuid, uuid) from public, anon;
-grant execute on function public.license_number_for(uuid, uuid) to authenticated;
+-- license_number_for() (used by download-product to stamp downloads) is
+-- defined in "License numbers for purchases" at the end of this file,
+-- since it also reads purchases.license_number, added there.
 
 -- Stripe checkout for Professional-tier products (open-access is free via
 -- handle_new_user() above; enterprise stays negotiated/manual via the
@@ -640,3 +611,111 @@ drop trigger if exists on_auth_user_deleted on auth.users;
 create trigger on_auth_user_deleted
   before delete on auth.users
   for each row execute function public.handle_user_deleted();
+
+-- License numbers for purchases. Enterprise seats get theirs from
+-- claim_license_seat() above; this gives every Professional or Enterprise
+-- purchases row its own too, so a self-serve Stripe buyer's download is
+-- stamped with a real number instead of "License no. N/A". Same style as
+-- the seat number, without the seat suffix:
+--   upper(product slug) || '-' || first 8 characters of the row's id
+-- e.g. GRR-REPORT-3f9c2a1b. Assigned once, on insert, and never changed,
+-- so re-downloads show the same number. Each row gets its own - a bundle
+-- purchase's bundle row and item rows each carry one, and a download is
+-- stamped with the number of the row for the file being downloaded.
+-- Open Access rows (handle_new_user) never get one. Rows claim_license_seat
+-- grants get one too, but license_number_for() returns the seat number
+-- first, so seat holders still see their seat number. A row inserted by
+-- hand gets one the same way. A row deleted (full refund, dispute, account
+-- deletion of an unpaid grant) takes its number with it; buying again
+-- inserts a new row with a new number. The webhook's upsert only updates
+-- the Stripe id columns on conflict, so an existing number survives it.
+-- Run all of this again safely: every statement is idempotent.
+
+alter table public.purchases add column if not exists license_number text;
+create unique index if not exists purchases_license_number_key
+  on public.purchases (license_number);
+
+create or replace function public.assign_purchase_license_number()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_slug text;
+  v_tier text;
+begin
+  if new.license_number is not null then
+    return new;
+  end if;
+
+  select slug, tier into v_slug, v_tier from public.products where id = new.product_id;
+
+  if v_tier in ('professional', 'enterprise') then
+    new.license_number := upper(v_slug) || '-' || substr(new.id::text, 1, 8);
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_purchase_assign_license_number on public.purchases;
+create trigger on_purchase_assign_license_number
+  before insert on public.purchases
+  for each row execute function public.assign_purchase_license_number();
+
+-- Backfill rows that existed before the trigger.
+update public.purchases pu
+set license_number = upper(pr.slug) || '-' || substr(pu.id::text, 1, 8)
+from public.products pr
+where pr.id = pu.product_id
+  and pr.tier in ('professional', 'enterprise')
+  and pu.license_number is null;
+
+-- Used by the download-product Edge Function to stamp a downloaded PDF
+-- with its owner's license number alongside their name: the active
+-- Enterprise seat's number if one covers this product (directly or through
+-- its bundle), otherwise the number on the caller's own purchases row for
+-- it, otherwise null (the notice then reads "N/A"). Runs as SECURITY
+-- DEFINER so it can read license_seats/licenses regardless of who's named
+-- on them (a seat holder who isn't the purchaser can't select the licenses
+-- row directly - see licenses_select_own), but the p_user = auth.uid()
+-- check means it only ever returns data about the caller themselves,
+-- never anyone else's.
+create or replace function public.license_number_for(p_user uuid, p_product_id uuid)
+returns text
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select coalesce(
+    (
+      select ls.license_number
+      from public.license_seats ls
+      join public.licenses li on li.id = ls.license_id
+      where ls.user_id = p_user
+        and p_user = auth.uid()
+        and ls.status = 'active'
+        and (
+          li.product_id = p_product_id
+          or exists (
+            select 1 from public.bundle_items bi
+            where bi.bundle_product_id = li.product_id and bi.item_product_id = p_product_id
+          )
+        )
+      limit 1
+    ),
+    (
+      select pu.license_number
+      from public.purchases pu
+      where pu.user_id = p_user
+        and p_user = auth.uid()
+        and pu.product_id = p_product_id
+      limit 1
+    )
+  );
+$$;
+
+revoke all on function public.license_number_for(uuid, uuid) from public, anon;
+grant execute on function public.license_number_for(uuid, uuid) to authenticated;
