@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
+import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
 
 interface OwnedProduct {
   id: string
@@ -99,6 +100,14 @@ async function openStoredFile(product: OwnedProduct) {
             <p v-if="COMING_SOON_SLUGS.has(product.slug)" class="owned-product-coming-soon">
               Coming soon
             </p>
+            <a
+              v-else-if="product.slug === OPEN_ACCESS_REPORT_SLUG"
+              class="button owned-product-access"
+              :href="OPEN_ACCESS_REPORT_PDF"
+              target="_blank"
+              rel="noopener"
+              >Open</a
+            >
             <a
               v-else-if="product.content_url"
               class="button owned-product-access"
