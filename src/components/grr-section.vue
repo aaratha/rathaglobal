@@ -32,7 +32,7 @@ function onCardClick(event: MouseEvent) {
 
     <div class="grr-actions">
       <RouterLink class="button grr-button" to="/subscribe">
-        Learn more
+        Learn more and download
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>
     </div>
@@ -44,6 +44,10 @@ function onCardClick(event: MouseEvent) {
   position: relative;
   display: flex;
   flex-direction: column;
+  /* On the home page this card is stretched to the height of the two post
+     cards beside it - center its content in that height rather than
+     leaving the extra space as a gap above the button. */
+  justify-content: center;
   cursor: pointer;
   padding: 2rem 1.75rem;
   background: transparent;
@@ -92,7 +96,6 @@ function onCardClick(event: MouseEvent) {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.5rem;
-  margin-top: auto;
   padding-top: 1.25rem;
 }
 
