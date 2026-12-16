@@ -34,6 +34,12 @@ const state = ref<'waiting' | 'ready' | 'slow' | 'missing'>(sessionId ? 'waiting
 const items = ref<PurchasedProduct[]>([])
 const downloading = ref<string | null>(null)
 const downloadError = ref('')
+// Shared by every row from this one payment (the bundle and everything it
+// unlocks all carry the same payment intent) - so one value covers the
+// whole purchase, not one per item.
+const paymentIntentId = ref<string | null>(null)
+const receiptPending = ref(false)
+const receiptError = ref('')
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let startedAt = 0
@@ -50,16 +56,19 @@ async function checkOnce() {
   if (!sessionId || !user.value) return
   const { data } = await supabase
     .from('purchases')
-    .select('products ( id, slug, name, storage_path )')
+    .select('stripe_payment_intent_id, products ( id, slug, name, storage_path )')
     .eq('user_id', user.value.id)
     .eq('stripe_checkout_session_id', sessionId)
 
-  const found = ((data ?? []) as unknown as { products: PurchasedProduct | null }[])
-    .map((row) => row.products)
-    .filter((p): p is PurchasedProduct => p !== null)
+  const rows = (data ?? []) as unknown as {
+    stripe_payment_intent_id: string | null
+    products: PurchasedProduct | null
+  }[]
+  const found = rows.map((row) => row.products).filter((p): p is PurchasedProduct => p !== null)
 
   if (found.length > 0) {
     items.value = found
+    paymentIntentId.value = rows[0]?.stripe_payment_intent_id ?? null
     state.value = 'ready'
     return
   }
@@ -89,6 +98,25 @@ async function download(product: PurchasedProduct) {
       "We couldn't prepare your download just now. Try again in a moment, or from Your products."
   } finally {
     downloading.value = null
+  }
+}
+
+// Same Stripe-hosted page the emailed receipt links to - available right
+// away, rather than making the buyer wait for or dig through that email.
+async function viewReceipt() {
+  if (!paymentIntentId.value) return
+  receiptError.value = ''
+  receiptPending.value = true
+  try {
+    const { data, error: fnError } = await supabase.functions.invoke('receipt-url', {
+      body: { payment_intent_id: paymentIntentId.value },
+    })
+    if (fnError || !data?.url) throw fnError ?? new Error('No receipt URL returned')
+    window.open(data.url, '_blank', 'noopener')
+  } catch {
+    receiptError.value = "Couldn't open the receipt - try again, or wait for Stripe's email."
+  } finally {
+    receiptPending.value = false
   }
 }
 
@@ -186,6 +214,18 @@ onUnmounted(() => {
               </li>
               <li v-if="user?.email">
                 Stripe will email your receipt to <strong>{{ user.email }}</strong>.
+                <button
+                  v-if="paymentIntentId"
+                  type="button"
+                  class="checkout-receipt-link"
+                  :disabled="receiptPending"
+                  @click="viewReceipt"
+                >
+                  {{ receiptPending ? 'Opening…' : 'View it now' }}
+                </button>
+                <span v-if="receiptError" class="form-error checkout-receipt-error" role="alert">{{
+                  receiptError
+                }}</span>
               </li>
               <li>
                 You can download it again any time from
@@ -337,5 +377,35 @@ section {
 
 .form-error {
   color: var(--color-terracotta);
+}
+
+/* Inline within the bullet's own sentence, not a separate button - "view
+   it now" reads as part of the sentence alongside Stripe's own email
+   promise, not a competing call to action. */
+.checkout-receipt-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-terracotta);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.checkout-receipt-link:hover,
+.checkout-receipt-link:focus-visible {
+  color: #a24e38;
+}
+
+.checkout-receipt-link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.checkout-receipt-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
 }
 </style>

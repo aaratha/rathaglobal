@@ -7,6 +7,7 @@ import { useAuth } from '../composables/useAuth'
 interface PurchaseRow {
   id: string
   purchased_at: string
+  stripe_payment_intent_id: string | null
   products: { name: string; slug: string } | null
 }
 
@@ -14,12 +15,16 @@ const { user } = useAuth()
 const purchases = ref<PurchaseRow[]>([])
 const loading = ref(true)
 const error = ref('')
+// Keyed by purchase id - fetched from Stripe on click (receipt-url Edge
+// Function), not up front, since most of these never get opened.
+const receiptPending = ref<Set<string>>(new Set())
+const receiptError = ref<Record<string, string>>({})
 
 onMounted(async () => {
   if (!user.value) return
   const { data, error: queryError } = await supabase
     .from('purchases')
-    .select('id, purchased_at, products ( name, slug )')
+    .select('id, purchased_at, stripe_payment_intent_id, products ( name, slug )')
     .eq('user_id', user.value.id)
     .order('purchased_at', { ascending: false })
 
@@ -38,6 +43,32 @@ function formatDate(iso: string) {
     day: 'numeric',
   })
 }
+
+// Bundle items and the free Open Access grant have no payment of their
+// own (stripe_payment_intent_id is null) - only the item actually charged
+// gets a receipt link. Opened in a new tab since it's Stripe's own hosted
+// page, not part of this site.
+async function viewReceipt(purchase: PurchaseRow) {
+  if (!purchase.stripe_payment_intent_id) return
+  receiptError.value = { ...receiptError.value, [purchase.id]: '' }
+  receiptPending.value = new Set(receiptPending.value).add(purchase.id)
+  try {
+    const { data, error: fnError } = await supabase.functions.invoke('receipt-url', {
+      body: { payment_intent_id: purchase.stripe_payment_intent_id },
+    })
+    if (fnError || !data?.url) throw fnError ?? new Error('No receipt URL returned')
+    window.open(data.url, '_blank', 'noopener')
+  } catch {
+    receiptError.value = {
+      ...receiptError.value,
+      [purchase.id]: "Couldn't open the receipt - try again.",
+    }
+  } finally {
+    const next = new Set(receiptPending.value)
+    next.delete(purchase.id)
+    receiptPending.value = next
+  }
+}
 </script>
 
 <template>
@@ -54,8 +85,22 @@ function formatDate(iso: string) {
         </p>
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">
-            <span class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</span>
-            <span class="purchase-date">{{ formatDate(purchase.purchased_at) }}</span>
+            <div class="purchase-row">
+              <span class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</span>
+              <span class="purchase-date">{{ formatDate(purchase.purchased_at) }}</span>
+              <button
+                v-if="purchase.stripe_payment_intent_id"
+                type="button"
+                class="purchase-receipt-link"
+                :disabled="receiptPending.has(purchase.id)"
+                @click="viewReceipt(purchase)"
+              >
+                {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
+              </button>
+            </div>
+            <p v-if="receiptError[purchase.id]" class="form-error purchase-receipt-error" role="alert">
+              {{ receiptError[purchase.id] }}
+            </p>
           </li>
         </ul>
       </div>
@@ -95,11 +140,16 @@ section {
 }
 
 .purchase-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 0.9rem 0;
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+}
+
+.purchase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
 .purchase-name {
@@ -110,6 +160,35 @@ section {
   color: var(--color-moss);
   font-size: 0.9rem;
   white-space: nowrap;
+}
+
+/* Plain text link, not a button - this is a secondary "also here if you
+   need it" action next to the name/date, not the row's main content. */
+.purchase-receipt-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-moss);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.purchase-receipt-link:hover,
+.purchase-receipt-link:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.purchase-receipt-link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.purchase-receipt-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
 }
 
 .form-error {
