@@ -92,7 +92,8 @@ on conflict (id) do nothing;
 
 create table if not exists public.purchases (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  -- Nullable, on delete set null: see "Account deletion" at the end.
+  user_id uuid references auth.users (id) on delete set null,
   product_id uuid not null references public.products (id) on delete cascade,
   purchased_at timestamptz not null default now(),
   unique (user_id, product_id)
@@ -575,3 +576,67 @@ alter table public.stripe_events enable row level security;
 -- No select/insert policies - only the webhook's service-role key ever
 -- touches this table, same reasoning as every other admin-only write path
 -- in this file (e.g. the purchases insert in claim_license_seat above).
+
+-- Account deletion (the delete-account Edge Function, or deleting a user
+-- from the Supabase dashboard). Deleting an auth.users row:
+--   - deletes the profiles row (its FK cascades, above);
+--   - deletes that user's purchases that no Stripe payment created (the
+--     Open Access grants handle_new_user() makes at signup, and the grants
+--     claim_license_seat() makes) - the trigger below;
+--   - keeps purchases paid through Stripe, with user_id set to null, as the
+--     accounting record the Privacy Notice keeps for 7 years. The Stripe
+--     ids still tie each row to its payment; the refund/dispute webhook
+--     still finds them by PaymentIntent id. RLS and the storage policy
+--     match on user_id = auth.uid(), so a null row grants nobody anything;
+--   - sets license_seats.user_id and licenses.purchased_by to null (FKs
+--     above). An orphaned active seat can't be claimed again by its token
+--     (claim_license_seat rejects it), so freeing it stays a manual revoke.
+-- Run all of this again safely: every statement is idempotent.
+
+alter table public.purchases alter column user_id drop not null;
+
+-- Replace whatever FK purchases.user_id has to auth.users (originally
+-- on delete cascade) with on delete set null. Looked up by column, not by
+-- name, so a differently named constraint can't be left behind.
+do $$
+declare
+  c record;
+begin
+  for c in
+    select con.conname
+    from pg_constraint con
+    join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
+    where con.conrelid = 'public.purchases'::regclass
+      and con.contype = 'f'
+      and con.confrelid = 'auth.users'::regclass
+      and a.attname = 'user_id'
+  loop
+    execute format('alter table public.purchases drop constraint %I', c.conname);
+  end loop;
+end
+$$;
+
+alter table public.purchases add constraint purchases_user_id_fkey
+  foreign key (user_id) references auth.users (id) on delete set null;
+
+-- Runs before the row goes, so these purchases are deleted rather than
+-- nulled by the FK above.
+create or replace function public.handle_user_deleted()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.purchases
+  where user_id = old.id
+    and stripe_payment_intent_id is null
+    and stripe_checkout_session_id is null;
+  return old;
+end;
+$$;
+
+drop trigger if exists on_auth_user_deleted on auth.users;
+create trigger on_auth_user_deleted
+  before delete on auth.users
+  for each row execute function public.handle_user_deleted();
