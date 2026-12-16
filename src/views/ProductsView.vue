@@ -22,10 +22,31 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
   { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 named users' },
 ]
 
+// For now, only the Pro report sells self-serve - country-time-series and
+// professional-bundle keep a stripe_price_id in the database (so turning
+// them back on is a one-line change here and in
+// create-checkout-session/index.ts's matching SELF_SERVE_SLUGS), but
+// their buttons fall through to "Request individually"/"Request bundle"
+// until Aseem says otherwise.
+const SELF_SERVE_SLUGS = new Set(['grr-report'])
+function isSelfServe(product: Pick<Product, 'slug' | 'stripe_price_id'>) {
+  return Boolean(product.stripe_price_id) && SELF_SERVE_SLUGS.has(product.slug)
+}
+
 const route = useRoute()
 const { user } = useAuth()
 const products = ref<Product[]>([])
+// bundle_product_id -> the item products it unlocks (schema.sql's
+// bundle_items) - fetched so a bundle's column can say what it includes
+// even when an item's own tier puts its full card in a different column
+// (enterprise-bundle's items are mostly tier='professional' rows, reused
+// rather than duplicated - see CLAUDE.local.md section 3).
+const bundleItemsByBundleId = ref<Map<string, Product[]>>(new Map())
 const ownedIds = ref<Set<string>>(new Set())
+// Keyed by slug - fetched live from Stripe (product-price Edge Function)
+// for self-serve items only, so a price is never hardcoded in this public
+// repository (CLAUDE.local.md section 1, rule 3).
+const prices = ref<Record<string, string>>({})
 const loading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
@@ -49,6 +70,20 @@ onMounted(async () => {
     error.value = queryError.message
   } else {
     products.value = data ?? []
+
+    const { data: bundleItems } = await supabase
+      .from('bundle_items')
+      .select('bundle_product_id, item_product_id')
+    const byId = new Map(products.value.map((p) => [p.id, p]))
+    const grouped = new Map<string, Product[]>()
+    for (const row of bundleItems ?? []) {
+      const item = byId.get(row.item_product_id)
+      if (!item) continue
+      const list = grouped.get(row.bundle_product_id) ?? []
+      list.push(item)
+      grouped.set(row.bundle_product_id, list)
+    }
+    bundleItemsByBundleId.value = grouped
   }
 
   if (user.value) {
@@ -57,6 +92,16 @@ onMounted(async () => {
       .select('product_id')
       .eq('user_id', user.value.id)
     ownedIds.value = new Set((owned ?? []).map((row) => row.product_id))
+
+    const selfServeProducts = products.value.filter((p) => isSelfServe(p) && !ownedIds.value.has(p.id))
+    await Promise.all(
+      selfServeProducts.map(async (product) => {
+        const { data } = await supabase.functions.invoke('product-price', {
+          body: { slug: product.slug },
+        })
+        if (data?.formatted) prices.value = { ...prices.value, [product.slug]: data.formatted }
+      }),
+    )
   }
 
   loading.value = false
@@ -90,6 +135,13 @@ async function buyNow(product: Product) {
   window.location.href = data.url
 }
 
+// Plain "A, B and C" - no Oxford comma, matching SubscribeView's prose.
+function formatList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
@@ -100,15 +152,27 @@ const columns = computed(() =>
         ? p.tier === 'professional' || !p.tier
         : p.tier === column.tier,
     )
-    // The bundle isn't a product row of its own - the column's items
-    // below already are what's in it, so it's represented by the column
-    // as a whole (lead description + one CTA) rather than listed again
-    // alongside them.
+    // The bundle isn't a product row of its own - whatever it includes
+    // that's already listed below (same tier) doesn't need repeating; a
+    // bundle can also reach into a lower tier's products though
+    // (enterprise-bundle reuses the Professional-tier Report and country
+    // time series rows rather than duplicating them) - those don't have
+    // a card anywhere in this column, so they're called out by name
+    // instead of silently dropped.
     const bundle = tierProducts.find((p) => p.slug === `${column.tier}-bundle`) ?? null
+    const ownProducts = tierProducts.filter((p) => p !== bundle)
+    const bundleExtras = bundle
+      ? (bundleItemsByBundleId.value.get(bundle.id) ?? []).filter(
+          (item) => !ownProducts.includes(item),
+        )
+      : []
     return {
       ...column,
       bundle,
-      products: tierProducts.filter((p) => p !== bundle),
+      bundleExtrasText: bundleExtras.length
+        ? `Also includes ${formatList(bundleExtras.map((p) => p.name))}.`
+        : '',
+      products: ownProducts,
     }
   }),
 )
@@ -118,12 +182,22 @@ const columns = computed(() =>
   <main class="page-content">
     <section aria-labelledby="products-title">
       <div class="content-container">
-        <p class="eyebrow">Products</p>
-        <h1 id="products-title">Reports &amp; data</h1>
+        <div class="products-header">
+          <div>
+            <p class="eyebrow">Products</p>
+            <h1 id="products-title">Reports &amp; data</h1>
+          </div>
+          <RouterLink to="/account/owned" class="product-text-link products-header-link">
+            Your products<span class="product-text-link-arrow" aria-hidden="true">&nbsp;&rarr;</span>
+          </RouterLink>
+        </div>
         <p>
-          The Open Access report below is free - your account gets access to it automatically. See
-          the <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>
-          page for full bundle details, or request any other item via email.
+          The Open Access report is free and already in
+          <RouterLink to="/account/owned">your products</RouterLink>. Professional items below are a
+          one-time purchase by card, for immediate access; Enterprise and anything else is arranged by
+          email. For the full tier and edition comparison, see
+          <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>. Every
+          download is personalized to your name and license.
         </p>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
@@ -146,13 +220,14 @@ const columns = computed(() =>
                 <p class="product-column-sublabel">{{ column.sublabel }}</p>
               </div>
 
-              <p v-if="!column.bundle && column.products.length === 0" class="product-column-empty">
-                Nothing listed here yet.
-              </p>
-              <template v-else-if="column.products.length > 0">
-                <p v-if="column.bundle" class="product-column-sublist-label">Included in bundle</p>
-                <div class="product-column-list">
-                  <div v-for="product in column.products" :key="product.id" class="product-item">
+              <div class="product-column-body">
+                <p v-if="!column.bundle && column.products.length === 0" class="product-column-empty">
+                  Nothing listed here yet.
+                </p>
+                <template v-else-if="column.products.length > 0">
+                  <p v-if="column.bundle" class="product-column-sublist-label">Included in bundle</p>
+                  <div class="product-column-list">
+                    <div v-for="product in column.products" :key="product.id" class="product-item">
                     <div class="product-item-header">
                       <h3 class="product-name">{{ product.name }}</h3>
                       <p v-if="product.tier === 'open'" class="product-open-access-tag">
@@ -163,11 +238,14 @@ const columns = computed(() =>
                     <p v-if="product.description" class="product-description">
                       {{ product.description }}
                     </p>
+                    <p v-if="!isOwned(product.id) && prices[product.slug]" class="product-price">
+                      {{ prices[product.slug] }}
+                    </p>
 
                     <RouterLink
                       v-if="product.content_url"
                       :to="`/products/${product.slug}`"
-                      class="button product-cta"
+                      class="button product-item-cta"
                     >
                       Preview &amp; download
                     </RouterLink>
@@ -181,9 +259,9 @@ const columns = computed(() =>
                       >
                     </RouterLink>
                     <button
-                      v-else-if="product.stripe_price_id"
+                      v-else-if="isSelfServe(product)"
                       type="button"
-                      class="button product-cta"
+                      class="button product-item-cta"
                       :disabled="buying === product.slug"
                       @click="buyNow(product)"
                     >
@@ -208,6 +286,10 @@ const columns = computed(() =>
                   </div>
                 </div>
               </template>
+                <p v-if="column.bundleExtrasText" class="product-column-bundle-extra">
+                  {{ column.bundleExtrasText }}
+                </p>
+              </div>
 
               <div v-if="column.bundle" class="product-column-bundle">
                 <RouterLink
@@ -220,7 +302,7 @@ const columns = computed(() =>
                   >
                 </RouterLink>
                 <button
-                  v-else-if="column.bundle.stripe_price_id"
+                  v-else-if="isSelfServe(column.bundle)"
                   type="button"
                   class="button product-cta"
                   :disabled="buying === column.bundle.slug"
@@ -262,7 +344,21 @@ section {
 }
 
 #products-title {
+  margin-bottom: 0;
+}
+
+.products-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
   margin-bottom: 1.5rem;
+}
+
+.products-header-link {
+  flex-shrink: 0;
+  margin-top: 0.6rem;
 }
 
 /* One cohesive comparison panel (single border, thin dividers between
@@ -315,11 +411,22 @@ section {
    what .product-board-wrap's horizontal scroll is for. They still grow
    to share any extra space evenly once there's room for all three. */
 .product-column {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 19rem;
   flex-shrink: 0;
   min-width: 19rem;
   padding: 2.25rem 1.75rem;
   scroll-snap-align: start;
+}
+
+/* Wraps everything above the bundle CTA and grows to fill the column
+   (itself stretched to the tallest column's height, by .product-board's
+   default flex align-items) - that's what pins product-column-bundle to
+   the same baseline in every column, regardless of how many items a
+   given tier lists above it. */
+.product-column-body {
+  flex: 1;
 }
 
 .product-column + .product-column {
@@ -355,9 +462,19 @@ section {
    CTA at the bottom, after what it bundles, instead of a list entry of
    its own. No description or boxed panel here - that would just restate
    what the items above already say; "Included in bundle" is what makes
-   the relationship read correctly without repeating anything. */
+   the relationship read correctly without repeating anything.
+   product-column-bundle-extra (whatever a bundle reaches into a lower
+   tier for) lives in product-column-body instead, right after the items
+   it isn't already one of - it's describing what's in this tier, same as
+   the list above it, not part of the "go buy it" action below. The
+   divider here reads as a footer bar, same convention as
+   product-column-header's rule below the title - and matters more now
+   that product-column-body's flex-grow can put real distance between the
+   list and this block. */
 .product-column-bundle {
   margin-top: 1.75rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
 .product-column-sublist-label {
@@ -368,6 +485,13 @@ section {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-size: 0.7rem;
+}
+
+.product-column-bundle-extra {
+  margin: 1.75rem 0 0.75rem;
+  color: var(--color-moss);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .product-column-empty {
@@ -452,6 +576,16 @@ section {
   margin: 0;
 }
 
+/* Fetched live from Stripe (product-price Edge Function), never
+   hardcoded here - see the ref's comment in the script block. */
+.product-price {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Bundle actions only (Buy bundle / Request bundle) - the one loud,
+   full-width CTA per column, so it reads as the column's headline action
+   next to product-item-cta's quieter buttons below. */
 .product-cta {
   display: block;
   width: 100%;
@@ -468,6 +602,15 @@ section {
 .product-cta:focus-visible {
   color: var(--color-paper);
   background: #a24e38;
+}
+
+/* Per-item actions (Buy now / Preview & download) - plain .button
+   (paper/indigo, brass border, content-width) rather than product-cta's
+   solid terracotta fill, so an item's own purchase reads as a smaller,
+   quieter choice than buying the whole column's bundle. */
+.product-item-cta {
+  align-self: flex-start;
+  margin-top: 0.3rem;
 }
 
 /* Plain inline link, not a button at all - for a row that's just "view
@@ -507,7 +650,8 @@ button.product-cta {
   cursor: pointer;
 }
 
-button.product-cta:disabled {
+button.product-cta:disabled,
+button.product-item-cta:disabled {
   cursor: default;
   opacity: 0.6;
 }

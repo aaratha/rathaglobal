@@ -13,6 +13,12 @@ interface OwnedProduct {
   storage_path: string | null
 }
 
+// The country time series has a storage_path (see schema.sql) but the
+// actual file hasn't been uploaded yet - rather than let "Open" 403
+// against an object that doesn't exist, call it out as not ready yet.
+// Remove the slug here once the file is in the product-files bucket.
+const COMING_SOON_SLUGS = new Set(['country-time-series'])
+
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])
 const loading = ref(true)
@@ -90,8 +96,11 @@ async function openStoredFile(product: OwnedProduct) {
             <p v-if="product.description" class="owned-product-description">
               {{ product.description }}
             </p>
+            <p v-if="COMING_SOON_SLUGS.has(product.slug)" class="owned-product-coming-soon">
+              Coming soon
+            </p>
             <a
-              v-if="product.content_url"
+              v-else-if="product.content_url"
               class="button owned-product-access"
               :href="product.content_url"
               target="_blank"
@@ -218,6 +227,20 @@ section {
 .owned-product-error {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
+}
+
+/* Same quiet uppercase-tag treatment as ProductsView's open-access/owned
+   labels - this is a status, not an action, so it doesn't get a button. */
+.owned-product-coming-soon {
+  align-self: flex-start;
+  margin: 1.25rem 0 0;
+  padding: 0.2rem 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
 }
 
 /* Deliberately left on the plain `.button` look (paper/indigo, brass
