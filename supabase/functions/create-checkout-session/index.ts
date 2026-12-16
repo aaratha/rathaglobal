@@ -25,6 +25,13 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'
 
+// For now, only the Pro report sells self-serve - country-time-series and
+// professional-bundle keep their stripe_price_id (so turning them back on
+// later is a one-line change here and in ProductsView.vue's matching
+// SELF_SERVE_SLUGS), but checkout stays closed for them until Aseem says
+// otherwise. Enterprise items are excluded separately below, by tier.
+const SELF_SERVE_SLUGS = new Set(['grr-report'])
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -72,8 +79,9 @@ Deno.serve(async (req) => {
     // Explicit tier check, not just "a price id happens to be set" - this
     // is the line that keeps Open (free) and Enterprise (negotiated,
     // manual) out of self-serve checkout even if a price id ever ends up
-    // on one of those rows by mistake.
-    if (product.tier !== 'professional' || !product.stripe_price_id) {
+    // on one of those rows by mistake. SELF_SERVE_SLUGS narrows it
+    // further, to just the Pro report, for now.
+    if (product.tier !== 'professional' || !product.stripe_price_id || !SELF_SERVE_SLUGS.has(slug)) {
       return jsonResponse({ error: 'This item is not available for self-serve purchase.' }, 400)
     }
 
@@ -91,13 +99,39 @@ Deno.serve(async (req) => {
     // Checkout Session) - charge.refunded/charge.dispute.created events
     // carry the Charge/PaymentIntent, not the Session, so the webhook
     // needs it there to know which purchases rows to revoke.
+    //
+    // custom_text/consent_collection below are page copy only - they
+    // don't touch the Stripe Price's own Product name/description, which
+    // is set in the Stripe Dashboard and still shows as whatever's
+    // configured there. The Terms of Service link is the site's one
+    // combined Terms page (not the Subscription and License Terms PDF,
+    // which isn't public - see notices.ts for the same substitution).
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [{ price: product.stripe_price_id, quantity: 1 }],
       customer_email: user.email,
       client_reference_id: user.id,
       metadata: { user_id: user.id, product_id: product.id },
-      payment_intent_data: { metadata: { user_id: user.id, product_id: product.id } },
+      payment_intent_data: {
+        metadata: { user_id: user.id, product_id: product.id },
+        description: `${product.name} — Ratha Global`,
+      },
+      consent_collection: { terms_of_service: 'required' },
+      // The refund/liability sentence restates Terms v1.1 sections 3.5 and
+      // 4.6 (fees are non-refundable once access is provided, except for a
+      // release delay of more than 60 days or where required by law) -
+      // it's the only place a buyer sees that before paying, since Terms
+      // v1.1 itself isn't public (Schedule 1 has prices - see
+      // CLAUDE.local.md section 1, rule 3), so don't reword it without
+      // checking with Aseem/counsel first.
+      custom_text: {
+        terms_of_service_acceptance: {
+          message: `I agree to the [Ratha Global Terms of Service](${siteUrl}/terms), which include the license terms for ${product.name}.`,
+        },
+        submit: {
+          message: `${product.name} — a one-time purchase for one named user (you), personalized to your name and license. Provided "as is," with no warranty as to accuracy or fitness for any purpose. Fees are non-refundable once access is provided, except for a release delay of more than 60 days or where required by law.`,
+        },
+      },
       success_url: `${siteUrl}/products?checkout=success`,
       cancel_url: `${siteUrl}/products?checkout=cancelled`,
     })
