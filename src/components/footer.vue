@@ -22,7 +22,7 @@ const year = new Date().getFullYear()
           >Publications</RouterLink
         >
         <RouterLink to="/press" @mouseenter="prefetchRoute('/press')">Press</RouterLink>
-        <RouterLink to="/blog" @mouseenter="prefetchRoute('/blog')">Blog</RouterLink>
+        <RouterLink to="/notes" @mouseenter="prefetchRoute('/notes')">Notes</RouterLink>
         <a href="/#contact">Contact</a>
         <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>
       </nav>

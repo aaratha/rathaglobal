@@ -11,10 +11,10 @@ The site is organized into four top-level sections, in nav order:
   and Professional/Enterprise items arranged by email or self-serve checkout where enabled.
 - **Press** (`/press`) — official press releases, plus "In the Media" (interviews and outside
   coverage of Ratha Global).
-- **Blog** (`/blog`) — blog posts and briefs. Deliberately excludes press releases, even ones
-  published as a blog post for their own page (see "Content model" below) — those surface on
-  Press instead, and only in the Blog's own post-detail listing in the sense that they have a
-  `/blog/:slug` page, not in the Blog index.
+- **Notes** (`/notes`) — insights, commentary, and perspectives (formerly "Blog" at `/blog`,
+  which now redirects). Deliberately excludes press releases, even ones published as a post for
+  their own page (see "Content model" below) — those surface on Press instead; they still have a
+  `/notes/:slug` page, but don't appear in the Notes index.
 - **Subscribe** (`/subscribe`) — the Global Remittances Report & Database: coverage, tiers,
   audience, and the lead author.
 
@@ -30,8 +30,9 @@ profile.
 | `/publications/:slug` | Publication detail | Only for items with a direct preview file |
 | `/press` | Press | Press releases + In the Media |
 | `/media` | — | Redirects to `/press` |
-| `/blog` | Blog | Blog posts only, newest first, plus a hand-picked featured post |
-| `/blog/:slug` | Blog post | Individual post page; a `pdf` front-matter field adds a Print button |
+| `/notes` | Notes | Posts only (no press releases), newest first, plus a hand-picked featured post |
+| `/notes/:slug` | Note | Individual post page; a `pdf` front-matter field adds a Print button |
+| `/blog`, `/blog/:slug` | — | Redirect to `/notes` and `/notes/:slug` (old URLs) |
 | `/subscribe` | Subscribe | Global Remittances Report & Database: tiers, audience, author |
 | `/solutions/:slug` | Solutions | `remittances`, `diaspora-finance`, `structured-finance` |
 | `/privacy`, `/terms` | Legal | Privacy Notice, Terms of Service |
@@ -45,13 +46,14 @@ profile.
 Content lives as Markdown under `src/content/`, loaded at build time (no CMS backend calls at
 runtime):
 
-- **Posts** (`src/content/posts/*.md`) — blog posts. Front matter: `title`, `date`, `description`,
+- **Posts** (`src/content/posts/*.md`) — notes (shown on `/notes`). Front matter: `title`, `date`, `description`,
   optional `contributors`, `banner`, `banner_alt`, `banner_credit`, `pdf`. A post with a `pdf`
   field gets a Print button on its page linking to a print-ready PDF in `public/documents/`.
 - **Press releases** (`src/content/press/*.md`) — front matter `title`, `date`, `description`,
-  `url`. A press release gets its own page by publishing it as an ordinary blog post (above) and
-  pointing `url` at that post's `/blog/:slug` path; the Press page renders an internal `url`
-  (one starting with `/`) as a same-site link rather than a new tab, and the Blog index excludes
+  `url`. A press release gets its own page by publishing it as an ordinary post (above) and
+  pointing `url` at that post's `/notes/:slug` path (an older `/blog/:slug` url still works); the
+  Press page renders an internal `url` (one starting with `/`) as a same-site link rather than a
+  new tab, and the Notes index excludes
   any post a press release's `url` points at, so it doesn't appear in both places as unrelated
   listings.
 - **Media mentions** (`src/content/media/YYYY-MM-DD-<outlet>.md`) — interviews/outside coverage.

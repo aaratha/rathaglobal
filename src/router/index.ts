@@ -32,13 +32,18 @@ const router = createRouter({
       },
     },
     {
-      path: '/blog',
+      path: '/notes',
       component: () => import('../views/BlogIndex.vue'),
       meta: {
-        title: 'Blog | Ratha Global',
+        title: 'Notes | Ratha Global',
         description:
-          'Blog posts on remittances, diaspora finance, sovereign ratings, and global development from Ratha Global.',
+          'Insights, commentary, and perspectives on remittances, diaspora finance, sovereign ratings, and global development from Ratha Global.',
       },
+    },
+    // Notes used to live at /blog; keep old links and bookmarks working.
+    {
+      path: '/blog',
+      redirect: '/notes',
     },
     {
       path: '/press',
@@ -88,8 +93,12 @@ const router = createRouter({
       },
     },
     {
-      path: '/blog/:slug',
+      path: '/notes/:slug',
       component: () => import('../views/BlogPost.vue'),
+    },
+    {
+      path: '/blog/:slug',
+      redirect: (to) => ({ path: `/notes/${to.params.slug}` }),
     },
     {
       path: '/solutions/:slug',

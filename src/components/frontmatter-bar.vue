@@ -88,9 +88,9 @@ const featuredPostTitle = parseFrontmatter(
             >
             <RouterLink
               v-if="featuredPostTitle"
-              :to="`/blog/${featuredPostSlug}`"
+              :to="`/notes/${featuredPostSlug}`"
               class="masthead-detail-link"
-              @mouseenter="prefetchRoute(`/blog/${featuredPostSlug}`)"
+              @mouseenter="prefetchRoute(`/notes/${featuredPostSlug}`)"
               >{{ featuredPostTitle }}</RouterLink
             >
           </nav>
