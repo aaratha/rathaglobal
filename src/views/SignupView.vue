@@ -86,14 +86,6 @@ async function onOAuth(provider: OAuthProvider) {
             >
               {{ oauthPending === 'google' ? 'Redirecting…' : 'Continue with Google' }}
             </button>
-            <button
-              type="button"
-              class="button oauth-button"
-              :disabled="oauthPending !== null"
-              @click="onOAuth('azure')"
-            >
-              {{ oauthPending === 'azure' ? 'Redirecting…' : 'Continue with Microsoft' }}
-            </button>
           </div>
 
           <p class="auth-divider"><span>or</span></p>

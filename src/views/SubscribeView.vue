@@ -138,8 +138,9 @@ onUnmounted(() => {
             Create a free account
           </RouterLink>
           <p class="signup-cta-note">
-            Your account gets the Open Access report automatically. Professional and Enterprise
-            items, and everything under "Custom work," are arranged by email for now.
+            The Open Access report is a free download on the
+            <RouterLink to="/products">Products page</RouterLink>, no account needed. Professional
+            and Enterprise items, and everything under "Custom work," are arranged by email for now.
           </p>
         </div>
 
@@ -217,7 +218,7 @@ onUnmounted(() => {
           finance; and <strong>researchers, foundations and diaspora organizations</strong>.
         </p>
         <p>
-          The first edition will be released in December 2026 with the country time series and the
+          The first edition was released in December 2026 with the country time series and the
           bilateral matrices. Subsequent editions will appear every June and December, each with a
           launch webinar and publication on rathaglobal.com.
         </p>

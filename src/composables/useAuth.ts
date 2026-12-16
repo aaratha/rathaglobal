@@ -42,7 +42,7 @@ function consumeAuthErrorFromUrl() {
 
   const message = description.replace(/\+/g, ' ')
   oauthError.value = /already (registered|exists|linked)/i.test(message)
-    ? 'An account already exists for this email. Please log in using the method you originally signed up with (magic link, Google, or Microsoft).'
+    ? 'An account already exists for this email. Please log in using the method you originally signed up with (magic link or Google).'
     : message
 
   for (const params of [hashParams, searchParams]) {

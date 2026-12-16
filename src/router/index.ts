@@ -106,7 +106,6 @@ const router = createRouter({
         title: 'Products | Ratha Global',
         description: 'Reports and data products from Ratha Global.',
         noindex: true,
-        requiresAuth: true,
       },
     },
     {

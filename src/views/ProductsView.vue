@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
+import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
 
 type Tier = 'open' | 'professional' | 'enterprise'
 
@@ -16,10 +17,19 @@ interface Product {
   stripe_price_id: string | null
 }
 
-const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string }[] = [
-  { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone' },
-  { tier: 'professional', label: 'Professional', sublabel: '1 named user' },
-  { tier: 'enterprise', label: 'Enterprise', sublabel: 'Up to 10 named users' },
+// Editions per tier match the comparison chart on SubscribeView.vue.
+// bundleNote covers what the auto-generated "Also includes" line can't say
+// from product names alone (the Enterprise time series carries a forecast
+// the Professional one doesn't).
+const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: string }[] = [
+  { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone · December 2026 edition' },
+  { tier: 'professional', label: 'Professional', sublabel: '1 named user · December 2026 edition' },
+  {
+    tier: 'enterprise',
+    label: 'Enterprise',
+    sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
+    bundleNote: 'The Enterprise country time series also includes a 2027 forecast.',
+  },
 ]
 
 // Empty for now: the Dec 16 launch covers the free Open Access report and
@@ -187,16 +197,16 @@ const columns = computed(() =>
             <p class="eyebrow">Products</p>
             <h1 id="products-title">Reports &amp; data</h1>
           </div>
-          <RouterLink to="/account/owned" class="product-text-link products-header-link">
+          <RouterLink v-if="user" to="/account/owned" class="product-text-link products-header-link">
             Your products<span class="product-text-link-arrow" aria-hidden="true">&nbsp;&rarr;</span>
           </RouterLink>
         </div>
         <p>
-          The Open Access report is free and already in
-          <RouterLink to="/account/owned">your products</RouterLink>. Professional and Enterprise
-          items are arranged by email for now. For the full tier and edition comparison, see
-          <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>. Every
-          download is personalized to your name and license.
+          The Open Access report is free to download, no account needed. Professional and
+          Enterprise items need a free account and are arranged by email for now. For the full tier
+          and edition comparison, see
+          <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>.
+          Professional and Enterprise downloads are personalized to your name and license.
         </p>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
@@ -241,8 +251,28 @@ const columns = computed(() =>
                       {{ prices[product.slug] }}
                     </p>
 
+                    <a
+                      v-if="product.slug === OPEN_ACCESS_REPORT_SLUG"
+                      :href="OPEN_ACCESS_REPORT_PDF"
+                      target="_blank"
+                      rel="noopener"
+                      class="product-text-link"
+                    >
+                      Download the report (PDF)<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </a>
                     <RouterLink
-                      v-if="product.content_url"
+                      v-else-if="!user"
+                      :to="{ path: '/signup', query: { redirect: '/products' } }"
+                      class="product-text-link"
+                    >
+                      Sign up to request access<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </RouterLink>
+                    <RouterLink
+                      v-else-if="product.content_url"
                       :to="`/products/${product.slug}`"
                       class="button product-item-cta"
                     >
@@ -282,17 +312,42 @@ const columns = computed(() =>
                         >&nbsp;&rarr;</span
                       ></a
                     >
+
+                    <div
+                      v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
+                      class="product-signup-note"
+                    >
+                      <p>
+                        Sign up if you would like to receive future free reports or newsletters.
+                      </p>
+                      <RouterLink
+                        :to="{ path: '/signup', query: { redirect: '/products' } }"
+                        class="product-text-link"
+                      >
+                        Sign up<span class="product-text-link-arrow" aria-hidden="true"
+                          >&nbsp;&rarr;</span
+                        >
+                      </RouterLink>
+                    </div>
                   </div>
                 </div>
               </template>
                 <p v-if="column.bundleExtrasText" class="product-column-bundle-extra">
                   {{ column.bundleExtrasText }}
+                  <template v-if="column.bundleNote"> {{ column.bundleNote }}</template>
                 </p>
               </div>
 
               <div v-if="column.bundle" class="product-column-bundle">
                 <RouterLink
-                  v-if="isOwned(column.bundle.id)"
+                  v-if="!user"
+                  :to="{ path: '/signup', query: { redirect: '/products' } }"
+                  class="button product-cta"
+                >
+                  Sign up to request bundle
+                </RouterLink>
+                <RouterLink
+                  v-else-if="isOwned(column.bundle.id)"
                   to="/account/owned"
                   class="product-text-link"
                 >
@@ -491,6 +546,23 @@ section {
   color: var(--color-moss);
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+/* Sits under the Open Access report's download link for signed-out
+   visitors - a quieter, separate aside rather than a second CTA. */
+.product-signup-note {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.2);
+  color: var(--color-moss);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.product-signup-note p {
+  margin: 0;
 }
 
 .product-column-empty {
