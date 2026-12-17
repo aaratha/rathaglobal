@@ -152,6 +152,18 @@ async function matrixDownload(
     return jsonResponse({ error: 'Could not prepare this download.' }, 500)
   }
   if (!exported) {
+    // Same answer as a Storage file the caller can't read, when they don't
+    // own the matrix at all; the "not set up" message is for owners whose
+    // license has no usable scope.
+    const { data: owned } = await supabase
+      .from('purchases')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('product_id', product.id)
+      .maybeSingle()
+    if (!owned) {
+      return jsonResponse({ error: "You don't have access to this product." }, 403)
+    }
     return jsonResponse(
       { error: "Your license for this dataset isn't set up yet. Contact contact@rathaglobal.com." },
       403,
