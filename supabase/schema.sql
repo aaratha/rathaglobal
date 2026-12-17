@@ -417,7 +417,7 @@ set search_path = public
 as $$
 declare
   v_seat public.license_seats;
-  v_product_slug text;
+  v_license_part text;
   v_seat_number int;
 begin
   if auth.uid() is null then
@@ -441,10 +441,18 @@ begin
     raise exception 'This invite has been revoked.';
   end if;
 
-  select pr.slug into v_product_slug
-  from public.licenses li
-  join public.products pr on pr.id = li.product_id
-  where li.id = v_seat.license_id;
+  -- Seat numbers look like RG-3F9C2A1B-01: 'RG-', the first 8 characters
+  -- of the license's id, then the seat. If another license's seats already
+  -- use those 8 characters, take 13 (RG-3F9C2A1B-1A2B-01) so the two
+  -- licenses' seats can't clash on license_seats.license_number.
+  v_license_part := upper(substr(v_seat.license_id::text, 1, 8));
+  if exists (
+    select 1 from public.license_seats
+    where license_id <> v_seat.license_id
+      and license_number like 'RG-' || v_license_part || '-%'
+  ) then
+    v_license_part := upper(substr(v_seat.license_id::text, 1, 13));
+  end if;
 
   select count(*) + 1 into v_seat_number
   from public.license_seats
@@ -454,8 +462,7 @@ begin
   set user_id = auth.uid(),
       status = 'active',
       claimed_at = now(),
-      license_number = upper(v_product_slug) || '-' || substr(v_seat.license_id::text, 1, 8) || '-'
-        || lpad(v_seat_number::text, 2, '0')
+      license_number = 'RG-' || v_license_part || '-' || lpad(v_seat_number::text, 2, '0')
   where id = v_seat.id
   returning * into v_seat;
 
@@ -617,8 +624,13 @@ create trigger on_auth_user_deleted
 -- purchases row its own too, so a self-serve Stripe buyer's download is
 -- stamped with a real number instead of "License no. N/A". Same style as
 -- the seat number, without the seat suffix:
---   upper(product slug) || '-' || first 8 characters of the row's id
--- e.g. GRR-REPORT-3f9c2a1b. Assigned once, on insert, and never changed,
+--   'RG-' || first 8 characters of the row's id, upper-cased
+-- e.g. RG-3F9C2A1B (seats: RG-3F9C2A1B-01, see claim_license_seat). The
+-- product isn't part of it - the stamped notice already names it. In the
+-- rare case another row already has those 8 characters, the first 13 are
+-- used instead (RG-3F9C2A1B-1A2B), so an insert never fails on the unique
+-- index. Numbers made before this format (GRR-REPORT-3f9c2a1b) are
+-- renumbered below. Assigned once, on insert, and not changed after,
 -- so re-downloads show the same number. Each row gets its own - a bundle
 -- purchase's bundle row and item rows each carry one, and a download is
 -- stamped with the number of the row for the file being downloaded.
@@ -642,17 +654,19 @@ security definer
 set search_path = public
 as $$
 declare
-  v_slug text;
   v_tier text;
 begin
   if new.license_number is not null then
     return new;
   end if;
 
-  select slug, tier into v_slug, v_tier from public.products where id = new.product_id;
+  select tier into v_tier from public.products where id = new.product_id;
 
   if v_tier in ('professional', 'enterprise') then
-    new.license_number := upper(v_slug) || '-' || substr(new.id::text, 1, 8);
+    new.license_number := 'RG-' || upper(substr(new.id::text, 1, 8));
+    if exists (select 1 from public.purchases where license_number = new.license_number) then
+      new.license_number := 'RG-' || upper(substr(new.id::text, 1, 13));
+    end if;
   end if;
 
   return new;
@@ -664,13 +678,36 @@ create trigger on_purchase_assign_license_number
   before insert on public.purchases
   for each row execute function public.assign_purchase_license_number();
 
--- Backfill rows that existed before the trigger.
+-- Backfill rows that existed before the trigger, and renumber any still
+-- in the old product-slug format (GRR-REPORT-3f9c2a1b) to RG-3F9C2A1B.
+-- Rows already in the RG- format are never touched, so re-running this
+-- changes nothing. As in the trigger, a row whose first 8 id characters
+-- another row shares gets 13 instead.
 update public.purchases pu
-set license_number = upper(pr.slug) || '-' || substr(pu.id::text, 1, 8)
+set license_number = 'RG-' || upper(substr(pu.id::text, 1,
+  case when exists (
+    select 1 from public.purchases other
+    where other.id <> pu.id and substr(other.id::text, 1, 8) = substr(pu.id::text, 1, 8)
+  ) then 13 else 8 end
+))
 from public.products pr
 where pr.id = pu.product_id
-  and pr.tier in ('professional', 'enterprise')
-  and pu.license_number is null;
+  and (pu.license_number is null and pr.tier in ('professional', 'enterprise')
+       or pu.license_number not like 'RG-%');
+
+-- Same for Enterprise seats already claimed: keep each seat's number (the
+-- digits after the last '-') and swap what comes before it for 'RG-' and
+-- the license's id, as claim_license_seat now does.
+update public.license_seats ls
+set license_number = 'RG-' || upper(substr(ls.license_id::text, 1,
+  case when exists (
+    select 1 from public.license_seats other
+    where other.license_id <> ls.license_id
+      and substr(other.license_id::text, 1, 8) = substr(ls.license_id::text, 1, 8)
+  ) then 13 else 8 end
+)) || '-' || substring(ls.license_number from '-([0-9]+)$')
+where ls.license_number not like 'RG-%'
+  and ls.license_number ~ '-[0-9]+$';
 
 -- Used by the download-product Edge Function to stamp a downloaded PDF
 -- with its owner's license number alongside their name: the active
