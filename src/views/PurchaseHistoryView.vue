@@ -7,6 +7,10 @@ import { useAuth } from '../composables/useAuth'
 interface PurchaseRow {
   id: string
   purchased_at: string
+  stripe_payment_intent_id: string | null
+  // Set for paid Professional/Enterprise purchases (schema.sql's
+  // assign_purchase_license_number); null for the free Open Access grant.
+  license_number: string | null
   products: { name: string; slug: string } | null
 }
 
@@ -14,14 +18,31 @@ const { user } = useAuth()
 const purchases = ref<PurchaseRow[]>([])
 const loading = ref(true)
 const error = ref('')
+// Keyed by purchase id - fetched from Stripe on click (receipt-url Edge
+// Function), not up front, since most of these never get opened.
+const receiptPending = ref<Set<string>>(new Set())
+const receiptError = ref<Record<string, string>>({})
 
 onMounted(async () => {
   if (!user.value) return
-  const { data, error: queryError } = await supabase
-    .from('purchases')
-    .select('id, purchased_at, products ( name, slug )')
-    .eq('user_id', user.value.id)
-    .order('purchased_at', { ascending: false })
+  const userId = user.value.id
+  const query = (columns: string) =>
+    supabase
+      .from('purchases')
+      .select(columns)
+      .eq('user_id', userId)
+      .order('purchased_at', { ascending: false })
+  let { data, error: queryError } = await query(
+    'id, purchased_at, stripe_payment_intent_id, license_number, products ( name, slug )',
+  )
+  // 42703 = undefined column: the database hasn't had
+  // purchase-license-numbers.sql run yet. List purchases without license
+  // numbers rather than failing the whole page.
+  if (queryError?.code === '42703') {
+    ;({ data, error: queryError } = await query(
+      'id, purchased_at, stripe_payment_intent_id, products ( name, slug )',
+    ))
+  }
 
   if (queryError) {
     error.value = queryError.message
@@ -37,6 +58,32 @@ function formatDate(iso: string) {
     month: 'long',
     day: 'numeric',
   })
+}
+
+// Bundle items and the free Open Access grant have no payment of their
+// own (stripe_payment_intent_id is null) - only the item actually charged
+// gets a receipt link. Opened in a new tab since it's Stripe's own hosted
+// page, not part of this site.
+async function viewReceipt(purchase: PurchaseRow) {
+  if (!purchase.stripe_payment_intent_id) return
+  receiptError.value = { ...receiptError.value, [purchase.id]: '' }
+  receiptPending.value = new Set(receiptPending.value).add(purchase.id)
+  try {
+    const { data, error: fnError } = await supabase.functions.invoke('receipt-url', {
+      body: { payment_intent_id: purchase.stripe_payment_intent_id },
+    })
+    if (fnError || !data?.url) throw fnError ?? new Error('No receipt URL returned')
+    window.open(data.url, '_blank', 'noopener')
+  } catch {
+    receiptError.value = {
+      ...receiptError.value,
+      [purchase.id]: "Couldn't open the receipt - try again.",
+    }
+  } finally {
+    const next = new Set(receiptPending.value)
+    next.delete(purchase.id)
+    receiptPending.value = next
+  }
 }
 </script>
 
@@ -54,8 +101,25 @@ function formatDate(iso: string) {
         </p>
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">
-            <span class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</span>
-            <span class="purchase-date">{{ formatDate(purchase.purchased_at) }}</span>
+            <div class="purchase-row">
+              <p class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</p>
+              <button
+                v-if="purchase.stripe_payment_intent_id"
+                type="button"
+                class="purchase-receipt-link"
+                :disabled="receiptPending.has(purchase.id)"
+                @click="viewReceipt(purchase)"
+              >
+                {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
+              </button>
+              <p v-if="purchase.license_number" class="purchase-meta purchase-license">
+                License {{ purchase.license_number }}
+              </p>
+              <p class="purchase-meta purchase-date">{{ formatDate(purchase.purchased_at) }}</p>
+            </div>
+            <p v-if="receiptError[purchase.id]" class="form-error purchase-receipt-error" role="alert">
+              {{ receiptError[purchase.id] }}
+            </p>
           </li>
         </ul>
       </div>
@@ -95,21 +159,84 @@ section {
 }
 
 .purchase-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 0.9rem 0;
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
+/* A 2x2 grid, the same on phones and desktop, so both lines line up
+   across the row and every row has the same spacing:
+     product name    | View receipt
+     License number  | date
+   Each item has a fixed cell, so a row with no receipt or no license
+   number leaves that cell empty and the dates still line up down the
+   list. A long product name wraps within the left column. */
+.purchase-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  row-gap: 0.2rem;
+  align-items: baseline;
+}
+
 .purchase-name {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
   color: var(--color-indigo);
+  overflow-wrap: anywhere;
+}
+
+.purchase-receipt-link {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.purchase-license {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .purchase-date {
-  color: var(--color-moss);
-  font-size: 0.9rem;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
   white-space: nowrap;
+}
+
+.purchase-meta {
+  margin: 0;
+  color: var(--color-moss);
+  font-size: 0.85rem;
+}
+
+/* Plain text link, not a button - this is a secondary "also here if you
+   need it" action next to the name/date, not the row's main content. */
+.purchase-receipt-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-moss);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.purchase-receipt-link:hover,
+.purchase-receipt-link:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.purchase-receipt-link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.purchase-receipt-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
 }
 
 .form-error {
