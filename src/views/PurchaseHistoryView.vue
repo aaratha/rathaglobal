@@ -8,6 +8,9 @@ interface PurchaseRow {
   id: string
   purchased_at: string
   stripe_payment_intent_id: string | null
+  // Set for paid Professional/Enterprise purchases (schema.sql's
+  // assign_purchase_license_number); null for the free Open Access grant.
+  license_number: string | null
   products: { name: string; slug: string } | null
 }
 
@@ -22,11 +25,24 @@ const receiptError = ref<Record<string, string>>({})
 
 onMounted(async () => {
   if (!user.value) return
-  const { data, error: queryError } = await supabase
-    .from('purchases')
-    .select('id, purchased_at, stripe_payment_intent_id, products ( name, slug )')
-    .eq('user_id', user.value.id)
-    .order('purchased_at', { ascending: false })
+  const userId = user.value.id
+  const query = (columns: string) =>
+    supabase
+      .from('purchases')
+      .select(columns)
+      .eq('user_id', userId)
+      .order('purchased_at', { ascending: false })
+  let { data, error: queryError } = await query(
+    'id, purchased_at, stripe_payment_intent_id, license_number, products ( name, slug )',
+  )
+  // 42703 = undefined column: the database hasn't had
+  // purchase-license-numbers.sql run yet. List purchases without license
+  // numbers rather than failing the whole page.
+  if (queryError?.code === '42703') {
+    ;({ data, error: queryError } = await query(
+      'id, purchased_at, stripe_payment_intent_id, products ( name, slug )',
+    ))
+  }
 
   if (queryError) {
     error.value = queryError.message
@@ -86,8 +102,16 @@ async function viewReceipt(purchase: PurchaseRow) {
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">
             <div class="purchase-row">
-              <span class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</span>
-              <span class="purchase-date">{{ formatDate(purchase.purchased_at) }}</span>
+              <div class="purchase-main">
+                <p class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</p>
+                <p class="purchase-meta">
+                  <span class="purchase-date">{{ formatDate(purchase.purchased_at) }}</span>
+                  <template v-if="purchase.license_number">
+                    <span class="purchase-meta-divider" aria-hidden="true">&middot;</span>
+                    <span class="purchase-license">License {{ purchase.license_number }}</span>
+                  </template>
+                </p>
+              </div>
               <button
                 v-if="purchase.stripe_payment_intent_id"
                 type="button"
@@ -144,6 +168,9 @@ section {
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
+/* Name on its own line, date and license number on a smaller muted line
+   under it, and View receipt off to the right - or under both on a phone,
+   where the row is too narrow for it to sit beside them. */
 .purchase-row {
   display: flex;
   flex-wrap: wrap;
@@ -152,13 +179,27 @@ section {
   gap: 0.5rem 1rem;
 }
 
+.purchase-main {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
 .purchase-name {
+  margin: 0;
   color: var(--color-indigo);
 }
 
-.purchase-date {
+.purchase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  margin: 0.2rem 0 0;
   color: var(--color-moss);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.purchase-date,
+.purchase-license {
   white-space: nowrap;
 }
 

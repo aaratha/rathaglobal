@@ -17,6 +17,10 @@ interface PurchasedProduct {
   slug: string
   name: string
   storage_path: string | null
+  // From the purchases row, not the product: each paid row gets its own
+  // (schema.sql's assign_purchase_license_number), so a bundle's items
+  // each carry a different one.
+  license_number: string | null
 }
 
 const POLL_INTERVAL_MS = 2000
@@ -54,17 +58,32 @@ const licenseeName = computed(() => profile.value?.full_name?.trim() || '')
 
 async function checkOnce() {
   if (!sessionId || !user.value) return
-  const { data } = await supabase
-    .from('purchases')
-    .select('stripe_payment_intent_id, products ( id, slug, name, storage_path )')
-    .eq('user_id', user.value.id)
-    .eq('stripe_checkout_session_id', sessionId)
+  const userId = user.value.id
+  const checkoutSessionId = sessionId
+  const query = (columns: string) =>
+    supabase
+      .from('purchases')
+      .select(columns)
+      .eq('user_id', userId)
+      .eq('stripe_checkout_session_id', checkoutSessionId)
+  let { data, error } = await query(
+    'stripe_payment_intent_id, license_number, products ( id, slug, name, storage_path )',
+  )
+  // 42703 = undefined column: the database hasn't had
+  // purchase-license-numbers.sql run yet. Confirm the purchase without the
+  // license number rather than polling until it times out.
+  if (error?.code === '42703') {
+    ;({ data } = await query('stripe_payment_intent_id, products ( id, slug, name, storage_path )'))
+  }
 
   const rows = (data ?? []) as unknown as {
     stripe_payment_intent_id: string | null
-    products: PurchasedProduct | null
+    license_number: string | null
+    products: Omit<PurchasedProduct, 'license_number'> | null
   }[]
-  const found = rows.map((row) => row.products).filter((p): p is PurchasedProduct => p !== null)
+  const found = rows.flatMap((row) =>
+    row.products ? [{ ...row.products, license_number: row.license_number ?? null }] : [],
+  )
 
   if (found.length > 0) {
     items.value = found
@@ -191,7 +210,12 @@ onUnmounted(() => {
                 :key="product.id"
                 class="checkout-item"
               >
-                <h2 class="checkout-item-name">{{ product.name }}</h2>
+                <div>
+                  <h2 class="checkout-item-name">{{ product.name }}</h2>
+                  <p v-if="product.license_number" class="checkout-item-license">
+                    License number: {{ product.license_number }}
+                  </p>
+                </div>
                 <button
                   type="button"
                   class="button checkout-primary"
@@ -334,6 +358,12 @@ section {
 
 .checkout-item-name::after {
   display: none;
+}
+
+.checkout-item-license {
+  margin: 0.3rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.9rem;
 }
 
 .checkout-actions {
