@@ -113,12 +113,19 @@ function zipResponse(zipBytes: Uint8Array, zipName: string) {
   })
 }
 
+interface MatrixCountry {
+  iso3: string
+  name: string | null
+}
+
 interface MatrixExport {
   licensee: string | null
   license_number: string | null
   dataset: string
-  match_mode: string
-  countries: { iso3: string; name: string }[]
+  // null means all countries on that side.
+  sending: MatrixCountry[] | null
+  receiving: MatrixCountry[] | null
+  extra_corridors: { sending: string; receiving: string }[]
   years: number[]
   corridor_count: number
   row_count: number
@@ -166,8 +173,11 @@ async function matrixDownload(
     downloaded_by: { name: profile?.full_name ?? null, email: user.email ?? null },
     dataset: matrix.dataset,
     years: matrix.years,
-    coverage: matrix.match_mode,
-    countries: matrix.countries,
+    coverage: {
+      sending: matrix.sending ?? 'all',
+      receiving: matrix.receiving ?? 'all',
+      extra_corridors: matrix.extra_corridors,
+    },
     corridor_count: matrix.corridor_count,
     row_count: matrix.row_count,
     generated_at: now.toISOString(),
@@ -181,11 +191,35 @@ async function matrixDownload(
     },
   }
 
+  // The notice itself is counsel's text and stays as it is; what this
+  // license covers goes in a short section after it.
+  const describeSide = (side: MatrixCountry[] | null) =>
+    side === null
+      ? 'All countries'
+      : side.length === 0
+        ? 'None'
+        : side.map((c) => (c.name ? `${c.name} (${c.iso3})` : c.iso3)).join(', ')
+  const coverageLines = [
+    'LICENSED COVERAGE',
+    '-----------------',
+    `Dataset: ${matrix.dataset}`,
+    `Years: ${matrix.years.length ? matrix.years.join(', ') : 'None'}`,
+    `Sending countries: ${describeSide(matrix.sending)}`,
+    `Receiving countries: ${describeSide(matrix.receiving)}`,
+    ...(matrix.extra_corridors.length
+      ? [`Additional corridors: ${matrix.extra_corridors.map((c) => `${c.sending} to ${c.receiving}`).join(', ')}`]
+      : []),
+    `Corridors in this file: ${matrix.corridor_count}`,
+    '',
+  ]
+
   const zip = new JSZip()
   zip.file(`${baseName}.csv`, matrix.csv)
   zip.file(
     'LICENSE.txt',
-    noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })),
+    noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })) +
+      '\n' +
+      coverageLines.join('\n'),
   )
   zip.file('metadata.json', JSON.stringify(metadata, null, 2) + '\n')
   const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })

@@ -785,7 +785,9 @@ grant execute on function public.license_number_for(uuid, uuid) to authenticated
 -- which is a few MB at most.
 --
 -- Licensing: a license (see licenses above) gets one license_matrix_scopes
--- row saying which part of the matrix it covers. A seat holder on that
+-- row saying which part of the matrix it covers: a list of sending
+-- countries and a list of receiving countries, either of which can be
+-- "all". A seat holder on that
 -- license downloads only that part. Countries are ISO 3166-1 alpha-3
 -- codes (USA, MEX, IND, ...).
 --
@@ -825,10 +827,9 @@ create table if not exists public.matrix_corridors (
   check (sending <> receiving)
 );
 
--- The primary key serves "all corridors in a dataset" and "both ends in
--- the list" (the planner scans the dataset's rows; it's ~9,400 a year).
--- These two serve the country-list modes (sending in the list, receiving
--- in the list, either end) without reading every row.
+-- The primary key serves the whole-matrix case (the dataset's rows are
+-- read in order; it's ~9,400 a year). These two serve a license that
+-- lists sending or receiving countries, without reading every row.
 create index if not exists matrix_corridors_sending_idx
   on public.matrix_corridors (dataset, sending);
 create index if not exists matrix_corridors_receiving_idx
@@ -838,41 +839,38 @@ create index if not exists matrix_corridors_receiving_idx
 -- LICENSE.txt and metadata. Optional; kept only in the database.
 alter table public.licenses add column if not exists licensee text;
 
--- Which part of the matrix a license covers. match_mode:
---   'all'               - the whole dataset (countries is ignored)
---   'receiving_in_list' - every sending country to the receiving countries
---                         in countries
---   'sending_in_list'   - the sending countries in countries to every
---                         receiving country
---   'both'              - corridors where the sending AND receiving
---                         country are both in countries
---   'either'            - corridors where the sending OR receiving
---                         country is in countries
---   'listed'            - exactly the corridors in
---                         license_matrix_corridors below
--- years null means every year in the dataset.
+-- Which part of the matrix a license covers: corridors whose sending
+-- country is in sending AND whose receiving country is in receiving.
+-- Each list is ISO3 codes, or null for all countries:
+--   sending null, receiving array['MEX', 'IND']  - everyone to MEX and IND
+--   sending array['USA'], receiving null         - USA to everyone
+--   both null                                    - the whole matrix
+-- An empty list ('{}') means no countries, so sending '{}' with
+-- receiving '{}' covers nothing except the extra corridors listed in
+-- license_matrix_corridors below. years null means every year in the
+-- dataset.
 create table if not exists public.license_matrix_scopes (
   license_id uuid primary key references public.licenses (id) on delete cascade,
   dataset text not null,
-  match_mode text not null,
-  countries text[] not null default '{}',
+  sending text[],
+  receiving text[],
   years integer[],
   created_at timestamptz not null default now()
 );
 
--- Named and re-added (not inline) so a rerun updates them when a mode is
--- added.
+-- Brings a table made by an earlier draft of this file (a match_mode and
+-- one countries list) up to the two lists above.
+alter table public.license_matrix_scopes add column if not exists sending text[];
+alter table public.license_matrix_scopes add column if not exists receiving text[];
 alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_match_mode_check;
 alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_check;
 alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_mode_valid;
-alter table public.license_matrix_scopes add constraint license_matrix_scopes_mode_valid
-  check (match_mode in ('all', 'receiving_in_list', 'sending_in_list', 'both', 'either', 'listed'));
 alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_countries_needed;
-alter table public.license_matrix_scopes add constraint license_matrix_scopes_countries_needed
-  check (match_mode in ('all', 'listed') or cardinality(countries) > 0);
+alter table public.license_matrix_scopes drop column if exists match_mode;
+alter table public.license_matrix_scopes drop column if exists countries;
 
--- For match_mode = 'listed': one row per licensed corridor. This is what
--- a "pick the corridors you want" checkout would write later.
+-- Extra corridors on top of the two lists, one row each. This is what a
+-- "pick the corridors you want" checkout would write later.
 create table if not exists public.license_matrix_corridors (
   license_id uuid not null references public.license_matrix_scopes (license_id) on delete cascade,
   sending text not null references public.matrix_countries (iso3),
@@ -924,7 +922,8 @@ declare
   v_rows integer;
   v_corridors integer;
   v_years integer[];
-  v_countries jsonb;
+  v_sending jsonb;
+  v_receiving jsonb;
 begin
   if v_uid is null then
     raise exception 'You must be signed in.';
@@ -959,19 +958,17 @@ begin
     from public.matrix_corridors c
     where c.dataset = v_scope.dataset
       and (v_scope.years is null or c.year = any (v_scope.years))
-      and case v_scope.match_mode
-        when 'all' then true
-        when 'receiving_in_list' then c.receiving = any (v_scope.countries)
-        when 'sending_in_list' then c.sending = any (v_scope.countries)
-        when 'both' then c.sending = any (v_scope.countries) and c.receiving = any (v_scope.countries)
-        when 'either' then c.sending = any (v_scope.countries) or c.receiving = any (v_scope.countries)
-        when 'listed' then exists (
+      and (
+        (
+          (v_scope.sending is null or c.sending = any (v_scope.sending))
+          and (v_scope.receiving is null or c.receiving = any (v_scope.receiving))
+        )
+        or exists (
           select 1 from public.license_matrix_corridors lc
           where lc.license_id = v_scope.license_id
             and lc.sending = c.sending and lc.receiving = c.receiving
         )
-        else false
-      end
+      )
   )
   select
     'year,sending_iso3,sending_country,receiving_iso3,receiving_country,remittances_usd_millions' || E'\n' ||
@@ -989,17 +986,32 @@ begin
   join public.matrix_countries sc on sc.iso3 = p.sending
   join public.matrix_countries rc on rc.iso3 = p.receiving;
 
-  select coalesce(jsonb_agg(jsonb_build_object('iso3', mc.iso3, 'name', mc.name) order by mc.iso3), '[]'::jsonb)
-  into v_countries
-  from public.matrix_countries mc
-  where mc.iso3 = any (v_scope.countries);
+  -- Each side as a list of {iso3, name}, or null for all countries.
+  select case when v_scope.sending is null then null else coalesce(
+    jsonb_agg(jsonb_build_object('iso3', code, 'name', mc.name) order by code), '[]'::jsonb)
+  end
+  into v_sending
+  from unnest(coalesce(v_scope.sending, '{}')) as code
+  left join public.matrix_countries mc on mc.iso3 = code;
+
+  select case when v_scope.receiving is null then null else coalesce(
+    jsonb_agg(jsonb_build_object('iso3', code, 'name', mc.name) order by code), '[]'::jsonb)
+  end
+  into v_receiving
+  from unnest(coalesce(v_scope.receiving, '{}')) as code
+  left join public.matrix_countries mc on mc.iso3 = code;
 
   return jsonb_build_object(
     'licensee', v_license.licensee,
     'license_number', v_seat_number,
     'dataset', v_scope.dataset,
-    'match_mode', v_scope.match_mode,
-    'countries', v_countries,
+    'sending', v_sending,
+    'receiving', v_receiving,
+    'extra_corridors', (
+      select coalesce(jsonb_agg(jsonb_build_object('sending', lc.sending, 'receiving', lc.receiving)
+        order by lc.sending, lc.receiving), '[]'::jsonb)
+      from public.license_matrix_corridors lc where lc.license_id = v_scope.license_id
+    ),
     'years', coalesce(to_jsonb(v_years), '[]'::jsonb),
     'corridor_count', v_corridors,
     'row_count', v_rows,

@@ -1,5 +1,5 @@
 -- Example: set up a matrix license covering some countries, with 2 seats,
--- and get the two invite links. Edit the four values marked EDIT, then
+-- and get the two invite links. Edit the values marked EDIT, then
 -- run the whole thing in the Supabase SQL editor. It prints the two
 -- links at the end; send one to each person. Each person signs in (or
 -- signs up) at their link to claim their seat, then downloads from
@@ -20,11 +20,11 @@ with new_license as (
   returning id
 ),
 scope as (
-  insert into public.license_matrix_scopes (license_id, dataset, match_mode, countries)
+  insert into public.license_matrix_scopes (license_id, dataset, sending, receiving)
   select id,
     'dummy',                               -- EDIT: the dataset (edition) name
-    'receiving_in_list',                   -- EDIT: see the modes below
-    array['MEX', 'IND', 'PHL', 'NGA']      -- EDIT: ISO3 codes
+    null,                                  -- EDIT: sending countries (null = all)
+    array['MEX', 'IND', 'PHL', 'NGA']      -- EDIT: receiving countries (null = all)
   from new_license
   returning license_id
 )
@@ -32,12 +32,14 @@ insert into public.license_seats (license_id)
 select license_id from scope cross join generate_series(1, 2)
 returning 'https://rathaglobal.com/invite/' || invite_token as invite_link;
 
--- Modes: 'receiving_in_list' (every sending country to the countries
--- listed), 'sending_in_list' (the countries listed to every receiving
--- country), 'both' (both ends listed), 'either' (either end listed),
--- 'all' (the whole matrix) or 'listed' (below).
+-- The license covers corridors from a sending country in the first list
+-- to a receiving country in the second. Each list is ISO3 codes, or null
+-- for all countries:
+--   null, array['MEX', 'IND']   everyone to Mexico and India
+--   array['USA'], null          the United States to everyone
+--   null, null                  the whole matrix
 --
--- For match_mode 'listed', leave countries as array[]::text[] and list the
--- corridors instead (replace <license id> with the new license's id):
+-- To add single corridors on top (or instead: set both lists to '{}'),
+-- replace <license id> with the new license's id:
 --   insert into public.license_matrix_corridors (license_id, sending, receiving)
 --   values ('<license id>', 'USA', 'MEX'), ('<license id>', 'ARE', 'IND');
