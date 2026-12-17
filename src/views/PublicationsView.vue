@@ -319,12 +319,11 @@ const columns = computed(() =>
                         >
                           Sign up to buy
                         </RouterLink>
-                        <p class="product-price">
-                          {{ prices[product.slug] }}
-                          <span class="product-price-terms">Includes payment service fees</span>
-                          <span class="product-price-terms">One-time purchase, 1 named user</span>
-                        </p>
+                        <p class="product-price">{{ prices[product.slug] }}</p>
                       </div>
+                      <p class="product-price-terms">
+                        Includes payment service fees. One-time purchase, 1 named user.
+                      </p>
                       <p class="product-secure-note">
                         Free account, then secure card payment by Stripe.
                       </p>
@@ -366,12 +365,11 @@ const columns = computed(() =>
                         >
                           {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
                         </button>
-                        <p class="product-price">
-                          {{ prices[product.slug] }}
-                          <span class="product-price-terms">Includes payment service fees</span>
-                          <span class="product-price-terms">One-time purchase, 1 named user</span>
-                        </p>
+                        <p class="product-price">{{ prices[product.slug] }}</p>
                       </div>
+                      <p class="product-price-terms">
+                        Includes payment service fees. One-time purchase, 1 named user.
+                      </p>
                       <p class="product-secure-note">
                         Secure card payment by Stripe. Download right after paying.
                       </p>
@@ -741,6 +739,10 @@ section {
    hardcoded here - see the ref's comment in the script block. */
 /* Buy now with its list price beside it; wraps under the button in a
    narrow column. */
+/* The buy button and the price share one line; the price terms and the
+   payment note sit underneath, so the row stays short enough to fit even
+   the narrowest column. It can still wrap (price under the button) rather
+   than overflow if a column is ever narrower than button + price. */
 .product-buy-row {
   display: flex;
   flex-wrap: wrap;
@@ -754,23 +756,19 @@ section {
 }
 
 .product-price {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .product-price-terms,
 .product-secure-note {
+  margin: 0;
   color: var(--color-moss);
   font-size: 0.85rem;
   font-weight: 400;
-}
-
-.product-secure-note {
-  margin: 0;
 }
 
 /* Bundle actions only (Buy bundle / Request bundle) - the one loud,
