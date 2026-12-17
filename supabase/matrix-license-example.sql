@@ -23,8 +23,8 @@ scope as (
   insert into public.license_matrix_scopes (license_id, dataset, match_mode, countries)
   select id,
     'dummy',                               -- EDIT: the dataset (edition) name
-    'either',                              -- EDIT: 'both', 'either', 'all' or 'listed'
-    array['USA', 'MEX', 'IND', 'PHL', 'NGA']  -- EDIT: ISO3 codes
+    'receiving_in_list',                   -- EDIT: see the modes below
+    array['MEX', 'IND', 'PHL', 'NGA']      -- EDIT: ISO3 codes
   from new_license
   returning license_id
 )
@@ -32,6 +32,11 @@ insert into public.license_seats (license_id)
 select license_id from scope cross join generate_series(1, 2)
 returning 'https://rathaglobal.com/invite/' || invite_token as invite_link;
 
+-- Modes: 'receiving_in_list' (every sending country to the countries
+-- listed), 'sending_in_list' (the countries listed to every receiving
+-- country), 'both' (both ends listed), 'either' (either end listed),
+-- 'all' (the whole matrix) or 'listed' (below).
+--
 -- For match_mode 'listed', leave countries as array[]::text[] and list the
 -- corridors instead (replace <license id> with the new license's id):
 --   insert into public.license_matrix_corridors (license_id, sending, receiving)

@@ -827,7 +827,8 @@ create table if not exists public.matrix_corridors (
 
 -- The primary key serves "all corridors in a dataset" and "both ends in
 -- the list" (the planner scans the dataset's rows; it's ~9,400 a year).
--- These two serve "either end in the list" without reading every row.
+-- These two serve the country-list modes (sending in the list, receiving
+-- in the list, either end) without reading every row.
 create index if not exists matrix_corridors_sending_idx
   on public.matrix_corridors (dataset, sending);
 create index if not exists matrix_corridors_receiving_idx
@@ -838,22 +839,37 @@ create index if not exists matrix_corridors_receiving_idx
 alter table public.licenses add column if not exists licensee text;
 
 -- Which part of the matrix a license covers. match_mode:
---   'all'     - the whole dataset (countries is ignored)
---   'both'    - corridors where the sending AND receiving country are
---               both in countries
---   'either'  - corridors where the sending OR receiving country is in
---               countries
---   'listed'  - exactly the corridors in license_matrix_corridors below
+--   'all'               - the whole dataset (countries is ignored)
+--   'receiving_in_list' - every sending country to the receiving countries
+--                         in countries
+--   'sending_in_list'   - the sending countries in countries to every
+--                         receiving country
+--   'both'              - corridors where the sending AND receiving
+--                         country are both in countries
+--   'either'            - corridors where the sending OR receiving
+--                         country is in countries
+--   'listed'            - exactly the corridors in
+--                         license_matrix_corridors below
 -- years null means every year in the dataset.
 create table if not exists public.license_matrix_scopes (
   license_id uuid primary key references public.licenses (id) on delete cascade,
   dataset text not null,
-  match_mode text not null check (match_mode in ('all', 'both', 'either', 'listed')),
+  match_mode text not null,
   countries text[] not null default '{}',
   years integer[],
-  created_at timestamptz not null default now(),
-  check (match_mode in ('all', 'listed') or cardinality(countries) > 0)
+  created_at timestamptz not null default now()
 );
+
+-- Named and re-added (not inline) so a rerun updates them when a mode is
+-- added.
+alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_match_mode_check;
+alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_check;
+alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_mode_valid;
+alter table public.license_matrix_scopes add constraint license_matrix_scopes_mode_valid
+  check (match_mode in ('all', 'receiving_in_list', 'sending_in_list', 'both', 'either', 'listed'));
+alter table public.license_matrix_scopes drop constraint if exists license_matrix_scopes_countries_needed;
+alter table public.license_matrix_scopes add constraint license_matrix_scopes_countries_needed
+  check (match_mode in ('all', 'listed') or cardinality(countries) > 0);
 
 -- For match_mode = 'listed': one row per licensed corridor. This is what
 -- a "pick the corridors you want" checkout would write later.
@@ -945,6 +961,8 @@ begin
       and (v_scope.years is null or c.year = any (v_scope.years))
       and case v_scope.match_mode
         when 'all' then true
+        when 'receiving_in_list' then c.receiving = any (v_scope.countries)
+        when 'sending_in_list' then c.sending = any (v_scope.countries)
         when 'both' then c.sending = any (v_scope.countries) and c.receiving = any (v_scope.countries)
         when 'either' then c.sending = any (v_scope.countries) or c.receiving = any (v_scope.countries)
         when 'listed' then exists (
