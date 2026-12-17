@@ -160,8 +160,10 @@ const mentions = computed(() =>
   padding-bottom: 0.5rem;
 }
 
+/* Clear space above "In the Media" so it reads as its own section, not a
+   continuation of the press release list (3rem gap with the 0.5rem above). */
 .media-section {
-  padding-top: 0.5rem;
+  padding-top: 2.5rem;
 }
 
 ul {
@@ -292,6 +294,10 @@ a.press-entry:focus-visible .press-cta {
 }
 
 @media (max-width: 640px) {
+  .media-section {
+    padding-top: 2rem;
+  }
+
   .press-entry,
   .media-entry {
     padding: 1.5rem 1.25rem;
