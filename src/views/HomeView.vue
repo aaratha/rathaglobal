@@ -113,6 +113,24 @@ const featuredPostDate = featuredPostData.date
     })
   : ''
 
+// A press release sometimes gets its own post (for its page and
+// Print button - see src/content/press/*.md's own comment) - its
+// src/content/press/ entry's url names that post's slug (/notes/<slug>, or
+// the older /blog/<slug>), which is what excludes it here, the same way
+// BlogIndex.vue excludes it from /notes: it's not a note for this card's
+// purposes, even though it has a page.
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+const pressReleaseSlugs = new Set(
+  Object.values(rawPressReleases)
+    .map((raw) => parseFrontmatter(raw).url ?? '')
+    .map((url) => url.match(/^\/(?:notes|blog)\/([^/?#]+)/)?.[1] ?? '')
+    .filter((slug) => slug !== ''),
+)
+
 // The most recently dated post, independent of the hand-picked
 // featuredPostSlug above, so new publications surface here automatically.
 const latestPost = Object.entries(featuredPostRaw)
@@ -120,6 +138,7 @@ const latestPost = Object.entries(featuredPostRaw)
     slug: path.replace('../content/posts/', '').replace('.md', ''),
     data: parseFrontmatter(raw),
   }))
+  .filter((entry) => !pressReleaseSlugs.has(entry.slug))
   .reduce((latest, entry) => {
     const entryTime = entry.data.date
       ? new Date(`${entry.data.date}T00:00:00`).getTime()
@@ -165,10 +184,10 @@ const latestPostDate = latestPostData.date
 
         <div class="featured-column">
           <RouterLink
-            :to="`/blog/${latestPostSlug}`"
+            :to="`/notes/${latestPostSlug}`"
             class="card-link latest-post-card"
             aria-labelledby="latest-post-title"
-            @mouseenter="prefetchRoute(`/blog/${latestPostSlug}`)"
+            @mouseenter="prefetchRoute(`/notes/${latestPostSlug}`)"
           >
             <p class="eyebrow">
               Press release
@@ -186,10 +205,10 @@ const latestPostDate = latestPostData.date
           </RouterLink>
 
           <RouterLink
-            :to="`/blog/${featuredPostSlug}`"
+            :to="`/notes/${featuredPostSlug}`"
             class="card-link featured-post-card"
             aria-labelledby="featured-post-title"
-            @mouseenter="prefetchRoute(`/blog/${featuredPostSlug}`)"
+            @mouseenter="prefetchRoute(`/notes/${featuredPostSlug}`)"
           >
             <p class="eyebrow">
               Featured
@@ -434,9 +453,9 @@ const latestPostDate = latestPostData.date
           <img class="resources-more-icon" src="/scholar_thumb.png" alt="" />
           Research and Policy Resources
         </a>
-        <RouterLink class="resources-more-cta" to="/blog" @mouseenter="prefetchRoute('/blog')">
+        <RouterLink class="resources-more-cta" to="/notes" @mouseenter="prefetchRoute('/notes')">
           <img class="resources-more-icon" src="/ratha_global_new_no_border.png" alt="" />
-          Publications
+          Notes
         </RouterLink>
       </div>
     </section>

@@ -81,7 +81,7 @@ async function viewReceipt(purchase: PurchaseRow) {
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="purchases.length === 0">
-          You haven't purchased anything yet. <RouterLink to="/products">Browse products</RouterLink>.
+          You haven't purchased anything yet. <RouterLink to="/publications">Browse publications</RouterLink>.
         </p>
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">

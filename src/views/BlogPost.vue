@@ -41,7 +41,7 @@ const loadPost = async (slug: string) => {
     setMeta({
       title: 'Post Not Found | Ratha Global',
       description: 'This post may have been moved or removed.',
-      path: `/blog/${slug}`,
+      path: `/notes/${slug}`,
       noindex: true,
     })
     return
@@ -81,7 +81,7 @@ const loadPost = async (slug: string) => {
   setMeta({
     title: `${title} | Ratha Global`,
     description: description || 'A publication from Ratha Global.',
-    path: `/blog/${slug}`,
+    path: `/notes/${slug}`,
     ...(banner ? { image: `https://www.rathaglobal.com${banner}` } : {}),
   })
 
@@ -170,7 +170,7 @@ watch(
       <div class="post-container">
         <div class="post-meta">
           <p class="back-link">
-            <RouterLink to="/blog">All publications</RouterLink>
+            <RouterLink to="/notes">All notes</RouterLink>
           </p>
 
           <p v-if="post" class="post-actions">
@@ -203,7 +203,7 @@ watch(
         <div v-else-if="notFound">
           <h2>Post not found</h2>
           <p>This post may have been moved or removed.</p>
-          <RouterLink to="/blog">Back to publications</RouterLink>
+          <RouterLink to="/notes">Back to notes</RouterLink>
         </div>
 
         <article v-else-if="post">

@@ -84,8 +84,8 @@ async function onDeleteAccount() {
             <span class="account-link-title">Your products</span>
             <span class="account-link-desc">Access the reports and data you own.</span>
           </RouterLink>
-          <RouterLink to="/products" class="account-link">
-            <span class="account-link-title">Browse products</span>
+          <RouterLink to="/publications" class="account-link">
+            <span class="account-link-title">Browse publications</span>
             <span class="account-link-desc">See what's available to purchase.</span>
           </RouterLink>
         </nav>

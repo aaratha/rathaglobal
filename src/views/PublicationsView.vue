@@ -33,6 +33,17 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: 
   },
 ]
 
+// Items listed here come first in their column, in this order; anything
+// else follows alphabetically by name (the products query's own order).
+// Without this the Professional column would list the country time series
+// ahead of the report, since "Country..." sorts before "Global...".
+const DISPLAY_ORDER = ['grr-report', 'country-time-series']
+
+function displayRank(product: Pick<Product, 'slug'>) {
+  const index = DISPLAY_ORDER.indexOf(product.slug)
+  return index === -1 ? DISPLAY_ORDER.length : index
+}
+
 // An item can be bought by card exactly when the product-price Edge
 // Function returns a price for it - which it only does for slugs in the
 // SELF_SERVE_SLUGS Edge Function secret (shared with
@@ -112,21 +123,23 @@ onMounted(async () => {
       .select('product_id')
       .eq('user_id', user.value.id)
     ownedIds.value = new Set((owned ?? []).map((row) => row.product_id))
-
-    // Asks about every professional item with a Stripe price; the function
-    // answers with no price for anything not switched on for self-serve.
-    const candidates = products.value.filter(
-      (p) => p.tier === 'professional' && p.stripe_price_id && !ownedIds.value.has(p.id),
-    )
-    await Promise.all(
-      candidates.map(async (product) => {
-        const { data } = await supabase.functions.invoke('product-price', {
-          body: { slug: product.slug },
-        })
-        if (data?.formatted) prices.value = { ...prices.value, [product.slug]: data.formatted }
-      }),
-    )
   }
+
+  // Signed in or not: asks about every professional item with a Stripe
+  // price (minus anything already owned); the function answers with no
+  // price for anything not switched on for self-serve, so only those
+  // items' prices ever reach the page.
+  const candidates = products.value.filter(
+    (p) => p.tier === 'professional' && p.stripe_price_id && !ownedIds.value.has(p.id),
+  )
+  await Promise.all(
+    candidates.map(async (product) => {
+      const { data } = await supabase.functions.invoke('product-price', {
+        body: { slug: product.slug },
+      })
+      if (data?.formatted) prices.value = { ...prices.value, [product.slug]: data.formatted }
+    }),
+  )
 
   loading.value = false
 })
@@ -155,7 +168,7 @@ async function buyNow(product: Product) {
   buyError.value = ''
   await ensureProfileLoaded()
   if (!isProfileComplete()) {
-    router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+    router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
     return
   }
 
@@ -172,7 +185,7 @@ async function buyNow(product: Product) {
     }
     buying.value = null
     if (body?.code === 'profile_incomplete') {
-      router.push({ path: '/complete-profile', query: { redirect: '/products' } })
+      router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
       return
     }
     buyError.value =
@@ -208,7 +221,10 @@ const columns = computed(() =>
     // a card anywhere in this column, so they're called out by name
     // instead of silently dropped.
     const bundle = tierProducts.find((p) => p.slug === `${column.tier}-bundle`) ?? null
-    const ownProducts = tierProducts.filter((p) => p !== bundle)
+    // Array.prototype.sort is stable, so equal ranks keep the name order.
+    const ownProducts = tierProducts
+      .filter((p) => p !== bundle)
+      .sort((a, b) => displayRank(a) - displayRank(b))
     const bundleExtras = bundle
       ? (bundleItemsByBundleId.value.get(bundle.id) ?? []).filter(
           (item) => !ownProducts.includes(item),
@@ -228,12 +244,12 @@ const columns = computed(() =>
 
 <template>
   <main class="page-content">
-    <section aria-labelledby="products-title">
+    <section aria-labelledby="publications-title">
       <div class="content-container">
         <div class="products-header">
           <div>
-            <p class="eyebrow">Products</p>
-            <h1 id="products-title">Reports &amp; data</h1>
+            <p class="eyebrow">Publications</p>
+            <h1 id="publications-title">Reports &amp; data</h1>
           </div>
           <RouterLink v-if="user" to="/account/owned" class="product-text-link products-header-link">
             Your products<span class="product-text-link-arrow" aria-hidden="true">&nbsp;&rarr;</span>
@@ -293,9 +309,29 @@ const columns = computed(() =>
                     <!-- The Open Access download is the column's own button, at the
                          bottom like the bundle buttons in the other columns. -->
                     <template v-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
+                    <!-- Signed out, but on sale online: show the same live price a
+                         signed-in visitor sees, with sign-up as the way to buy. -->
+                    <template v-else-if="!user && isSelfServe(product)">
+                      <div class="product-buy-row">
+                        <RouterLink
+                          :to="{ path: '/signup', query: { redirect: '/publications' } }"
+                          class="button product-item-cta"
+                        >
+                          Sign up to buy
+                        </RouterLink>
+                        <p class="product-price">
+                          {{ prices[product.slug] }}
+                          <span class="product-price-terms">Includes payment service fees</span>
+                          <span class="product-price-terms">One-time purchase, 1 named user</span>
+                        </p>
+                      </div>
+                      <p class="product-secure-note">
+                        Free account, then secure card payment by Stripe.
+                      </p>
+                    </template>
                     <RouterLink
                       v-else-if="!user"
-                      :to="{ path: '/signup', query: { redirect: '/products' } }"
+                      :to="{ path: '/signup', query: { redirect: '/publications' } }"
                       class="product-text-link"
                     >
                       Sign up for pricing and access<span
@@ -306,7 +342,7 @@ const columns = computed(() =>
                     </RouterLink>
                     <RouterLink
                       v-else-if="product.content_url"
-                      :to="`/products/${product.slug}`"
+                      :to="`/publications/${product.slug}`"
                       class="button product-item-cta"
                     >
                       Preview &amp; download
@@ -365,7 +401,7 @@ const columns = computed(() =>
                         Sign up if you would like to receive future free reports or newsletters.
                       </p>
                       <RouterLink
-                        :to="{ path: '/signup', query: { redirect: '/products' } }"
+                        :to="{ path: '/signup', query: { redirect: '/publications' } }"
                         class="product-text-link"
                       >
                         Sign up<span class="product-text-link-arrow" aria-hidden="true"
@@ -395,7 +431,7 @@ const columns = computed(() =>
               <div v-else-if="column.bundle" class="product-column-bundle">
                 <RouterLink
                   v-if="!user"
-                  :to="{ path: '/signup', query: { redirect: '/products' } }"
+                  :to="{ path: '/signup', query: { redirect: '/publications' } }"
                   class="button product-cta"
                 >
                   Sign up to request bundle
@@ -451,7 +487,7 @@ section {
   margin: 0 auto;
 }
 
-#products-title {
+#publications-title {
   margin-bottom: 0;
 }
 

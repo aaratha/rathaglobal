@@ -9,6 +9,29 @@ const rawPosts = import.meta.glob('../content/posts/*.md', {
   import: 'default',
 }) as Record<string, string>
 
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+// A press release is sometimes published as an ordinary post (for its
+// own page, with a Print-ready PDF - see src/content/press/*.md's own
+// comment), which would otherwise list it here too. Its src/content/press/
+// entry's url names that post's slug (e.g. "/notes/<slug>", or the older
+// "/blog/<slug>", which redirects) - anything press names that way is a
+// press release, not a note, so it's excluded from this page; it still has
+// its own /notes/<slug> page, and still shows on /press.
+const pressReleaseSlugs = computed<Set<string>>(
+  () =>
+    new Set(
+      Object.values(rawPressReleases)
+        .map((raw) => String(parseFrontmatter(raw).data.url ?? ''))
+        .map((url) => url.match(/^\/(?:notes|blog)\/([^/?#]+)/)?.[1] ?? '')
+        .filter((slug) => slug !== ''),
+    ),
+)
+
 interface Post {
   slug: string
   title: string
@@ -35,18 +58,19 @@ const posts = computed<Post[]>(() =>
           contributors: String(data.contributors ?? ''),
       }
     })
+    .filter((post) => !pressReleaseSlugs.value.has(post.slug))
     .sort((a, b) => b.rawDate - a.rawDate),
 )
 </script>
 
 <template>
   <main class="page-content">
-    <section class="publications-intro" aria-labelledby="publications-title">
+    <section class="publications-intro" aria-labelledby="notes-title">
       <p class="eyebrow">Insights &amp; Analysis</p>
-      <h1 id="publications-title">Publications</h1>
+      <h1 id="notes-title">Notes</h1>
       <p>
-        Briefs, reports, and blog posts on remittances, diaspora finance, sovereign ratings,
-        and global development.
+        Insights, commentary, and perspectives on remittances, diaspora finance, sovereign
+        ratings, and global development.
       </p>
     </section>
 
@@ -56,7 +80,7 @@ const posts = computed<Post[]>(() =>
       <ul v-else>
         <li v-for="(post, index) in posts" :key="post.slug">
           <RouterLink
-            :to="`/blog/${post.slug}`"
+            :to="`/notes/${post.slug}`"
             class="card-link"
             :class="{ 'featured-entry': index === 0 }"
           >
@@ -102,7 +126,7 @@ const posts = computed<Post[]>(() =>
   }
 }
 
-#publications-title {
+#notes-title {
   font-size: 2.6rem;
 }
 

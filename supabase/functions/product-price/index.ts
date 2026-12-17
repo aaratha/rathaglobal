@@ -13,9 +13,12 @@
 // ProductsView.vue can show it without an amount ever being hardcoded in
 // this public repository (CLAUDE.local.md section 1, rule 3) - Stripe and
 // Dilip's pricing sheet are the only places a price actually lives.
-// Signed-in only, same as the other two functions, even though nothing
-// here is per-user - there's no reason to expose it to a visitor who
-// hasn't even created an account yet.
+// Open to signed-out visitors too (the Publications page is public), so it
+// doesn't check who's calling. It still only ever answers for slugs in
+// SELF_SERVE_SLUGS - every other item comes back with no price - so this
+// exposes nothing the page doesn't already show. Keep JWT verification on
+// when deploying: supabase-js sends the public anon key when nobody is
+// signed in, which passes it.
 //
 // Always the live Stripe Price's unit_amount - exactly what the card is
 // charged, so the price on the Products page and the total on Stripe's
@@ -66,19 +69,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      return jsonResponse({ error: 'Not signed in.' }, 401)
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    })
-
-    const { data: userData, error: userError } = await supabase.auth.getUser()
-    if (userError || !userData.user) {
-      return jsonResponse({ error: 'Not signed in.' }, 401)
-    }
+    // products is readable by everyone (schema.sql: products_select_all),
+    // so the anon key is all this lookup needs.
+    const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
     const { slug } = await req.json()
     if (typeof slug !== 'string' || !slug) {
