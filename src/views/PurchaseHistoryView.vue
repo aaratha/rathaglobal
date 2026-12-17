@@ -103,6 +103,10 @@ async function viewReceipt(purchase: PurchaseRow) {
           <li v-for="purchase in purchases" :key="purchase.id">
             <div class="purchase-row">
               <p class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</p>
+              <p class="purchase-meta purchase-date">{{ formatDate(purchase.purchased_at) }}</p>
+              <p v-if="purchase.license_number" class="purchase-meta purchase-license">
+                License {{ purchase.license_number }}
+              </p>
               <button
                 v-if="purchase.stripe_payment_intent_id"
                 type="button"
@@ -112,10 +116,6 @@ async function viewReceipt(purchase: PurchaseRow) {
               >
                 {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
               </button>
-              <p v-if="purchase.license_number" class="purchase-meta purchase-license">
-                License {{ purchase.license_number }}
-              </p>
-              <p class="purchase-meta purchase-date">{{ formatDate(purchase.purchased_at) }}</p>
             </div>
             <p v-if="receiptError[purchase.id]" class="form-error purchase-receipt-error" role="alert">
               {{ receiptError[purchase.id] }}
@@ -163,13 +163,14 @@ section {
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
-/* A 2x2 grid, the same on phones and desktop, so both lines line up
-   across the row and every row has the same spacing:
-     product name    | View receipt
-     License number  | date
-   Each item has a fixed cell, so a row with no receipt or no license
-   number leaves that cell empty and the dates still line up down the
-   list. A long product name wraps within the left column. */
+/* Line 1 is always the product name with the date on the right. Line 2
+   only appears when the purchase has something to put there: its license
+   number on the left and View receipt on the right. A free report has
+   neither, so its row is just the one line. Grid rows are created only
+   for items that are present, so no empty second line is left behind.
+     product name    | date
+     License number  | View receipt   (paid purchases only)
+   A long product name wraps within the left column. */
 .purchase-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -186,10 +187,11 @@ section {
   overflow-wrap: anywhere;
 }
 
-.purchase-receipt-link {
+.purchase-date {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  white-space: nowrap;
 }
 
 .purchase-license {
@@ -197,11 +199,10 @@ section {
   grid-row: 2;
 }
 
-.purchase-date {
+.purchase-receipt-link {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  white-space: nowrap;
 }
 
 .purchase-meta {
