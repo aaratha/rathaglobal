@@ -8,6 +8,10 @@
 -- numbers use the new format, then renumbers existing purchases and
 -- claimed seats. A PDF someone already downloaded keeps the old number
 -- printed on it; a re-download shows the new one.
+--
+-- It also fixes seat numbering: after a seat was revoked, the next claim
+-- could pick a seat number already taken and fail. A claim now takes the
+-- lowest number no seat on that license has, revoked seats included.
 
 -- Claims a seat for the signed-in user: assigns a license_number and
 -- grants purchases rows for the bundle and its bundle_items. Idempotent
@@ -58,15 +62,33 @@ begin
     v_license_part := upper(substr(v_seat.license_id::text, 1, 13));
   end if;
 
-  select count(*) + 1 into v_seat_number
-  from public.license_seats
-  where license_id = v_seat.license_id and status = 'active';
+  -- Lock the license row so two people claiming seats on the same
+  -- license at once take turns here, and the second one sees the number
+  -- the first just took.
+  perform 1 from public.licenses where id = v_seat.license_id for update;
+
+  -- The lowest seat number whose license number no row has yet. Revoked
+  -- seats keep their number, so it's never handed out again. (The old
+  -- count-of-active-seats + 1 could reuse a taken number after a revoke,
+  -- and the claim then failed on the unique license_number.) Numbers
+  -- below 100 are two digits (01-99); from 100 on they're written out
+  -- in full, as lpad would cut them to two characters.
+  select n into v_seat_number
+  from generate_series(1, 100000) as n
+  where not exists (
+    select 1 from public.license_seats
+    where license_number = 'RG-' || v_license_part || '-'
+      || case when n < 100 then lpad(n::text, 2, '0') else n::text end
+  )
+  order by n
+  limit 1;
 
   update public.license_seats
   set user_id = auth.uid(),
       status = 'active',
       claimed_at = now(),
-      license_number = 'RG-' || v_license_part || '-' || lpad(v_seat_number::text, 2, '0')
+      license_number = 'RG-' || v_license_part || '-'
+        || case when v_seat_number < 100 then lpad(v_seat_number::text, 2, '0') else v_seat_number::text end
   where id = v_seat.id
   returning * into v_seat;
 
