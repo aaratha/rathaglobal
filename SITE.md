@@ -59,6 +59,10 @@ runtime):
 - **Media mentions** (`src/content/media/YYYY-MM-DD-<outlet>.md`) — interviews/outside coverage.
   Front matter `outlet`, `date`, `title`, `description`, `cta`, `url`, optional `thumbnail`.
 - **Solutions pages** (`src/content/solutions.ts`) — data, not Markdown.
+- **Bilateral remittances matrix** — not a file: one row per corridor in the Supabase table
+  `matrix_corridors`. Each matrix licence says which countries or corridors it covers
+  (`license_matrix_scopes`), and `download-product` builds that part as a CSV when a seat holder
+  downloads it. See `supabase/matrix-licenses.sql`.
 
 Editing: Decap CMS at `/admin` commits Markdown directly to the repo (editorial workflow - CMS
 saves land on a `cms/*` branch and go live only once published from the CMS board).

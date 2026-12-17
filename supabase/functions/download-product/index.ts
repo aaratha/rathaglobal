@@ -23,9 +23,17 @@
 // stamp goes down in its place. See SOURCE_FOOTER_COVER below for where
 // that band was measured.
 //
+// The bilateral remittance matrix is the exception: it has no file in
+// Storage. It lives in the matrix_corridors table, and each license says
+// which part of it the license covers (license_matrix_scopes, see
+// schema.sql). For that slug, matrixDownload() below asks the database
+// (matrix_export_for_caller, which checks the caller's seat) for just
+// that part as a CSV and zips it with LICENSE.txt and metadata.json.
+// Nothing is saved; every download is built fresh.
+//
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from 'npm:pdf-lib@1.17.1'
 import JSZip from 'npm:jszip@3.10.1'
 import { databaseNotice, NoticeDoc, noticeToPlainText, openAccessNotice, proNotice } from './notices.ts'
@@ -82,6 +90,113 @@ const COLOR_PAPER = rgb(0.969, 0.957, 0.925)
 // cross-references point to - survives untouched. Re-measure this if a
 // future edition's export pipeline changes the page template.
 const SOURCE_FOOTER_COVER = { x: 40, y: 30, width: 500, height: 22 }
+
+const MATRIX_SLUG = 'bilateral-remittance-matrix'
+
+// Sent as application/octet-stream, not application/zip: supabase-js's
+// functions.invoke (2.119.0) only returns a Blob for octet-stream and
+// PDF responses and reads anything else as text, which corrupts a zip's
+// bytes. OwnedProductsView names the saved file itself.
+function zipResponse(zipBytes: Uint8Array, zipName: string) {
+  // Same ArrayBuffer-vs-SharedArrayBuffer gotcha as stampedBuffer below.
+  const zipBuffer = zipBytes.buffer.slice(
+    zipBytes.byteOffset,
+    zipBytes.byteOffset + zipBytes.byteLength,
+  ) as ArrayBuffer
+  return new Response(new Blob([zipBuffer]), {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${zipName}"`,
+    },
+  })
+}
+
+interface MatrixExport {
+  licensee: string | null
+  license_number: string | null
+  dataset: string
+  match_mode: string
+  countries: { iso3: string; name: string }[]
+  years: number[]
+  corridor_count: number
+  row_count: number
+  csv: string
+}
+
+// Builds the caller's licensed part of the matrix. The database does the
+// seat check and the filtering (matrix_export_for_caller returns null
+// when the caller has no matrix license), so this only packages it.
+// Logs how long the query and the zip took, for the function logs.
+async function matrixDownload(
+  supabase: SupabaseClient,
+  user: { id: string; email?: string },
+  product: { id: string; tier: string | null },
+) {
+  const started = performance.now()
+  const [{ data: exported, error: exportError }, { data: profile }] = await Promise.all([
+    supabase.rpc('matrix_export_for_caller', { p_product_id: product.id }),
+    supabase.from('profiles').select('full_name, company').eq('id', user.id).maybeSingle(),
+  ])
+  const queried = performance.now()
+  if (exportError) {
+    console.error('matrix export error', exportError)
+    return jsonResponse({ error: 'Could not prepare this download.' }, 500)
+  }
+  if (!exported) {
+    return jsonResponse(
+      { error: "Your license for this dataset isn't set up yet. Contact contact@rathaglobal.com." },
+      403,
+    )
+  }
+  const matrix = exported as MatrixExport
+
+  const userName = profile?.full_name || user.email || 'Licensed user'
+  const organization = matrix.licensee || profile?.company || null
+  const licensee = organization ? `${userName}, ${organization}` : userName
+  const licenseNumber = matrix.license_number
+  const now = new Date()
+  const baseName = `bilateral-remittance-matrix-${matrix.dataset}${licenseNumber ? `-${licenseNumber}` : ''}`
+
+  const metadata = {
+    product: 'Bilateral remittances matrix',
+    licensee: organization,
+    license_number: licenseNumber,
+    downloaded_by: { name: profile?.full_name ?? null, email: user.email ?? null },
+    dataset: matrix.dataset,
+    years: matrix.years,
+    coverage: matrix.match_mode,
+    countries: matrix.countries,
+    corridor_count: matrix.corridor_count,
+    row_count: matrix.row_count,
+    generated_at: now.toISOString(),
+    columns: {
+      year: 'Year of the estimate',
+      sending_iso3: 'Country the remittances are sent from (ISO 3166-1 alpha-3)',
+      sending_country: 'Name of the sending country',
+      receiving_iso3: 'Country the remittances are sent to (ISO 3166-1 alpha-3)',
+      receiving_country: 'Name of the receiving country',
+      remittances_usd_millions: 'Estimated remittances, US$ millions',
+    },
+  }
+
+  const zip = new JSZip()
+  zip.file(`${baseName}.csv`, matrix.csv)
+  zip.file(
+    'LICENSE.txt',
+    noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })),
+  )
+  zip.file('metadata.json', JSON.stringify(metadata, null, 2) + '\n')
+  const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  const zipped = performance.now()
+
+  console.log(
+    `matrix download: ${matrix.row_count} rows, query ${Math.round(queried - started)} ms, ` +
+      `zip ${Math.round(zipped - queried)} ms, ${zipBytes.byteLength} bytes`,
+  )
+  return zipResponse(zipBytes, `${baseName}.zip`)
+}
 
 function fitSize(text: string, font: PDFFont, maxWidth: number, startSize: number, minSize = 6) {
   let size = startSize
@@ -226,6 +341,9 @@ Deno.serve(async (req) => {
     if (productError || !product) {
       return jsonResponse({ error: 'Product not found.' }, 404)
     }
+    if (slug === MATRIX_SLUG) {
+      return await matrixDownload(supabase, user, product)
+    }
     if (!product.storage_path) {
       return jsonResponse({ error: 'Nothing to download for this product.' }, 404)
     }
@@ -260,20 +378,7 @@ Deno.serve(async (req) => {
       )
       const zipBytes = await zip.generateAsync({ type: 'uint8array' })
       const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip'
-      // Same ArrayBuffer-vs-SharedArrayBuffer gotcha as stampedBuffer below.
-      const zipBuffer = zipBytes.buffer.slice(
-        zipBytes.byteOffset,
-        zipBytes.byteOffset + zipBytes.byteLength,
-      ) as ArrayBuffer
-
-      return new Response(new Blob([zipBuffer]), {
-        status: 200,
-        headers: {
-          ...corsHeaders,
-          'Content-Type': 'application/zip',
-          'Content-Disposition': `attachment; filename="${zipName}"`,
-        },
-      })
+      return zipResponse(zipBytes, zipName)
     }
 
     const pdfDoc = await PDFDocument.load(fileBytes)
