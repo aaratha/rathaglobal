@@ -102,24 +102,20 @@ async function viewReceipt(purchase: PurchaseRow) {
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">
             <div class="purchase-row">
-              <div class="purchase-main">
-                <p class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</p>
-                <p v-if="purchase.license_number" class="purchase-meta">
-                  License {{ purchase.license_number }}
-                </p>
-              </div>
-              <div class="purchase-side">
-                <button
-                  v-if="purchase.stripe_payment_intent_id"
-                  type="button"
-                  class="purchase-receipt-link"
-                  :disabled="receiptPending.has(purchase.id)"
-                  @click="viewReceipt(purchase)"
-                >
-                  {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
-                </button>
-                <p class="purchase-meta purchase-date">{{ formatDate(purchase.purchased_at) }}</p>
-              </div>
+              <p class="purchase-name">{{ purchase.products?.name ?? 'Unknown product' }}</p>
+              <button
+                v-if="purchase.stripe_payment_intent_id"
+                type="button"
+                class="purchase-receipt-link"
+                :disabled="receiptPending.has(purchase.id)"
+                @click="viewReceipt(purchase)"
+              >
+                {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
+              </button>
+              <p v-if="purchase.license_number" class="purchase-meta purchase-license">
+                License {{ purchase.license_number }}
+              </p>
+              <p class="purchase-meta purchase-date">{{ formatDate(purchase.purchased_at) }}</p>
             </div>
             <p v-if="receiptError[purchase.id]" class="form-error purchase-receipt-error" role="alert">
               {{ receiptError[purchase.id] }}
@@ -167,50 +163,51 @@ section {
   border-bottom: 1px solid rgba(168, 137, 88, 0.35);
 }
 
-/* Two columns that stay side by side even on a phone: the product name
-   with its license number under it on the left, and View receipt with the
-   date under it, right-aligned, on the right. The right column is only as
-   wide as the date, so a long product name wraps rather than pushing it
-   onto its own line. */
+/* A 2x2 grid, the same on phones and desktop, so both lines line up
+   across the row and every row has the same spacing:
+     product name    | View receipt
+     License number  | date
+   Each item has a fixed cell, so a row with no receipt or no license
+   number leaves that cell empty and the dates still line up down the
+   list. A long product name wraps within the left column. */
 .purchase-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.purchase-main {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.purchase-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-  text-align: right;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  row-gap: 0.2rem;
+  align-items: baseline;
 }
 
 .purchase-name {
+  grid-column: 1;
+  grid-row: 1;
   margin: 0;
   color: var(--color-indigo);
   overflow-wrap: anywhere;
 }
 
-.purchase-meta {
-  margin: 0.2rem 0 0;
-  color: var(--color-moss);
-  font-size: 0.85rem;
+.purchase-receipt-link {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.purchase-license {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .purchase-date {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
   white-space: nowrap;
 }
 
-/* With no receipt link above it, the date lines up with the product name. */
-.purchase-side > .purchase-date:first-child {
-  margin-top: 0;
+.purchase-meta {
+  margin: 0;
+  color: var(--color-moss);
+  font-size: 0.85rem;
 }
 
 /* Plain text link, not a button - this is a secondary "also here if you
