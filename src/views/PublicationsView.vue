@@ -56,7 +56,7 @@ function isSelfServe(product: Pick<Product, 'slug'>) {
 
 const route = useRoute()
 const router = useRouter()
-const { user, ensureProfileLoaded, isProfileComplete } = useAuth()
+const { user, ready, ensureProfileLoaded, isProfileComplete } = useAuth()
 const products = ref<Product[]>([])
 // bundle_product_id -> the item products it unlocks (schema.sql's
 // bundle_items) - fetched so a bundle's column can say what it includes
@@ -85,12 +85,37 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
     : null,
 )
 
+// ?buy=<slug> is the purchase a visitor started before they had an
+// account: "Sign up to buy" sends them through sign-up (or log-in, or the
+// complete-profile page) with /publications?buy=<slug> as the return
+// address, so once they're back and signed in, checkout starts by itself
+// instead of making them find the item and click Buy again. Read once,
+// then stripped like ?checkout= so a refresh doesn't start it twice.
+const pendingBuySlug = typeof route.query.buy === 'string' ? route.query.buy : null
+
+function buyReturnPath(slug: string) {
+  return `/publications?buy=${encodeURIComponent(slug)}`
+}
+
+function signupToBuy(slug: string) {
+  return { path: '/signup', query: { redirect: buyReturnPath(slug) } }
+}
+
+const buyNotice = ref('')
+
 onMounted(async () => {
-  if (route.query.checkout) {
+  if (route.query.checkout || route.query.buy) {
     const rest = { ...route.query }
     delete rest.checkout
+    delete rest.buy
     router.replace({ query: rest })
   }
+
+  // Not behind requiresAuth, so the router guard hasn't waited for the
+  // session: someone arriving from a magic link or Google sign-in would
+  // otherwise look signed out for a moment, lose their ?buy= and see no
+  // Owned tags.
+  await ready
 
   const { data, error: queryError } = await supabase
     .from('products')
@@ -142,6 +167,15 @@ onMounted(async () => {
   )
 
   loading.value = false
+
+  if (pendingBuySlug && user.value) {
+    const product = products.value.find((p) => p.slug === pendingBuySlug)
+    if (product && isOwned(product.id)) {
+      buyNotice.value = `You already own ${product.name}.`
+    } else if (product && isSelfServe(product)) {
+      await buyNow(product)
+    }
+  }
 })
 
 const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
@@ -168,7 +202,7 @@ async function buyNow(product: Product) {
   buyError.value = ''
   await ensureProfileLoaded()
   if (!isProfileComplete()) {
-    router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
+    router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
     return
   }
 
@@ -185,7 +219,7 @@ async function buyNow(product: Product) {
     }
     buying.value = null
     if (body?.code === 'profile_incomplete') {
-      router.push({ path: '/complete-profile', query: { redirect: '/publications' } })
+      router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
       return
     }
     buyError.value =
@@ -274,6 +308,10 @@ const columns = computed(() =>
         <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
           Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
         </p>
+        <p v-if="buyNotice" class="checkout-notice">
+          {{ buyNotice }}
+          <RouterLink to="/account/owned">Open it in Your products</RouterLink>.
+        </p>
         <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
         <p v-if="loading">Loading…</p>
@@ -313,10 +351,7 @@ const columns = computed(() =>
                          signed-in visitor sees, with sign-up as the way to buy. -->
                     <template v-else-if="!user && isSelfServe(product)">
                       <div class="product-buy-row">
-                        <RouterLink
-                          :to="{ path: '/signup', query: { redirect: '/publications' } }"
-                          class="button product-item-cta"
-                        >
+                        <RouterLink :to="signupToBuy(product.slug)" class="button product-item-cta">
                           Sign up to buy
                         </RouterLink>
                         <p class="product-price">
