@@ -55,11 +55,18 @@ const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
 // "Bilateral remittance matrix (about 9,400 corridors)" shows as the name
 // with its bracketed detail on a small line beneath, so names stay short
 // enough for three items side by side.
-function splitName(name: string): { main: string; detail: string } {
+// A trailing "Pro" or "Enterprise" is split off too, to show in the
+// accent colour.
+function splitName(name: string): { main: string; tierWord: string; detail: string } {
   const match = /^(.*?)\s*\((.+)\)$/.exec(name)
-  if (!match) return { main: name, detail: '' }
-  const detail = match[2]!
-  return { main: match[1]!, detail: detail.charAt(0).toUpperCase() + detail.slice(1) }
+  const head = match ? match[1]! : name
+  const rawDetail = match ? match[2]! : ''
+  const tierMatch = /^(.*)\s(Pro|Enterprise)$/.exec(head)
+  return {
+    main: tierMatch ? tierMatch[1]! : head,
+    tierWord: tierMatch ? tierMatch[2]! : '',
+    detail: rawDetail.charAt(0).toUpperCase() + rawDetail.slice(1),
+  }
 }
 
 // One image per tier, beside its row: the Open Access report's cover, the
@@ -704,6 +711,11 @@ const columns = computed(() =>
                               <h3 class="product-name">
                                 {{ splitName(product.name).main }}
                                 <span
+                                  v-if="splitName(product.name).tierWord"
+                                  class="product-name-tier"
+                                  >{{ splitName(product.name).tierWord }}</span
+                                >
+                                <span
                                   v-if="splitName(product.name).detail"
                                   class="product-name-detail"
                                   >{{ splitName(product.name).detail }}</span
@@ -1318,6 +1330,10 @@ section {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.35;
+}
+
+.product-name-tier {
+  color: var(--color-terracotta);
 }
 
 .product-name-detail {
