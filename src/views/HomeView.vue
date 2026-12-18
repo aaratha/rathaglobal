@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import GrrSection from '../components/grr-section.vue'
 import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
@@ -17,6 +16,20 @@ const BUY_REPORT_LINK = {
   path: '/publications',
   query: { add: 'grr-report' },
   hash: '#professional',
+}
+
+// The first highlight: the report's headline numbers, as the December 16
+// news release gives them (content/posts/remittances-hit-record-highs-2026.md
+// and its table). Update with each edition.
+const NEWS_RELEASE = {
+  to: '/notes/remittances-hit-record-highs-2026',
+  date: 'December 16, 2026',
+  title: 'Remittances hit record highs in 2026',
+  figures: [
+    { value: '$1.16tn', label: 'Worldwide in 2026, up 8.4%' },
+    { value: '$910bn', label: 'To low- and middle-income countries, up 9.3%' },
+    { value: '+4.3%', label: 'Forecast growth in 2027' },
+  ],
 }
 
 // The page's lists, kept here so the wording is easy to change.
@@ -244,7 +257,28 @@ const latestPostDate = latestPostData.date
 
     <section id="highlights" class="highlights-section" aria-label="Highlights">
       <div class="highlights-grid">
-        <GrrSection class="highlight" />
+        <RouterLink
+          :to="NEWS_RELEASE.to"
+          class="card-link highlight highlight-post highlight-lead"
+          aria-labelledby="news-numbers-title"
+          @mouseenter="prefetchRoute(NEWS_RELEASE.to)"
+        >
+          <p class="eyebrow">
+            <span class="highlight-lead-tag">News release</span>
+            <span class="eyebrow-divider">&middot;</span>
+            {{ NEWS_RELEASE.date }}
+          </p>
+          <h2 id="news-numbers-title" class="highlight-title highlight-lead-title">
+            {{ NEWS_RELEASE.title }}
+          </h2>
+          <ul class="lead-figures">
+            <li v-for="figure in NEWS_RELEASE.figures" :key="figure.value" class="lead-figure">
+              <span class="lead-figure-value">{{ figure.value }}</span>
+              <span class="lead-figure-label">{{ figure.label }}</span>
+            </li>
+          </ul>
+          <span class="text-link highlight-cta">Read the news release</span>
+        </RouterLink>
 
         <RouterLink
           :to="`/notes/${latestPostSlug}`"
@@ -253,7 +287,7 @@ const latestPostDate = latestPostData.date
           @mouseenter="prefetchRoute(`/notes/${latestPostSlug}`)"
         >
           <p class="eyebrow">
-            Press release
+            Latest note
             <span v-if="latestPostDate" class="eyebrow-divider">&middot;</span>
             {{ latestPostDate }}
           </p>
@@ -594,6 +628,55 @@ section .highlight-title::after {
   color: var(--color-moss);
   font-size: 0.9rem;
   font-style: italic;
+}
+
+/* The lead highlight: three headline numbers, each on its own line under
+   a rule, the figure large in serif. */
+.highlight-lead-tag {
+  color: var(--color-terracotta);
+}
+
+.highlight-lead-title {
+  font-size: 1.6rem;
+}
+
+.lead-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lead-figure {
+  margin: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--rule);
+}
+
+.lead-figure-value {
+  display: block;
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 2.3vw, 2.2rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.lead-figure-label {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--color-text-soft);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .lead-figures {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
 }
 
 .highlight-cta {

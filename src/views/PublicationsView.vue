@@ -1803,8 +1803,7 @@ section {
    this" or "email us", a bordered button on nearly every row read as
    cluttered next to product-cta's one real "do this now" action. No
    underline (unlike a prose link) - the trailing arrow is the affordance
-   instead, same "Read →" convention as HomeView's featured-post-cta and
-   grr-section's CTA link. */
+   instead, same "Read →" convention as the site's .text-link. */
 .product-text-link {
   align-self: flex-start;
   margin-top: 0.3rem;
