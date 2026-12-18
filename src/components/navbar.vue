@@ -76,7 +76,10 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           class="nav-subscribe"
           :class="{ 'nav-subscribe-cta': !user }"
           @mouseenter="prefetchRoute(ctaTo)"
-          >{{ ctaLabel }}</RouterLink
+          ><span class="nav-subscribe-label">{{ ctaLabel }}</span
+          ><span v-if="!user" class="nav-subscribe-arrow" aria-hidden="true"
+            >&rarr;</span
+          ></RouterLink
         >
       </div>
     </nav>
@@ -242,35 +245,59 @@ header {
   color: var(--color-terracotta);
 }
 
-/* Logged out: SUBSCRIBE is the bar's call to action, a compact solid
-   button centred in the bar, in the small uppercase sans the site uses for
-   its other calls to action (Buy now, tier tabs). */
+/* Logged out: SUBSCRIBE keeps the nav links' serif type and size, so the
+   bar reads as one row, but stands out in terracotta with a short rule under
+   it and an arrow; on hover the rule runs the word's full width and the
+   arrow nudges on. */
 .nav-subscribe.nav-subscribe-cta {
-  align-self: center;
-  /* Right edge in line with the masthead's LOG IN above. */
-  margin: 0 1.05rem 0 0;
-  padding: 0.8rem 1.6rem 0.75rem;
-  border: 0;
-  background: var(--color-terracotta);
-  color: var(--color-paper);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 1.2;
-  transition:
-    background-color 180ms ease,
-    transform 180ms ease;
+  gap: 0.45rem;
+  /* Arrow's end in line with the masthead's LOG IN above. */
+  margin-right: -0.25rem;
+  color: var(--color-terracotta);
+}
+
+.nav-subscribe-label {
+  position: relative;
+}
+
+.nav-subscribe-label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.2rem;
+  width: 1.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-subscribe-arrow {
+  display: inline-block;
+  font-size: 1.15rem;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-subscribe.nav-subscribe-cta:hover,
 .nav-subscribe.nav-subscribe-cta:focus-visible {
-  background: #a24e38;
-  color: var(--color-paper);
+  color: #a24e38;
 }
 
-.nav-subscribe.nav-subscribe-cta:active {
-  transform: translateY(1px);
+.nav-subscribe.nav-subscribe-cta:hover .nav-subscribe-label::after,
+.nav-subscribe.nav-subscribe-cta:focus-visible .nav-subscribe-label::after {
+  width: 100%;
+}
+
+.nav-subscribe.nav-subscribe-cta:hover .nav-subscribe-arrow,
+.nav-subscribe.nav-subscribe-cta:focus-visible .nav-subscribe-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-subscribe-label::after,
+  .nav-subscribe-arrow {
+    transition: none;
+  }
 }
 
 .nav-drawer-clip {
