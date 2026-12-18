@@ -1292,10 +1292,10 @@ section .highlight-title::after {
 }
 
 /* The wash behind the text: a slate grey drawn from the theme's primary
-   (on the default palette, a deep blue-grey, #323f4d), not black. Strong
+   (on the default palette, a dark grey with a trace of blue, #2a3036), not black. Strong
    behind the text, gone by the cover. */
 .hero-scrim {
-  --hero-wash: color-mix(in srgb, var(--color-indigo) 55%, #3e4448);
+  --hero-wash: color-mix(in srgb, var(--color-indigo) 25%, #2c2f31);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1303,8 +1303,8 @@ section .highlight-title::after {
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--hero-wash) 88%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 80%, transparent) 35%,
+      color-mix(in srgb, var(--hero-wash) 90%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 84%, transparent) 35%,
       color-mix(in srgb, var(--hero-wash) 40%, transparent) 62%,
       transparent 88%
     ),
