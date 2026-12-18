@@ -466,7 +466,7 @@ const latestPostDate = latestPostData.date
       <div class="contact-columns">
         <div class="contact-column">
           <h3>
-            <RouterLink to="/subscribe#pricing-title">Subscribe to data & reports</RouterLink>
+            <RouterLink to="/publications">Subscribe to data & reports</RouterLink>
           </h3>
           <p>
             Regular and customized data, reports, analysis, projections and strategic briefs from

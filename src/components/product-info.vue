@@ -1,0 +1,253 @@
+<script setup lang="ts">
+// A "More info" link under an item on Publications that opens its longer
+// description (content/productInfo.ts) in a modal dialog. Native <dialog>:
+// it traps focus, closes on Escape and returns focus to the link by itself.
+import { onBeforeUnmount, ref } from 'vue'
+import type { ProductInfo } from '../content/productInfo'
+
+const props = defineProps<{
+  info: ProductInfo
+  // The item's full name, shown above the title and read to screen readers.
+  name: string
+}>()
+
+const dialog = ref<HTMLDialogElement | null>(null)
+const titleId = `product-info-${Math.random().toString(36).slice(2, 9)}`
+
+function open() {
+  dialog.value?.showModal()
+  document.documentElement.classList.add('product-info-open')
+}
+
+function close() {
+  dialog.value?.close()
+}
+
+function onClose() {
+  document.documentElement.classList.remove('product-info-open')
+}
+
+// A click on the backdrop lands on the <dialog> itself (the panel inside
+// covers the rest), so that closes it too.
+function onDialogClick(event: MouseEvent) {
+  if (event.target === dialog.value) close()
+}
+
+onBeforeUnmount(onClose)
+</script>
+
+<template>
+  <button
+    type="button"
+    class="product-info-button"
+    :aria-label="`More info about ${props.name}`"
+    @click="open"
+  >
+    <span class="product-info-icon" aria-hidden="true">i</span>
+    More info
+  </button>
+
+  <Teleport to="body">
+    <dialog
+      ref="dialog"
+      class="product-info-dialog"
+      :aria-labelledby="titleId"
+      @click="onDialogClick"
+      @close="onClose"
+    >
+      <div class="product-info-panel">
+        <button type="button" class="product-info-close" aria-label="Close" @click="close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+        <p class="product-info-eyebrow">{{ props.name }}</p>
+        <h2 :id="titleId" class="product-info-title">{{ props.info.title }}</h2>
+        <p v-for="(paragraph, i) in props.info.paragraphs" :key="i" class="product-info-text">
+          <strong v-if="paragraph.lead">{{ paragraph.lead }}</strong>
+          {{ paragraph.text }}
+        </p>
+      </div>
+    </dialog>
+  </Teleport>
+</template>
+
+<style scoped>
+.product-info-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--color-indigo);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.product-info-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.product-info-button:hover,
+.product-info-button:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.product-info-button:hover .product-info-icon,
+.product-info-button:focus-visible .product-info-icon {
+  background: var(--color-terracotta);
+  color: var(--color-paper);
+  border-color: var(--color-terracotta);
+}
+
+.product-info-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(85vh, 48rem);
+  padding: 0;
+  border: 0;
+  border-top: 3px solid var(--color-terracotta);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 24px 60px rgba(23, 33, 31, 0.25);
+}
+
+.product-info-dialog::backdrop {
+  background: rgba(23, 33, 31, 0.38);
+  backdrop-filter: blur(3px);
+}
+
+.product-info-dialog[open] {
+  animation: product-info-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.product-info-dialog[open]::backdrop {
+  animation: product-info-fade 260ms ease;
+}
+
+@keyframes product-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+
+@keyframes product-info-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-info-dialog[open],
+  .product-info-dialog[open]::backdrop {
+    animation: none;
+  }
+}
+
+.product-info-panel {
+  position: relative;
+  padding: 2.25rem 2.5rem 2.5rem;
+}
+
+.product-info-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-moss);
+  cursor: pointer;
+}
+
+.product-info-close:hover,
+.product-info-close:focus-visible {
+  background: rgba(36, 59, 83, 0.08);
+  color: var(--color-indigo);
+}
+
+.product-info-close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.product-info-eyebrow {
+  margin: 0 2.5rem 0.4rem 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.product-info-title {
+  margin: 0 0 1.25rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.product-info-title::after {
+  display: none;
+}
+
+.product-info-text {
+  margin: 0 0 0.9rem;
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.product-info-text:last-child {
+  margin-bottom: 0;
+}
+
+.product-info-text strong {
+  color: var(--color-indigo);
+}
+
+@media (max-width: 640px) {
+  .product-info-panel {
+    padding: 2rem 1.5rem 2rem;
+  }
+
+  .product-info-title {
+    font-size: 1.35rem;
+  }
+}
+</style>
+
+<style>
+/* The page behind an open dialog doesn't scroll. */
+html.product-info-open {
+  overflow: hidden;
+}
+</style>

@@ -1,7 +1,5 @@
-// The three access tiers, as both pages that compare them describe them:
-// SubscribeView's short comparison table and PublicationsView's columns.
-// One copy here so the two never drift apart (they had: "December
-// edition" on one, "December 2026 edition" on the other). Users and
+// The three access tiers, as PublicationsView's columns describe them,
+// with the cart and account pages reading editions from here too. Users and
 // editions follow Terms v1.1 Schedule 1. No prices here, ever - this
 // repository is public; the one price on the site comes live from Stripe
 // (product-price Edge Function).

@@ -11,9 +11,10 @@ import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
 import { splitName } from '../lib/productName'
 import CartToggle from '../components/cart-toggle.vue'
+import ProductInfo from '../components/product-info.vue'
+import { PRODUCT_INFO } from '../content/productInfo'
 
-// Labels, users and editions come from lib/tiers.ts, shared with
-// SubscribeView's comparison table. bundleNote is an optional line after
+// Labels, users and editions come from lib/tiers.ts. bundleNote is an optional line after
 // "Bundles everything above." None needed right now.
 const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
 
@@ -528,8 +529,12 @@ const columns = computed(() =>
       <div class="content-container">
         <div class="products-header">
           <div>
-            <p class="eyebrow">Publications</p>
-            <h1 id="publications-title">Reports &amp; Data</h1>
+            <p class="eyebrow">
+              Publications
+              <span class="eyebrow-divider">&middot;</span>
+              First edition, December 2026
+            </p>
+            <h1 id="publications-title">Global Remittances Report &amp; Database</h1>
           </div>
           <RouterLink
             v-if="user"
@@ -541,16 +546,35 @@ const columns = computed(() =>
             >
           </RouterLink>
         </div>
-        <p>
-          The Open Access report is free to download, no account needed.
-          <template v-if="hasSelfServe">
-            Items with a price below can be bought online by card, with a free account.
-          </template>
-          Add anything else to your cart to request access, and we'll reply by email. For what the
-          report and database cover, see
-          <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>.
-          Professional and Enterprise downloads are personalized to your name and license.
-        </p>
+        <div class="publications-intro">
+          <p>
+            The Global Remittances Report (GRR) provides, twice a year in June and December, an
+            independent and authoritative account of remittance flows worldwide. Each edition
+            updates the latest estimates for 218 economies, reviews the developments that have
+            shaped flows since the previous edition, and presents an estimate for the current year
+            and a forecast for the next. The first edition, in December 2026, covers flows through
+            2025, estimates for 2026 and a forecast for 2027.
+          </p>
+          <p>
+            Remittances to low- and middle-income countries are now larger than foreign direct
+            investment and official development assistance combined, and for many countries they
+            are the largest source of foreign exchange. The forces acting on them are shifting
+            quickly: new taxes on remittances, tighter migration policies and deportations, cuts in
+            official aid, trade tensions, conflicts, and the rapid spread of digital channels,
+            including stablecoins. Policymakers and markets need a current, independent reading of
+            what these developments mean for remittance flows. The GRR provides it, tracking
+            outward as well as inward flows, in high-income as well as low- and middle-income
+            countries.
+          </p>
+          <p class="publications-how-to-buy">
+            The Open Access report is free to download, no account needed.
+            <template v-if="hasSelfServe">
+              Items with a price below can be bought online by card, with a free account.
+            </template>
+            Add anything else to your cart to request access, and we'll reply by email.
+            Professional and Enterprise downloads are personalized to your name and license.
+          </p>
+        </div>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
           Payment received. It can take a minute to show as owned; your purchase will be in
@@ -683,6 +707,11 @@ const columns = computed(() =>
                               >
                                 {{ column.itemNotes[product.slug] ?? product.description }}
                               </p>
+                              <ProductInfo
+                                v-if="PRODUCT_INFO[product.slug]"
+                                :info="PRODUCT_INFO[product.slug]!"
+                                :name="product.name"
+                              />
 
                               <!-- The Open Access download is the column's own button, at the
                          bottom like the bundle buttons in the other columns. -->
@@ -856,6 +885,27 @@ const columns = computed(() =>
               </div>
             </div>
           </div>
+
+          <div class="publications-notes">
+            <p class="publications-custom-work">
+              <strong>Custom work, priced on request:</strong> specific country time series and
+              remittance corridors, expert consultations, advance access up to 72 hours before
+              public release, country and corridor studies, Global Finance Factsheets, projections
+              and policy briefs. Ask at
+              <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
+                >contact@rathaglobal.com</a
+              >.
+            </p>
+            <div class="publications-footnotes">
+              <p>Open Access: citation required when quoting from the report or data.</p>
+              <p>
+                <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
+                  >Nextera Global Association</a
+                >
+                members receive a discount.
+              </p>
+            </div>
+          </div>
         </template>
       </div>
     </section>
@@ -932,6 +982,44 @@ section {
 
 #publications-title {
   margin-bottom: 0;
+}
+
+/* Long paragraphs: a reading-width column, not the board's full width. */
+.publications-intro p {
+  max-width: 52rem;
+}
+
+.publications-how-to-buy {
+  color: var(--color-moss);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* Under the board: custom work as a tinted panel (a real offering), then
+   the small print. */
+.publications-notes {
+  max-width: 52rem;
+  margin: 2.5rem auto 1rem;
+}
+
+.publications-custom-work {
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+  border-top: 2px solid var(--color-brass);
+  background: rgba(36, 59, 83, 0.05);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.publications-footnotes {
+  margin-top: 1.25rem;
+}
+
+.publications-footnotes p {
+  margin: 0 0 0.4rem;
+  color: var(--color-moss);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .products-header {
