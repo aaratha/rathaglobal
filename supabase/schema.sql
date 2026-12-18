@@ -85,6 +85,10 @@ alter table public.products add constraint products_tier_valid
 -- never exposed as a direct link the way content_url is. Added via ALTER
 -- rather than inline above so this also lands on a products table that
 -- already existed before storage_path did.
+-- For a file that isn't a PDF (a CSV), download-product also zips every
+-- other file in the same folder (e.g. the Excel edition next to the CSV),
+-- once the caller's own read of storage_path has passed the policy below.
+-- So a product's folder holds only that product's files.
 alter table public.products add column if not exists storage_path text;
 
 alter table public.products drop constraint if exists products_content_url_or_storage_path_not_both;

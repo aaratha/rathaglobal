@@ -6,8 +6,9 @@
 // either way: a PDF gets a cover page (Notice A for the free report,
 // Notice B for the paid one - see notices.ts) prepended, then every page
 // (cover included) stamped with the caller's name and license number (if
-// any); anything else (a CSV today) ships zipped together with a
-// LICENSE.txt carrying Notice C, since there's no per-page footer to
+// any); anything else (a CSV today) ships zipped together with the other
+// files in its storage folder (e.g. the Excel edition, see siblingFiles)
+// and a LICENSE.txt carrying Notice C, since there's no per-page footer to
 // stamp onto tabular data without corrupting it for whatever reads it
 // next. Access itself is enforced by the storage.objects RLS policy (see
 // schema.sql) - the download below runs as the caller via their
@@ -204,6 +205,49 @@ async function fillPlaceholders(name: string, bytes: Uint8Array, values: Record<
     return changed ? await book.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) : bytes
   }
   return bytes
+}
+
+// The other files in a non-PDF product's storage folder (e.g.
+// country-time-series/ holds the CSV and the Excel edition), read with the
+// service role. Only call this once the caller's own read of storage_path
+// has succeeded: that read is the access check. A product's folder must
+// hold only that product's files. Skips LICENSE.txt (the zip gets the
+// standard notice), placeholder objects and subfolders. Never lists the
+// bucket root or licenses/ (per-license files, see licenseFilesDownload).
+// If listing or a download fails, the zip simply has the main file alone.
+async function siblingFiles(storagePath: string): Promise<{ name: string; bytes: Uint8Array }[]> {
+  const slash = storagePath.lastIndexOf('/')
+  if (slash <= 0) return []
+  const folder = storagePath.slice(0, slash)
+  const mainName = storagePath.slice(slash + 1)
+  if (folder === 'licenses' || folder.startsWith('licenses/')) return []
+
+  const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
+  const { data: entries, error } = await admin.storage
+    .from('product-files')
+    .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } })
+  if (error || !entries) {
+    console.error('could not list product folder', folder, error)
+    return []
+  }
+
+  const files: { name: string; bytes: Uint8Array }[] = []
+  for (const entry of entries) {
+    const name = entry.name
+    // Folders come back with a null id; .emptyFolderPlaceholder is what the
+    // dashboard writes into a new folder.
+    if (!entry.id || name === mainName || name.startsWith('.')) continue
+    if (name.toLowerCase() === 'license.txt') continue
+    const { data: blob, error: fileError } = await admin.storage
+      .from('product-files')
+      .download(`${folder}/${name}`)
+    if (fileError || !blob) {
+      console.error('could not read product file', `${folder}/${name}`, fileError)
+      continue
+    }
+    files.push({ name, bytes: new Uint8Array(await blob.arrayBuffer()) })
+  }
+  return files
 }
 
 // The caller's license's own files for this product, zipped, or null when
@@ -563,12 +607,19 @@ Deno.serve(async (req) => {
 
     if (!fileName.toLowerCase().endsWith('.pdf')) {
       const zip = new JSZip()
-      zip.file(fileName, fileBytes)
+      zip.file(fileName, await fillLicenseNumber(fileName, fileBytes, licenseNumber ?? 'N/A'))
+      // The caller can read storage_path, so they own this product (the
+      // download above ran as them, under product_files_select_if_purchased).
+      // Only then: add the other files in the same folder, e.g. the Excel
+      // edition beside the CSV.
+      for (const extra of await siblingFiles(product.storage_path)) {
+        zip.file(extra.name, await fillLicenseNumber(extra.name, extra.bytes, licenseNumber ?? 'N/A'))
+      }
       zip.file(
         'LICENSE.txt',
         noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })),
       )
-      const zipBytes = await zip.generateAsync({ type: 'uint8array' })
+      const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
       const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip'
       return zipResponse(zipBytes, zipName)
     }
