@@ -3,12 +3,12 @@ import { RouterLink, useRouter } from 'vue-router'
 
 const router = useRouter()
 
-// Clicking the card itself acts as a shortcut to Subscribe, same as the
+// Clicking the card itself acts as a shortcut to Publications, same as the
 // featured post card - but a click on the Learn more link itself must keep
 // its own behavior, not be hijacked.
 function onCardClick(event: MouseEvent) {
   if ((event.target as HTMLElement).closest('a')) return
-  router.push('/subscribe')
+  router.push('/publications')
 }
 </script>
 
@@ -31,7 +31,7 @@ function onCardClick(event: MouseEvent) {
     </p>
 
     <div class="grr-actions">
-      <RouterLink class="button grr-button" to="/subscribe">
+      <RouterLink class="button grr-button" to="/publications">
         Learn more and download
         <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>

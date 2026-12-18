@@ -905,6 +905,12 @@ const columns = computed(() =>
                 members receive a discount.
               </p>
             </div>
+            <p class="publications-disclaimer">
+              Ratha Global is an independent firm with no affiliation with any government,
+              international organization or remittance company. It supports public and private
+              sector clients in the areas of remittances, diaspora finance, credit enhancement, and
+              innovative capital solutions.
+            </p>
           </div>
         </template>
       </div>
@@ -1018,6 +1024,15 @@ section {
 .publications-footnotes p {
   margin: 0 0 0.4rem;
   color: var(--color-moss);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.publications-disclaimer {
+  margin: 1.75rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  color: var(--color-brass);
   font-size: 0.85rem;
   line-height: 1.5;
 }

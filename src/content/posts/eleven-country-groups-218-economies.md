@@ -102,7 +102,7 @@ Some questions from the draft stage remain matters of judgment, such as where Ja
 
 The GRR and GRD will use these groups from the first edition onward. Group totals in each edition will be recalculated when the World Bank updates its income classification each July, so that trends are compared on a consistent basis.
 
-I am grateful to everyone who shared views on the draft. Comments remain welcome at contact@rathaglobal.com, and details of the report, the database and access options are at rathaglobal.com/subscribe.
+I am grateful to everyone who shared views on the draft. Comments remain welcome at contact@rathaglobal.com, and details of the report, the database and access options are at rathaglobal.com/publications.
 
 *The Global Remittances Report is published by Ratha Global, an independent firm. It is not affiliated with the World Bank or KNOMAD.*
 

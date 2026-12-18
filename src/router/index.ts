@@ -8,7 +8,6 @@ import { useAuth } from '../composables/useAuth'
 // pop-in. Bundled into the main chunk instead, at the cost of a slightly
 // larger initial download.
 import HomeView from '../views/HomeView.vue'
-import SubscribeView from '../views/SubscribeView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -60,13 +59,14 @@ const router = createRouter({
       redirect: '/media',
     },
     {
+      // Subscribe's content moved to Publications; old links (press
+      // releases, /subscribe#download) keep working.
       path: '/subscribe',
-      component: SubscribeView,
-      meta: {
-        title: 'Global Remittances Report & Database | Ratha Global',
-        description:
-          'An independent, biannual account of remittance flows worldwide: coverage, the underlying database, methodology, release schedule, and access tiers for the Global Remittances Report.',
-      },
+      // #download pointed at the Open Access report's download.
+      redirect: (to) => ({
+        path: '/publications',
+        hash: to.hash === '#download' ? '#open-access' : '',
+      }),
     },
     {
       path: '/privacy',

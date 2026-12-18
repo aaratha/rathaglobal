@@ -70,7 +70,7 @@ const featuredPostTitle = parseFrontmatter(
 
           <nav class="featured-links" aria-label="Featured">
             <a href="/#highlights" class="column-label">Featured</a>
-            <RouterLink to="/subscribe" class="masthead-detail-link"
+            <RouterLink to="/publications" class="masthead-detail-link"
               >Global Remittances Report &amp; Database</RouterLink
             >
             <RouterLink

@@ -215,7 +215,7 @@ function updateHeadingHighlights() {
   const centerY = viewportHeight / 2
   const headings = Array.from(
     document.querySelectorAll<HTMLElement>(
-      '.page-content section h2, .page-content #subscribe-title, .page-content .solution-title',
+      '.page-content section h2, .page-content .solution-title',
     ),
   )
 

@@ -31,10 +31,11 @@ watch(
   () => closeMenu(),
 )
 
-// Once logged in, ACCOUNT takes over the CTA slot SUBSCRIBE occupies when
-// logged out - there's no reason to ask an existing account holder to
-// subscribe, and ACCOUNT is the more useful destination for them.
-const ctaTo = computed(() => (user.value ? '/account' : '/subscribe'))
+// Logged out, SUBSCRIBE is the bar's one solid button and goes to
+// Publications, so there's no separate PUBLICATIONS link. Once logged in,
+// ACCOUNT takes over that slot (an account holder needn't be asked to
+// subscribe) and PUBLICATIONS comes back as an ordinary link.
+const ctaTo = computed(() => (user.value ? '/account' : '/publications'))
 const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
 </script>
 
@@ -70,7 +71,13 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           <!-- Keyed on the count so it pops each time it changes. -->
           <span :key="cartCount" class="nav-cart-count" aria-hidden="true">{{ cartCount }}</span>
         </RouterLink>
-        <RouterLink :to="ctaTo" class="nav-subscribe">{{ ctaLabel }}</RouterLink>
+        <RouterLink
+          :to="ctaTo"
+          class="nav-subscribe"
+          :class="{ 'nav-subscribe-cta': !user }"
+          @mouseenter="prefetchRoute(ctaTo)"
+          >{{ ctaLabel }}</RouterLink
+        >
       </div>
     </nav>
 
@@ -82,6 +89,7 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         aria-label="Primary navigation"
       >
         <RouterLink
+          v-if="user"
           to="/publications"
           @mouseenter="prefetchRoute('/publications')"
           @click="closeMenu"
@@ -232,6 +240,22 @@ header {
 .nav-subscribe:hover,
 .nav-subscribe:focus-visible {
   color: var(--color-terracotta);
+}
+
+/* Logged out: SUBSCRIBE is the bar's call to action, a solid terracotta
+   block filling the bar's right end, so it stands apart from the links. */
+.nav-subscribe.nav-subscribe-cta {
+  padding: 0.6rem 2.25rem;
+  background: var(--color-terracotta);
+  color: var(--color-paper);
+  letter-spacing: 0.04em;
+  transition: background-color 180ms ease;
+}
+
+.nav-subscribe.nav-subscribe-cta:hover,
+.nav-subscribe.nav-subscribe-cta:focus-visible {
+  background: #a24e38;
+  color: var(--color-paper);
 }
 
 .nav-drawer-clip {

@@ -91,7 +91,7 @@ section {
   }
 }
 
-/* Matches SubscribeView's .content-container: a single centered reading
+/* A single centered reading
    column, rather than text filling this page's full (left-gutter-padded)
    section width. */
 .content-container {
