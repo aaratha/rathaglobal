@@ -328,6 +328,11 @@ const featuredPostTitle = parseFrontmatter(
 .eyebrow-track .eyebrow {
   white-space: nowrap;
   flex-shrink: 0;
+  /* The masthead's own topic strip keeps its larger, lighter caps; the
+     site-wide .eyebrow is now the small bold label. */
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
 }
 
 @keyframes eyebrow-scroll {

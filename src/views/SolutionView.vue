@@ -34,7 +34,7 @@ function contactMailto(title: string) {
         <div class="content-container">
           <p class="eyebrow">Solutions</p>
           <h1 id="solution-title" class="solution-title">{{ solution.title }}</h1>
-          <p>{{ solution.intro }}</p>
+          <p class="lede">{{ solution.intro }}</p>
         </div>
       </section>
 
@@ -57,7 +57,7 @@ function contactMailto(title: string) {
         </div>
       </section>
 
-      <section class="contact-section" aria-labelledby="solution-contact-title">
+      <section class="contact-section band-1" aria-labelledby="solution-contact-title">
         <div class="content-container">
           <h2 id="solution-contact-title">Get in touch</h2>
           <p>Reach out to discuss how Ratha Global can support your work.</p>
@@ -99,48 +99,9 @@ section {
   margin: 0 auto;
 }
 
-/* Mirrors the global `section h2` underline treatment (App.vue) - the h1
-   itself isn't matched by that selector, so it's repeated here. A shared
-   class (not an id, since this one component serves several slugs) is also
-   added to App.vue's updateHeadingHighlights() query so it can still pick
-   up .heading-centered on scroll. */
+/* Plain, like every page title (App.vue's .page-content h1). */
 .solution-title {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 0.6rem;
-  margin-bottom: 1.5rem;
-  font-size: 2.6rem;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-}
-
-.solution-title::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 3rem;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--color-terracotta);
-  transition: width 0.6s ease;
-}
-
-.solution-title.heading-centered::after {
-  width: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .solution-title::after {
-    width: 100%;
-    transition: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .solution-title {
-    font-size: 2rem;
-  }
+  margin-bottom: 1.25rem;
 }
 
 /* A two-column newspaper layout (not a grid) so categories fill the first
@@ -197,8 +158,9 @@ section {
 }
 
 .contact-section {
-  padding-top: 2.75rem;
-  padding-bottom: 2.75rem;
+  margin-top: 2rem;
+  padding-top: 3rem;
+  padding-bottom: 3.25rem;
 }
 
 .solution-contact-button {

@@ -68,7 +68,7 @@ const posts = computed<Post[]>(() =>
     <section class="publications-intro" aria-labelledby="notes-title">
       <p class="eyebrow">Insights &amp; Analysis</p>
       <h1 id="notes-title">Notes</h1>
-      <p>
+      <p class="lede">
         Insights, commentary, and perspectives on remittances, diaspora finance, sovereign
         ratings, and global development.
       </p>
@@ -100,7 +100,7 @@ const posts = computed<Post[]>(() =>
       </ul>
     </section>
 
-    <section class="more-section" aria-labelledby="more-title">
+    <section class="more-section band-1" aria-labelledby="more-title">
       <h2 id="more-title">More Resources</h2>
       <ul class="featured-list">
         <li><a class="featured-link" href="https://documents1.worldbank.org/curated/en/099740408142422676/pdf/IDU184dfd61b1e135142421a20213728b2e8fa86.pdf" target="_blank" rel="noopener">Leveraging Diaspora Finances for Private Capital Mobilization</a></li>
@@ -126,10 +126,6 @@ const posts = computed<Post[]>(() =>
   }
 }
 
-#notes-title {
-  font-size: 2.6rem;
-}
-
 .publications-intro {
   padding-bottom: 1rem;
 }
@@ -140,7 +136,9 @@ const posts = computed<Post[]>(() =>
 }
 
 .more-section {
-  padding-top: 0.5rem;
+  margin-top: 2rem;
+  padding-top: 3rem;
+  padding-bottom: 3.5rem;
 }
 
 #more-title {
@@ -155,13 +153,13 @@ const posts = computed<Post[]>(() =>
 .featured-entry {
   display: block;
   padding: 2rem 1.75rem;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
   transition: background 0.3s ease;
 }
 
 .featured-entry:hover,
 .featured-entry:focus-visible {
-  background: rgba(36, 59, 83, 0.12);
+  background: var(--band-2);
 }
 
 .featured-entry .publication-title {

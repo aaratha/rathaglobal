@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import NavBar from './components/navbar.vue'
 import SiteFooter from './components/footer.vue'
@@ -7,6 +7,11 @@ import FrontmatterBar from './components/frontmatter-bar.vue'
 import LeafIcon from './components/leaf-icon.vue'
 import EventBanner from './components/event-banner.vue'
 import BackToTop from './components/back-to-top.vue'
+
+// Development only: never part of a production build.
+const DevThemePicker = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./components/dev-theme-picker.vue'))
+  : null
 
 const route = useRoute()
 const isHome = computed(() => route.path === '/')
@@ -319,6 +324,7 @@ onUnmounted(() => {
     </div>
     <SiteFooter />
     <BackToTop />
+    <DevThemePicker v-if="DevThemePicker" />
   </div>
 </template>
 
@@ -332,6 +338,17 @@ onUnmounted(() => {
   --color-moss: #66735a;
   --color-muted-rose: #b9827a;
   --color-brass: #a88958;
+  /* The site's section tints: the warm blush of the news banner across the
+     top of the page (event-banner.vue), and a deeper step of the same hue,
+     for bands and panels. The dev-only theme picker
+     (components/dev-theme-picker.vue) swaps these to preview other
+     palettes. */
+  --band-1: #eee3d9;
+  --band-2: #e5d4c6;
+  /* The thin brass rule between rows, and the softer body text used for
+     descriptions beside ink lead-ins. */
+  --rule: rgba(168, 137, 88, 0.35);
+  --color-text-soft: #4a5551;
   --font-serif: 'Asul', Georgia, 'Times New Roman', serif;
 }
 
@@ -377,10 +394,45 @@ a:focus-visible {
 .eyebrow {
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 400;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+/* A page's own title (not the home banner's, which sets its own): one
+   serif size across the site, wrapping into even lines. */
+.page-content h1 {
+  font-size: clamp(2.1rem, 3.3vw, 2.6rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* A page's opening paragraph: a little larger, in ink, with the rest of
+   the intro in --color-text-soft. */
+.lede {
+  color: var(--color-ink);
+  font-size: 1.16rem;
+  line-height: 1.6;
+}
+
+/* A full-width colour band behind an element, as on Publications, without
+   moving its content: the colour is painted out to the window's edges
+   (box-shadow, clipped to the element's own height), so the element keeps
+   its place in the page's column. */
+.band-1,
+.band-2 {
+  background: var(--band-bg);
+  box-shadow: 0 0 0 100vmax var(--band-bg);
+  clip-path: inset(0 -100vmax);
+}
+
+.band-1 {
+  --band-bg: var(--band-1);
+}
+
+.band-2 {
+  --band-bg: var(--band-2);
 }
 
 .eyebrow-divider {

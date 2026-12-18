@@ -508,7 +508,7 @@ const latestPostDate = latestPostData.date
   /* Opaque (not the usual translucent indigo wash) so it fully covers the
      growth vine passing behind it, instead of just tinting it - letting the
      section use the space the vine would otherwise need as a gutter. */
-  background: #e9e6df;
+  background: var(--band-1);
   border-bottom: 2px solid var(--color-moss);
   /* The side inset for both cards, used on both their left and right edges
      so each card's content is evenly spaced. Padding lives on
@@ -597,7 +597,7 @@ const latestPostDate = latestPostData.date
 .featured-post-card:hover,
 .featured-post-card:focus-visible {
   z-index: 2;
-  background: rgba(36, 59, 83, 0.12);
+  background: var(--band-2);
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.04),
     0 3px 8px rgba(0, 0, 0, 0.07),
@@ -680,7 +680,7 @@ const latestPostDate = latestPostData.date
 
 .help-featured {
   padding: 1.75rem 2rem;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
 }
 
 .help-featured h3 {
@@ -807,7 +807,7 @@ const latestPostDate = latestPostData.date
 
 .partners-panel {
   padding: 1.75rem 2rem;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
 }
 
 .partners-row {
@@ -966,7 +966,7 @@ const latestPostDate = latestPostData.date
   padding: 1.1rem 1.5rem;
   color: var(--color-indigo);
   text-decoration: none;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
   transition:
     background 0.3s ease,
     color 0.2s ease;
@@ -979,7 +979,7 @@ const latestPostDate = latestPostData.date
 
 .resources-more-cta:hover,
 .resources-more-cta:focus-visible {
-  background: rgba(36, 59, 83, 0.12);
+  background: var(--band-2);
   color: var(--color-terracotta);
 }
 

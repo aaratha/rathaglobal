@@ -60,7 +60,7 @@ function onCardClick(event: MouseEvent) {
 .grr-card:hover,
 .grr-card:focus-within {
   z-index: 2;
-  background: rgba(36, 59, 83, 0.12);
+  background: var(--band-2);
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.04),
     0 3px 8px rgba(0, 0, 0, 0.07),

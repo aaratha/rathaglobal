@@ -205,7 +205,7 @@ section {
   width: 100%;
   margin: 1rem 0 1.5rem;
   border-collapse: collapse;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
 }
 
 .privacy-table th,

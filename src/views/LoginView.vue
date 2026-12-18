@@ -234,7 +234,7 @@ section {
   padding: 1.25rem 1.25rem 1rem;
   border: 1px solid rgba(168, 137, 88, 0.35);
   border-left: 4px solid var(--color-terracotta);
-  background: #ebe4d5;
+  background: var(--band-1);
 }
 
 .link-sent p {

@@ -70,13 +70,13 @@ const mentions = computed(() =>
     <section class="press-intro" aria-labelledby="press-title">
       <p class="eyebrow">News &amp; Commentary</p>
       <h1 id="press-title">Media</h1>
-      <p>
+      <p class="lede">
         Official announcements from Ratha Global, together with recent interviews and commentary
         by Dilip Ratha on remittances, migration, and development finance.
       </p>
     </section>
 
-    <section class="press-releases-section" aria-labelledby="releases-title">
+    <section class="press-releases-section band-1" aria-labelledby="releases-title">
       <h2 id="releases-title">Press Releases</h2>
       <ul v-if="releases.length">
         <li v-for="item in releases" :key="item.title + item.displayDate">
@@ -147,23 +147,21 @@ const mentions = computed(() =>
   }
 }
 
-#press-title {
-  font-size: 2.6rem;
-}
-
 .press-intro {
   padding-bottom: 1rem;
 }
 
+/* Press releases on a grey band, their cards in paper on it. */
 .press-releases-section {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 2.75rem;
+  padding-bottom: 3rem;
 }
 
 /* Clear space above "In the Media" so it reads as its own section, not a
    continuation of the press release list (3rem gap with the 0.5rem above). */
 .media-section {
-  padding-top: 2.5rem;
+  padding-top: 3rem;
 }
 
 ul {
@@ -187,7 +185,7 @@ li + li {
 .press-entry {
   display: block;
   padding: 1.75rem;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--color-paper);
   transition: background 0.3s ease;
 }
 
@@ -197,7 +195,7 @@ li + li {
 
 a.press-entry:hover,
 a.press-entry:focus-visible {
-  background: rgba(36, 59, 83, 0.12);
+  background: #faf8f3;
 }
 
 .press-entry .eyebrow {
@@ -231,7 +229,7 @@ a.press-entry:focus-visible .press-cta {
 .media-entry {
   display: block;
   padding: 1.75rem;
-  background: rgba(36, 59, 83, 0.05);
+  background: var(--band-1);
   transition: background 0.3s ease;
 }
 
@@ -248,7 +246,7 @@ a.press-entry:focus-visible .press-cta {
   min-height: 8.5rem;
   max-height: 14rem;
   object-fit: cover;
-  background: rgba(36, 59, 83, 0.08);
+  background: color-mix(in srgb, var(--band-1), var(--band-2));
 }
 
 .media-body {
@@ -257,7 +255,7 @@ a.press-entry:focus-visible .press-cta {
 
 .media-entry:hover,
 .media-entry:focus-visible {
-  background: rgba(36, 59, 83, 0.12);
+  background: var(--band-2);
 }
 
 .media-entry .eyebrow {
