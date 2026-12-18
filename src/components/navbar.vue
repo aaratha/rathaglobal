@@ -75,8 +75,8 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           @click="closeMenu"
           >PUBLICATIONS</RouterLink
         >
-        <RouterLink to="/press" @mouseenter="prefetchRoute('/press')" @click="closeMenu"
-          >PRESS</RouterLink
+        <RouterLink to="/media" @mouseenter="prefetchRoute('/media')" @click="closeMenu"
+          >MEDIA</RouterLink
         >
         <RouterLink to="/notes" @mouseenter="prefetchRoute('/notes')" @click="closeMenu"
           >NOTES</RouterLink

@@ -21,7 +21,7 @@ const rawPressReleases = import.meta.glob('../content/press/*.md', {
 // entry's url names that post's slug (e.g. "/notes/<slug>", or the older
 // "/blog/<slug>", which redirects) - anything press names that way is a
 // press release, not a note, so it's excluded from this page; it still has
-// its own /notes/<slug> page, and still shows on /press.
+// its own /notes/<slug> page, and still shows on /media.
 const pressReleaseSlugs = computed<Set<string>>(
   () =>
     new Set(

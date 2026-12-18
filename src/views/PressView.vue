@@ -69,7 +69,7 @@ const mentions = computed(() =>
   <main class="page-content">
     <section class="press-intro" aria-labelledby="press-title">
       <p class="eyebrow">News &amp; Commentary</p>
-      <h1 id="press-title">Press</h1>
+      <h1 id="press-title">Media</h1>
       <p>
         Official announcements from Ratha Global, together with recent interviews and commentary
         by Dilip Ratha on remittances, migration, and development finance.

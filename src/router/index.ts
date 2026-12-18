@@ -46,17 +46,18 @@ const router = createRouter({
       redirect: '/notes',
     },
     {
-      path: '/press',
+      path: '/media',
       component: () => import('../views/PressView.vue'),
       meta: {
-        title: 'Press | Ratha Global',
+        title: 'Media | Ratha Global',
         description:
           'Press releases from Ratha Global, together with interviews and commentary by Dilip Ratha on remittances, migration, and development finance, including BBC World Service, Bloomberg, and The Daily Star.',
       },
     },
     {
-      path: '/media',
-      redirect: '/press',
+      // The page was /press; old links keep working.
+      path: '/press',
+      redirect: '/media',
     },
     {
       path: '/subscribe',
@@ -231,7 +232,10 @@ const router = createRouter({
   ],
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
-    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    // Only when the page has that element: Publications' tier links
+    // (#enterprise etc.) do their own scrolling.
+    if (to.hash && document.getElementById(decodeURIComponent(to.hash.slice(1))))
+      return { el: to.hash, behavior: 'smooth' }
     return { top: 0 }
   },
 })

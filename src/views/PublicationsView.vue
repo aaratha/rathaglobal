@@ -456,6 +456,7 @@ function measureDeck() {
   track.style.setProperty('--stage-height', `${Math.ceil(stage)}px`)
   track.style.height = `${Math.ceil(stage + at)}px`
   updateDeck()
+  applyAnchor()
 }
 
 function updateDeck() {
@@ -501,14 +502,38 @@ const deckResize =
 
 // Tap a bar: scroll to the start of that tier's stretch, just past the
 // deadzone, so it's fully open.
-function openTier(tier: Tier) {
+// "Open Access" -> "open-access": the hash that opens that tier.
+function tierAnchor(tier: Tier) {
+  const label = TIER_COLUMNS.find((c) => c.tier === tier)?.label ?? tier
+  return label.toLowerCase().replace(/\s+/g, '-')
+}
+
+function goToTier(tier: Tier) {
+  // Straight to history, not the router: the router would try to scroll
+  // to an element with that id, and the board's position is openTier's.
+  window.history.replaceState(window.history.state, '', `#${tierAnchor(tier)}`)
+  openTier(tier)
+}
+
+// A link straight to a tier (/publications#enterprise) jumps there once
+// the board has been measured the first time.
+let pendingAnchor = true
+function applyAnchor() {
+  if (!pendingAnchor || !deck) return
+  pendingAnchor = false
+  const hash = route.hash.slice(1)
+  const tier = deck.order.find((t) => tierAnchor(t) === hash)
+  if (tier) openTier(tier, true)
+}
+
+function openTier(tier: Tier, instant = false) {
   const track = trackEl.value
   if (!track || !deck) return
   const i = deck.order.indexOf(tier)
   const y =
     track.getBoundingClientRect().top + window.scrollY + deck.starts[i]! + (i === 0 ? 0 : deck.hold)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: y, behavior: reduce ? 'instant' : 'smooth' })
+  window.scrollTo({ top: y, behavior: reduce || instant ? 'instant' : 'smooth' })
 }
 
 onMounted(() => {
@@ -581,7 +606,7 @@ const columns = computed(() =>
         <div class="products-header">
           <div>
             <p class="eyebrow">Publications</p>
-            <h1 id="publications-title">Reports &amp; data</h1>
+            <h1 id="publications-title">Reports &amp; Data</h1>
           </div>
           <RouterLink
             v-if="user"
@@ -623,172 +648,218 @@ const columns = computed(() =>
         <!-- A scroll track: the board pins while the page scrolls through
              it, and the scroll position decides which tier is open (see
              updateDeck). -->
-        <div v-else ref="trackEl" class="product-board-track" data-fills-screen>
-          <div class="product-board-wrap">
-            <div class="product-board">
-              <div
-                v-for="column in columns"
-                :key="column.tier"
-                class="product-column"
-                :class="`product-column-${column.tier}`"
-              >
-                <button
-                  :ref="(el) => registerPart(barEls, column.tier, el)"
-                  type="button"
-                  class="product-column-bar"
-                  :tabindex="openTierId === column.tier ? -1 : 0"
-                  :aria-hidden="openTierId === column.tier"
-                  @click="openTier(column.tier)"
-                >
-                  <span class="product-column-bar-label">{{ column.label }}</span>
-                  <span class="product-column-bar-meta">{{
-                    column.editions.length > 1 ? column.users : column.sublabel
-                  }}</span>
-                  <span class="product-column-bar-icon" aria-hidden="true"></span>
-                </button>
+        <template v-else>
+          <!-- Quick links to each tier, above the board: each one scrolls
+               to where that tier is open (#open-access, #professional,
+               #enterprise also work as links from elsewhere). -->
+          <nav class="tier-tabs" aria-label="Product tiers">
+            <a
+              v-for="column in columns"
+              :key="column.tier"
+              :href="`#${tierAnchor(column.tier)}`"
+              class="tier-tab"
+              :class="{ 'tier-tab-active': openTierId === column.tier }"
+              :aria-current="openTierId === column.tier ? 'true' : undefined"
+              @click.prevent="goToTier(column.tier)"
+              >{{ column.label }}</a
+            >
+          </nav>
+          <div ref="trackEl" class="product-board-track" data-fills-screen>
+            <div class="product-board-wrap">
+              <div class="product-board">
                 <div
-                  :ref="(el) => registerPart(panelEls, column.tier, el)"
-                  class="product-column-panel"
+                  v-for="column in columns"
+                  :key="column.tier"
+                  class="product-column"
+                  :class="`product-column-${column.tier}`"
                 >
-                  <div
-                    :ref="(el) => registerInner(column.tier, el)"
-                    class="product-column-inner"
-                    :inert="openTierId !== column.tier || undefined"
+                  <button
+                    :ref="(el) => registerPart(barEls, column.tier, el)"
+                    type="button"
+                    class="product-column-bar"
+                    :tabindex="openTierId === column.tier ? -1 : 0"
+                    :aria-hidden="openTierId === column.tier"
+                    @click="openTier(column.tier)"
                   >
-                    <figure class="product-column-image">
-                      <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
-                    </figure>
-                    <div class="product-column-header">
-                      <div class="product-column-heading">
-                        <h2 class="product-column-title">{{ column.label }}</h2>
-                        <p class="product-column-sublabel">
-                          {{ column.editions.length > 1 ? column.users : column.sublabel }}
-                        </p>
+                    <span class="product-column-bar-label">{{ column.label }}</span>
+                    <span class="product-column-bar-meta">{{
+                      column.editions.length > 1 ? column.users : column.sublabel
+                    }}</span>
+                    <span class="product-column-bar-icon" aria-hidden="true"></span>
+                  </button>
+                  <div
+                    :ref="(el) => registerPart(panelEls, column.tier, el)"
+                    class="product-column-panel"
+                  >
+                    <div
+                      :ref="(el) => registerInner(column.tier, el)"
+                      class="product-column-inner"
+                      :inert="openTierId !== column.tier || undefined"
+                    >
+                      <figure class="product-column-image">
+                        <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
+                      </figure>
+                      <div class="product-column-header">
+                        <div class="product-column-heading">
+                          <h2 class="product-column-title">{{ column.label }}</h2>
+                          <p class="product-column-sublabel">
+                            {{ column.editions.length > 1 ? column.users : column.sublabel }}
+                          </p>
+                        </div>
+                        <EditionTabs
+                          v-if="column.editions.length > 1"
+                          v-model="editionChoice[column.tier]"
+                          :editions="column.editions"
+                          :label="`${column.label} editions`"
+                          class="product-column-editions"
+                        />
                       </div>
-                      <EditionTabs
-                        v-if="column.editions.length > 1"
-                        v-model="editionChoice[column.tier]"
-                        :editions="column.editions"
-                        :label="`${column.label} editions`"
-                        class="product-column-editions"
-                      />
-                    </div>
 
-                    <div class="product-column-body">
-                      <p
-                        v-if="!column.bundle && column.products.length === 0"
-                        class="product-column-empty"
-                      >
-                        Nothing listed here yet.
-                      </p>
-                      <template v-else-if="column.products.length > 0">
-                        <div
-                          class="product-column-list"
-                          :class="{ 'product-column-list-featured': column.featured.size > 0 }"
+                      <div class="product-column-body">
+                        <p
+                          v-if="!column.bundle && column.products.length === 0"
+                          class="product-column-empty"
                         >
+                          Nothing listed here yet.
+                        </p>
+                        <template v-else-if="column.products.length > 0">
                           <div
-                            v-for="product in column.products"
-                            :key="product.id"
-                            class="product-item"
-                            :class="{
-                              'product-item-featured': column.featured.has(product.slug),
-                              'product-item-exclusive': column.exclusive === product.slug,
-                            }"
+                            class="product-column-list"
+                            :class="{ 'product-column-list-featured': column.featured.size > 0 }"
                           >
-                            <p
-                              v-if="column.exclusive === product.slug"
-                              class="product-eyebrow product-eyebrow-exclusive"
+                            <div
+                              v-for="product in column.products"
+                              :key="product.id"
+                              class="product-item"
+                              :class="{
+                                'product-item-featured': column.featured.has(product.slug),
+                                'product-item-exclusive': column.exclusive === product.slug,
+                              }"
                             >
-                              Enterprise only
-                            </p>
-                            <p
-                              v-else-if="column.includedOnly.has(product.id)"
-                              class="product-eyebrow"
-                            >
-                              In the bundle
-                            </p>
-                            <div class="product-item-header">
-                              <h3 class="product-name">
-                                {{ splitName(product.name).main }}
-                                <span
-                                  v-if="splitName(product.name).tierWord"
-                                  class="product-name-tier"
-                                  >{{ splitName(product.name).tierWord }}</span
-                                >
-                                <span
-                                  v-if="splitName(product.name).detail"
-                                  class="product-name-detail"
-                                  >{{ splitName(product.name).detail }}</span
-                                >
-                              </h3>
-                              <p v-if="product.tier === 'open'" class="product-open-access-tag">
-                                Open access
-                              </p>
-                              <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
-                            </div>
-                            <p
-                              v-if="column.itemNotes[product.slug] ?? product.description"
-                              class="product-description"
-                            >
-                              {{ column.itemNotes[product.slug] ?? product.description }}
-                            </p>
-
-                            <!-- The Open Access download is the column's own button, at the
-                         bottom like the bundle buttons in the other columns. -->
-                            <!-- Part of this tier's bundle only (not sold on its own here). -->
-                            <template
-                              v-if="
-                                column.includedOnly.has(product.id) ||
-                                product.slug === OPEN_ACCESS_REPORT_SLUG
-                              "
-                            />
-                            <RouterLink
-                              v-else-if="user && product.content_url"
-                              :to="`/publications/${product.slug}`"
-                              class="button product-item-cta"
-                            >
-                              Preview &amp; download
-                            </RouterLink>
-                            <RouterLink
-                              v-else-if="isOwned(product.id)"
-                              to="/account/owned"
-                              class="product-text-link"
-                            >
-                              View in your account<span
-                                class="product-text-link-arrow"
-                                aria-hidden="true"
-                                >&nbsp;&rarr;</span
+                              <p
+                                v-if="column.exclusive === product.slug"
+                                class="product-eyebrow product-eyebrow-exclusive"
                               >
-                            </RouterLink>
-                            <!-- On sale online: the live price, Buy now (or sign up to buy,
+                                Enterprise only
+                              </p>
+                              <p
+                                v-else-if="column.includedOnly.has(product.id)"
+                                class="product-eyebrow"
+                              >
+                                In the bundle
+                              </p>
+                              <div class="product-item-header">
+                                <h3 class="product-name">
+                                  {{ splitName(product.name).main }}
+                                  <span
+                                    v-if="splitName(product.name).tierWord"
+                                    class="product-name-tier"
+                                    >{{ splitName(product.name).tierWord }}</span
+                                  >
+                                  <span
+                                    v-if="splitName(product.name).detail"
+                                    class="product-name-detail"
+                                    >{{ splitName(product.name).detail }}</span
+                                  >
+                                </h3>
+                                <p v-if="product.tier === 'open'" class="product-open-access-tag">
+                                  Open access
+                                </p>
+                                <p v-else-if="isOwned(product.id)" class="product-owned-tag">
+                                  Owned
+                                </p>
+                              </div>
+                              <p
+                                v-if="column.itemNotes[product.slug] ?? product.description"
+                                class="product-description"
+                              >
+                                {{ column.itemNotes[product.slug] ?? product.description }}
+                              </p>
+
+                              <!-- The Open Access download is the column's own button, at the
+                         bottom like the bundle buttons in the other columns. -->
+                              <!-- Part of this tier's bundle only (not sold on its own here). -->
+                              <template
+                                v-if="
+                                  column.includedOnly.has(product.id) ||
+                                  product.slug === OPEN_ACCESS_REPORT_SLUG
+                                "
+                              />
+                              <RouterLink
+                                v-else-if="user && product.content_url"
+                                :to="`/publications/${product.slug}`"
+                                class="button product-item-cta"
+                              >
+                                Preview &amp; download
+                              </RouterLink>
+                              <RouterLink
+                                v-else-if="isOwned(product.id)"
+                                to="/account/owned"
+                                class="product-text-link"
+                              >
+                                View in your account<span
+                                  class="product-text-link-arrow"
+                                  aria-hidden="true"
+                                  >&nbsp;&rarr;</span
+                                >
+                              </RouterLink>
+                              <!-- On sale online: the live price, Buy now (or sign up to buy,
                          signed out), and the cart as the other way to buy it. -->
-                            <template v-else-if="isSelfServe(product)">
-                              <div class="product-buy">
-                                <p class="product-price">
-                                  <template v-if="prices[product.slug]?.list">
-                                    {{ prices[product.slug]?.list }}
-                                    <span class="product-price-fee"
-                                      >+ {{ prices[product.slug]?.feePercent }}% payment service
-                                      fee</span
+                              <template v-else-if="isSelfServe(product)">
+                                <div class="product-buy">
+                                  <p class="product-price">
+                                    <template v-if="prices[product.slug]?.list">
+                                      {{ prices[product.slug]?.list }}
+                                      <span class="product-price-fee"
+                                        >+ {{ prices[product.slug]?.feePercent }}% payment service
+                                        fee</span
+                                      >
+                                    </template>
+                                    <template v-else>
+                                      {{ prices[product.slug]?.total }}
+                                      <span class="product-price-fee"
+                                        >incl. payment service fees</span
+                                      >
+                                    </template>
+                                  </p>
+                                  <div class="product-actions">
+                                    <button
+                                      v-if="user"
+                                      type="button"
+                                      class="button product-item-cta product-buy-now"
+                                      :disabled="buying === product.slug"
+                                      @click="buyNow(product)"
                                     >
-                                  </template>
-                                  <template v-else>
-                                    {{ prices[product.slug]?.total }}
-                                    <span class="product-price-fee"
-                                      >incl. payment service fees</span
-                                    >
-                                  </template>
+                                      {{
+                                        buying === product.slug ? 'Starting checkout…' : 'Buy now'
+                                      }}
+                                    </button>
+                                    <CartToggle
+                                      :in-cart="cart.has(product.slug)"
+                                      :name="product.name"
+                                      @toggle="toggleCart(product)"
+                                    />
+                                  </div>
+                                </div>
+                              </template>
+                              <RouterLink
+                                v-else-if="product.tier === 'open'"
+                                to="/signup"
+                                class="product-text-link"
+                              >
+                                Sign up for free access<span
+                                  class="product-text-link-arrow"
+                                  aria-hidden="true"
+                                  >&nbsp;&rarr;</span
+                                >
+                              </RouterLink>
+                              <!-- Not sold online: requested from the cart. -->
+                              <div v-else class="product-buy">
+                                <p class="product-price product-price-request">
+                                  Price on request
+                                  <span class="product-price-fee">quoted via email</span>
                                 </p>
                                 <div class="product-actions">
-                                  <button
-                                    v-if="user"
-                                    type="button"
-                                    class="button product-item-cta product-buy-now"
-                                    :disabled="buying === product.slug"
-                                    @click="buyNow(product)"
-                                  >
-                                    {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
-                                  </button>
                                   <CartToggle
                                     :in-cart="cart.has(product.slug)"
                                     :name="product.name"
@@ -796,117 +867,141 @@ const columns = computed(() =>
                                   />
                                 </div>
                               </div>
-                            </template>
-                            <RouterLink
-                              v-else-if="product.tier === 'open'"
-                              to="/signup"
-                              class="product-text-link"
-                            >
-                              Sign up for free access<span
-                                class="product-text-link-arrow"
-                                aria-hidden="true"
-                                >&nbsp;&rarr;</span
+
+                              <div
+                                v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
+                                class="product-signup-note"
                               >
-                            </RouterLink>
-                            <!-- Not sold online: requested from the cart. -->
-                            <div v-else class="product-buy">
-                              <p class="product-price product-price-request">
-                                Price on request
-                                <span class="product-price-fee">quoted via email</span>
-                              </p>
-                              <div class="product-actions">
-                                <CartToggle
-                                  :in-cart="cart.has(product.slug)"
-                                  :name="product.name"
-                                  @toggle="toggleCart(product)"
-                                />
+                                <p>
+                                  Sign up if you would like to receive future free reports or
+                                  newsletters.
+                                </p>
+                                <RouterLink
+                                  :to="{ path: '/signup', query: { redirect: '/publications' } }"
+                                  class="product-text-link"
+                                >
+                                  Sign up<span class="product-text-link-arrow" aria-hidden="true"
+                                    >&nbsp;&rarr;</span
+                                  >
+                                </RouterLink>
                               </div>
                             </div>
-
-                            <div
-                              v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
-                              class="product-signup-note"
-                            >
-                              <p>
-                                Sign up if you would like to receive future free reports or
-                                newsletters.
-                              </p>
-                              <RouterLink
-                                :to="{ path: '/signup', query: { redirect: '/publications' } }"
-                                class="product-text-link"
-                              >
-                                Sign up<span class="product-text-link-arrow" aria-hidden="true"
-                                  >&nbsp;&rarr;</span
-                                >
-                              </RouterLink>
-                            </div>
                           </div>
-                        </div>
-                      </template>
-                    </div>
+                        </template>
+                      </div>
 
-                    <div v-if="column.tier === 'open'" class="product-column-bundle">
-                      <a
-                        :href="OPEN_ACCESS_REPORT_PDF"
-                        target="_blank"
-                        rel="noopener"
-                        class="button product-cta"
-                      >
-                        Download the report
-                      </a>
-                    </div>
-                    <div v-else-if="column.bundle" class="product-column-bundle">
-                      <RouterLink
-                        v-if="isOwned(column.bundle.id)"
-                        to="/account/owned"
-                        class="product-text-link"
-                      >
-                        View in your account<span class="product-text-link-arrow" aria-hidden="true"
-                          >&nbsp;&rarr;</span
+                      <div v-if="column.tier === 'open'" class="product-column-bundle">
+                        <a
+                          :href="OPEN_ACCESS_REPORT_PDF"
+                          target="_blank"
+                          rel="noopener"
+                          class="button product-cta"
                         >
-                      </RouterLink>
-                      <button
-                        v-else-if="user && isSelfServe(column.bundle)"
-                        type="button"
-                        class="button product-cta"
-                        :disabled="buying === column.bundle.slug"
-                        @click="buyNow(column.bundle)"
-                      >
-                        {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
-                      </button>
-                      <RouterLink
-                        v-else-if="cart.has(column.bundle.slug)"
-                        to="/cart"
-                        class="button product-cta"
-                      >
-                        In cart · view cart
-                      </RouterLink>
-                      <button
-                        v-else
-                        type="button"
-                        class="button product-cta"
-                        @click="addToCart(column.bundle)"
-                      >
-                        Add bundle to cart
-                      </button>
-                      <p class="product-column-bundle-note">
-                        Bundles everything above.{{
-                          column.bundleNote ? ` ${column.bundleNote}` : ''
-                        }}
-                      </p>
+                          Download the report
+                        </a>
+                      </div>
+                      <div v-else-if="column.bundle" class="product-column-bundle">
+                        <RouterLink
+                          v-if="isOwned(column.bundle.id)"
+                          to="/account/owned"
+                          class="product-text-link"
+                        >
+                          View in your account<span
+                            class="product-text-link-arrow"
+                            aria-hidden="true"
+                            >&nbsp;&rarr;</span
+                          >
+                        </RouterLink>
+                        <button
+                          v-else-if="user && isSelfServe(column.bundle)"
+                          type="button"
+                          class="button product-cta"
+                          :disabled="buying === column.bundle.slug"
+                          @click="buyNow(column.bundle)"
+                        >
+                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
+                        </button>
+                        <RouterLink
+                          v-else-if="cart.has(column.bundle.slug)"
+                          to="/cart"
+                          class="button product-cta"
+                        >
+                          In cart · view cart
+                        </RouterLink>
+                        <button
+                          v-else
+                          type="button"
+                          class="button product-cta"
+                          @click="addToCart(column.bundle)"
+                        >
+                          Add bundle to cart
+                        </button>
+                        <p class="product-column-bundle-note">
+                          Bundles everything above.{{
+                            column.bundleNote ? ` ${column.bundleNote}` : ''
+                          }}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </template>
       </div>
     </section>
   </main>
 </template>
 
 <style scoped>
+/* A row of tier links just above the board. */
+.tier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 3.5rem;
+  margin: 0.5rem 0 1.75rem;
+}
+
+.tier-tab {
+  padding: 0.35rem 0 0.45rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.tier-tab:hover,
+.tier-tab:focus-visible {
+  color: var(--color-indigo);
+}
+
+.tier-tab-active {
+  border-bottom-color: var(--color-terracotta);
+  color: var(--color-indigo);
+}
+
+@media (max-width: 760px) {
+  .tier-tabs {
+    flex-wrap: nowrap;
+    gap: 1.5rem;
+  }
+
+  .tier-tab {
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+}
+
 section {
   padding-top: 1.1rem;
   padding-bottom: 1.1rem;
