@@ -1015,6 +1015,14 @@ section {
   padding-top: 2rem;
 }
 
+/* The header's column centred on the page, equal margins either side;
+   the text itself stays left-aligned. */
+.publications-head > * {
+  max-width: 51rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 /* Same small bold caps as the tier labels and the home banner's kicker. */
 .publications-eyebrow {
   margin: 0 0 0.75rem;
@@ -1046,14 +1054,15 @@ section {
 
 #publications-title {
   margin: 0;
-  font-size: clamp(2.1rem, 3.3vw, 3rem);
+  font-size: clamp(2.1rem, 3.3vw, 2.6rem);
   line-height: 1.15;
+  /* When it does wrap, two even lines, not one word left over. */
+  text-wrap: balance;
 }
 
 /* One reading-width column: the first paragraph a slightly larger
    lead-in in ink, the second in the item descriptions' type. */
 .publications-intro {
-  max-width: 46rem;
   margin-top: 1.5rem;
 }
 
@@ -1072,8 +1081,8 @@ section {
 }
 
 .publications-how-to-buy {
-  max-width: 46rem;
-  margin: 1.5rem 0 0;
+  margin-top: 1.5rem;
+  margin-bottom: 0;
   padding-top: 1rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
   color: var(--color-moss);
