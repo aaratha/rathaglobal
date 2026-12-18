@@ -1316,7 +1316,9 @@ section .highlight-title::after {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 4rem 4rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + min(100vw, 90rem) * 0.1 + 3rem);
+  /* Nearer the left edge than the rows below: the vine runs behind the
+     banner, so the text needs no gutter for it here. */
+  padding: 4rem 4rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + max(2.5rem, 7vw));
 }
 
 .hero .hero-kicker {
