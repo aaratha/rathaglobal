@@ -14,6 +14,21 @@ import CartToggle from '../components/cart-toggle.vue'
 import ProductInfo from '../components/product-info.vue'
 import { PRODUCT_INFO } from '../content/productInfo'
 
+// Who the report and database are for, in the header's side column.
+const AUDIENCE = [
+  { who: 'Remittance companies and fintechs', why: 'sizing markets and choosing corridors' },
+  {
+    who: 'Governments, central banks and debt managers',
+    why: 'monitoring the balance of payments',
+  },
+  { who: 'Investors, banks and rating agencies', why: 'assessing sovereign risk' },
+  {
+    who: 'International organizations',
+    why: 'working on surveillance and development finance',
+  },
+  { who: 'Researchers, foundations and diaspora organizations', why: '' },
+]
+
 // Labels, users and editions come from lib/tiers.ts. bundleNote is an optional line after
 // "Bundles everything above." None needed right now.
 const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
@@ -549,35 +564,53 @@ const columns = computed(() =>
               >
             </RouterLink>
           </div>
-          <div class="publications-intro">
-            <p class="publications-lede">
-              The Global Remittances Report (GRR) provides, twice a year in June and December, an
-              independent and authoritative account of remittance flows worldwide. Each edition
-              updates the latest estimates for 218 economies, reviews the developments that have
-              shaped flows since the previous edition, and presents an estimate for the current
-              year and a forecast for the next. The first edition, in December 2026, covers flows
-              through 2025, estimates for 2026 and a forecast for 2027.
-            </p>
-            <p>
-              Remittances to low- and middle-income countries are now larger than foreign direct
-              investment and official development assistance combined, and for many countries they
-              are the largest source of foreign exchange. The forces acting on them are shifting
-              quickly: new taxes on remittances, tighter migration policies and deportations, cuts
-              in official aid, trade tensions, conflicts, and the rapid spread of digital channels,
-              including stablecoins. Policymakers and markets need a current, independent reading
-              of what these developments mean for remittance flows. The GRR provides it, tracking
-              outward as well as inward flows, in high-income as well as low- and middle-income
-              countries.
-            </p>
+          <div class="publications-head-grid">
+            <div class="publications-main">
+              <div class="publications-intro">
+                <p class="publications-lede">
+                  The Global Remittances Report (GRR) provides, twice a year in June and December, an
+                  independent and authoritative account of remittance flows worldwide. Each edition
+                  updates the latest estimates for 218 economies, reviews the developments that have
+                  shaped flows since the previous edition, and presents an estimate for the current
+                  year and a forecast for the next. The first edition, in December 2026, covers flows
+                  through 2025, estimates for 2026 and a forecast for 2027.
+                </p>
+                <p>
+                  Remittances to low- and middle-income countries are now larger than foreign direct
+                  investment and official development assistance combined, and for many countries they
+                  are the largest source of foreign exchange. The forces acting on them are shifting
+                  quickly: new taxes on remittances, tighter migration policies and deportations, cuts
+                  in official aid, trade tensions, conflicts, and the rapid spread of digital channels,
+                  including stablecoins. Policymakers and markets need a current, independent reading
+                  of what these developments mean for remittance flows. The GRR provides it, tracking
+                  outward as well as inward flows, in high-income as well as low- and middle-income
+                  countries.
+                </p>
+              </div>
+              <p class="publications-how-to-buy">
+                The Open Access report is free to download, no account needed.
+                <template v-if="hasSelfServe">
+                  Items with a price below can be bought online by card, with a free account.
+                </template>
+                Add anything else to your cart to request access, and we'll reply by email.
+                Professional and Enterprise downloads are personalized to your name and license.
+              </p>
+            </div>
+
+            <aside class="publications-audience" aria-labelledby="audience-title">
+              <h2 id="audience-title" class="publications-aside-label">Audience</h2>
+              <p class="publications-audience-intro">
+                For readers who need reliable numbers on remittances for decisions, analysis and
+                policy:
+              </p>
+              <ul class="publications-audience-list">
+                <li v-for="item in AUDIENCE" :key="item.who">
+                  <strong>{{ item.who }}</strong>
+                  <span v-if="item.why">{{ item.why }}</span>
+                </li>
+              </ul>
+            </aside>
           </div>
-          <p class="publications-how-to-buy">
-            The Open Access report is free to download, no account needed.
-            <template v-if="hasSelfServe">
-              Items with a price below can be bought online by card, with a free account.
-            </template>
-            Add anything else to your cart to request access, and we'll reply by email.
-            Professional and Enterprise downloads are personalized to your name and license.
-          </p>
         </div>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
@@ -1018,7 +1051,7 @@ section {
 /* The header's column centred on the page, equal margins either side;
    the text itself stays left-aligned. */
 .publications-head > * {
-  max-width: 51rem;
+  max-width: 72rem;
   margin-left: auto;
   margin-right: auto;
 }
@@ -1062,8 +1095,88 @@ section {
 
 /* One reading-width column: the first paragraph a slightly larger
    lead-in in ink, the second in the item descriptions' type. */
-.publications-intro {
+/* The intro at reading width, with Audience as a narrower column beside
+   it; below 1000px Audience follows the intro instead. */
+.publications-head-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
+  gap: 2rem 4rem;
   margin-top: 1.5rem;
+}
+
+.publications-main {
+  max-width: 48rem;
+}
+
+@media (max-width: 1000px) {
+  .publications-head-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.publications-audience {
+  align-self: start;
+  padding-left: 1.75rem;
+  border-left: 1px solid rgba(168, 137, 88, 0.35);
+}
+
+@media (max-width: 1000px) {
+  .publications-audience {
+    max-width: 48rem;
+    padding: 1.5rem 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(168, 137, 88, 0.35);
+  }
+}
+
+/* Small bold caps, like the tier labels. */
+.publications-aside-label {
+  display: block;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.publications-aside-label::after {
+  display: none;
+}
+
+.publications-audience-intro {
+  margin: 0 0 0.85rem;
+  color: #4a5551;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.publications-audience-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.publications-audience-list li {
+  margin: 0 0 0.7rem;
+  color: #4a5551;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.publications-audience-list li:last-child {
+  margin-bottom: 0;
+}
+
+.publications-audience-list strong {
+  display: block;
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .publications-intro p {
