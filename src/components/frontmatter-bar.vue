@@ -405,19 +405,43 @@ const featuredPostTitle = parseFrontmatter(
     display: none;
   }
 
+  /* Tighter side margins and gap on phones, matching the nav bar's 0.75rem
+     side padding, so the title and the LOG IN / LOG OUT link fit on one
+     row. */
+  .frontmatter-top {
+    gap: 0.75rem;
+  }
+
+  .masthead-right {
+    margin-right: 0.75rem;
+  }
+
+  /* The wordmark never wraps: its size follows the screen width so that
+     logo + "RATHA GLOBAL" + LOG OUT fit side by side down to a 320px-wide
+     phone, and tops out at the old 2.1rem from about 420px up. The divisor
+     leaves some headroom over the measured wordmark width (about 7em in
+     Asul) plus the logo. */
   .site-title {
-    font-size: 2.1rem;
+    font-size: clamp(1.35rem, calc((100vw - 7rem) / 9), 2.1rem);
     gap: 0.5rem;
+    margin-left: 0.75rem;
   }
 
-  /* Same logic as desktop: mobile title (2.1rem) + text-group gap (0.2rem)
-     + mobile tagline (0.85rem). */
+  .site-title-text {
+    white-space: nowrap;
+  }
+
+  /* Scales with the wordmark (1.5em = 3.15rem at the full 2.1rem size, as
+     before). */
   .site-title-logo {
-    height: 3.15rem;
+    height: 1.5em;
   }
 
+  /* The tagline is longer than the wordmark, so it wraps onto a second line
+     under it on phones rather than shrinking to an unreadable size. */
   .site-title-tagline {
-    font-size: 0.85rem;
+    font-size: max(0.7rem, 0.4em);
+    line-height: 1.2;
   }
 
   .frontmatter-bar .eyebrow {

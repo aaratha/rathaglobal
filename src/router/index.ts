@@ -204,7 +204,7 @@ const router = createRouter({
       path: '/account/purchases',
       component: () => import('../views/PurchaseHistoryView.vue'),
       meta: {
-        title: 'Purchase history | Ratha Global',
+        title: 'Purchase History | Ratha Global',
         description: 'Your Ratha Global purchase history.',
         noindex: true,
         requiresAuth: true,
@@ -214,7 +214,7 @@ const router = createRouter({
       path: '/account/owned',
       component: () => import('../views/OwnedProductsView.vue'),
       meta: {
-        title: 'Your products | Ratha Global',
+        title: 'Your Products | Ratha Global',
         description: 'Reports and data you own, ready to access.',
         noindex: true,
         requiresAuth: true,

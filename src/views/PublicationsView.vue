@@ -514,7 +514,7 @@ const columns = computed(() =>
             to="/account/owned"
             class="product-text-link products-header-link"
           >
-            Your products<span class="product-text-link-arrow" aria-hidden="true"
+            Your Products<span class="product-text-link-arrow" aria-hidden="true"
               >&nbsp;&rarr;</span
             >
           </RouterLink>
@@ -532,14 +532,14 @@ const columns = computed(() =>
 
         <p v-if="checkoutNotice === 'success'" class="checkout-notice">
           Payment received. It can take a minute to show as owned; your purchase will be in
-          <RouterLink to="/account/owned">Your products</RouterLink>.
+          <RouterLink to="/account/owned">Your Products</RouterLink>.
         </p>
         <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
           Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
         </p>
         <p v-if="buyNotice" class="checkout-notice">
           {{ buyNotice }}
-          <RouterLink to="/account/owned">Open it in Your products</RouterLink>.
+          <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
         </p>
         <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 import { TIERS, type Tier } from '../lib/tiers'
@@ -9,15 +8,15 @@ import { TIERS, type Tier } from '../lib/tiers'
 // the one place that lists the items one by one, shows the live price of
 // anything sold online and lets a visitor buy or request them - this page
 // links there instead of repeating it.
-const featureRows = ['Report', 'Country time series', 'Bilateral matrix']
+const featureRows = ['Report', 'Country Time Series', 'Bilateral Matrix']
 
 // One entry per row in featureRows, aligned by index. '—' means not included.
 const FEATURES: Record<Tier, string[]> = {
   open: ['Global Remittances Report', '—', '—'],
-  professional: ['Global Remittances Report Pro', 'Country time series Pro (2000–2026)', '—'],
+  professional: ['Global Remittances Report Pro', 'Country Time Series Pro (2000–2026)', '—'],
   enterprise: [
     'Global Remittances Report Pro',
-    'Country time series Enterprise (2000–2026, 2027 forecast)',
+    'Country Time Series Enterprise (2000–2026, 2027 Forecast)',
     'About 9,400 corridors',
   ],
 }
@@ -28,35 +27,6 @@ const columns = TIERS.map((t) => ({
   audience: t.tier === 'open' ? `${t.sublabel}*` : t.sublabel,
   features: FEATURES[t.tier],
 }))
-
-// The FAB's job is to jump the reader to pricing - down in the normal case,
-// but up if the reader has scrolled past #pricing-title and back out the
-// bottom of the page, so the arrow always points the direction the jump
-// actually goes. Once that section is actually on screen, a fixed
-// bottom-right button has nothing left to do and, on narrow viewports where
-// content runs edge to edge, sits on top of the section's own trailing text
-// (e.g. the disclaimer) instead - so it hides itself once #pricing-title is
-// in view.
-const pricingTitleEl = ref<HTMLElement | null>(null)
-const showPricingFab = ref(true)
-const pricingIsAbove = ref(false)
-let pricingTitleObserver: IntersectionObserver | null = null
-
-onMounted(() => {
-  if (!pricingTitleEl.value) return
-  pricingTitleObserver = new IntersectionObserver(
-    ([entry]) => {
-      showPricingFab.value = !entry!.isIntersecting
-      pricingIsAbove.value = entry!.boundingClientRect.top < 0
-    },
-    { threshold: 0 },
-  )
-  pricingTitleObserver.observe(pricingTitleEl.value)
-})
-
-onUnmounted(() => {
-  pricingTitleObserver?.disconnect()
-})
 </script>
 
 <template>
@@ -92,7 +62,7 @@ onUnmounted(() => {
 
     <section class="tiers-section" aria-labelledby="pricing-title">
       <div class="content-container">
-        <h2 id="pricing-title" ref="pricingTitleEl">Pricing and access</h2>
+        <h2 id="pricing-title">Pricing and access</h2>
         <p>
           Access to the December 2026 and June 2027 editions of the report, the country time series
           for 218 economies, and the bilateral remittance matrix of about 9,400 corridors.
@@ -282,15 +252,6 @@ onUnmounted(() => {
         </div>
       </div>
     </section>
-
-    <a
-      v-if="showPricingFab"
-      href="#pricing-title"
-      class="pricing-fab"
-      aria-label="Jump to pricing and access"
-    >
-      Pricing <span aria-hidden="true">{{ pricingIsAbove ? '↑' : '↓' }}</span>
-    </a>
   </main>
 </template>
 
@@ -611,53 +572,10 @@ section {
   }
 }
 
-/* Offsets the jump target so the fixed nav/frontmatter bars don't cover the
-   heading when the pricing FAB scrolls it to the top of the viewport. */
+/* Offsets the jump target so the nav bar doesn't cover the heading when a
+   link to /subscribe#pricing-title (HomeView.vue) scrolls it to the top of
+   the viewport. */
 #pricing-title {
   scroll-margin-top: 6rem;
-}
-
-/* Beside the site-wide back-to-top button (back-to-top.vue), not on it. */
-.pricing-fab {
-  position: fixed;
-  right: 5rem;
-  bottom: 1.25rem;
-  z-index: 15;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.75rem 1.25rem;
-  border: 1px solid var(--color-terracotta);
-  border-radius: 999px;
-  background: var(--color-terracotta);
-  color: var(--color-paper);
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.18),
-    0 1px 3px rgba(0, 0, 0, 0.1);
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    background 0.2s ease;
-}
-
-.pricing-fab:hover,
-.pricing-fab:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
-  transform: translateY(-2px);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-@media (max-width: 640px) {
-  .pricing-fab {
-    right: 5rem;
-    bottom: 1.25rem;
-    padding: 0.65rem 1rem;
-    font-size: 0.9rem;
-  }
 }
 </style>

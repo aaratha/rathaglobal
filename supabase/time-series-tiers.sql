@@ -25,7 +25,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'professional-bundle',
     'Professional Bundle',
-    'Global Remittances Report Pro (December 2026 edition), with 2026 estimates and a 2027 forecast, and Country time series Pro (2000-2026), for one named user.',
+    'Global Remittances Report Pro (December 2026 edition), with 2026 estimates and a 2027 forecast, and Country Time Series Pro (2000-2026), for one named user.',
     null,
     null,
     'professional'
@@ -40,7 +40,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   ),
   (
     'country-time-series',
-    'Country time series Pro (2000-2026)',
+    'Country Time Series Pro (2000-2026)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies.',
     null,
     'country-time-series/country-time-series-2000-2026.csv',
@@ -52,7 +52,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   -- below).
   (
     'country-time-series-enterprise',
-    'Country time series Enterprise (2000-2026, 2027 forecast)',
+    'Country Time Series Enterprise (2000-2026, 2027 Forecast)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies, with a 2027 forecast.',
     null,
     'country-time-series-enterprise/country-time-series-2000-2027.csv',
@@ -61,14 +61,14 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country time series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country Time Series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
   ),
   (
     'bilateral-remittance-matrix',
-    'Bilateral remittance matrix',
+    'Bilateral Remittance Matrix',
     'The full bilateral remittance matrix, estimating flows across about 9,400 corridors - an enterprise-level item, available on request.',
     null,
     null,

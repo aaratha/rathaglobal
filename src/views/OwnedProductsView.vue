@@ -214,7 +214,7 @@ async function download(product: OwnedProduct) {
     <section aria-labelledby="owned-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="owned-title">Your products</h1>
+        <h1 id="owned-title">Your Products</h1>
         <p v-if="seatNumbers.length" class="owned-seats">
           License {{ seatNumbers.length > 1 ? 'numbers' : 'number' }}:
           <strong>{{ seatNumbers.join(', ') }}</strong>
