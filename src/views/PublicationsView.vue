@@ -76,7 +76,7 @@ const TIER_IMAGES: Record<Tier, { src: string; alt: string }> = {
   },
   enterprise: {
     src: '/images/publications/enterprise-chart-page.jpg',
-    alt: 'Report page: small and fragile economies depend most on remittances, as a share of GDP',
+    alt: 'Report page: the 20 largest remittance recipients in 2026, led by India',
   },
 }
 
