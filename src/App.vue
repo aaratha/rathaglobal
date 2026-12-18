@@ -49,10 +49,10 @@ const sproutTopMarginPx = 500
 // full size.
 const sproutRevealWindow = 70
 const leafWidth = 20
-// Section text starts at a 20% left padding; center the vine in that gutter
-// (10%) so it scales proportionally with viewport width instead of using a
-// fixed px/rem position that could drift into or away from the text.
-const vineLeft = '10%'
+// A share of the track's width (6%), well left of the section text, so it
+// scales proportionally with viewport width instead of using a fixed
+// px/rem position that could drift into or away from the text.
+const vineLeft = '6%'
 const vineWidth = 2
 
 // Each non-symmetric variant gets fully independent right/left settings
@@ -857,7 +857,7 @@ section .entry-title::after {
 .growth-line-fill {
   position: absolute;
   top: 0;
-  left: 10%;
+  left: 6%;
   width: 2px;
   pointer-events: none;
   z-index: 1;

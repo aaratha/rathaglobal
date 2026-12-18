@@ -1255,7 +1255,7 @@ section .highlight-title::after {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: 0;
-  background: #17211f;
+  background: var(--hero-wash);
 }
 
 .hero-photo {
@@ -1294,11 +1294,15 @@ section .highlight-title::after {
   mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
 }
 
-/* The wash behind the text: a slate grey drawn from the theme's primary
-   (on the default palette, a dark grey with a trace of blue, #2a3036), not black. Strong
-   behind the text, a light shade by the cover. */
+/* The hero's colours all come from the theme. The wash behind the text
+   is a dark grey tinted with the theme's primary (on the default palette
+   a slate with a trace of blue); the text is the page colour lifted
+   toward white, the kicker the third colour, the button the accent.
+   Strong behind the text, a light shade by the cover. */
 .hero {
-  --hero-wash: color-mix(in srgb, var(--color-indigo) 25%, #2c2f31);
+  --hero-wash: color-mix(in srgb, var(--color-indigo) 30%, #2c2f31);
+  --hero-text: color-mix(in srgb, var(--color-paper) 55%, #fff);
+  --hero-kicker: color-mix(in srgb, var(--color-saffron) 80%, #fff);
 }
 
 .hero-scrim {
@@ -1321,6 +1325,7 @@ section .highlight-title::after {
    instead. */
 :global(html[data-theme-mode='dark'] .hero) {
   --hero-wash: color-mix(in srgb, var(--color-paper) 60%, #3a4044);
+  --hero-text: color-mix(in srgb, var(--color-ink) 85%, #fff);
 }
 
 .hero-text,
@@ -1344,10 +1349,10 @@ section .highlight-title::after {
    and a soft shadow cast onto the photo. Without backdrop-filter, a
    denser pane instead. */
 .hero-text {
-  border-right: 1px solid rgba(246, 241, 231, 0.16);
+  border-right: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
   background: color-mix(in srgb, var(--hero-wash) 82%, transparent);
   box-shadow:
-    inset -1px 0 0 rgba(246, 241, 231, 0.06),
+    inset -1px 0 0 color-mix(in srgb, var(--hero-text) 6%, transparent),
     10px 0 30px rgba(14, 20, 24, 0.16);
 }
 
@@ -1368,13 +1373,13 @@ section .highlight-title::after {
 
 .hero .hero-kicker {
   margin: 0 0 1rem;
-  color: #e9b86a;
+  color: var(--hero-kicker);
 }
 
 .hero h1 {
   max-width: 14.6em;
   margin: 0;
-  color: #f6f1e7;
+  color: var(--hero-text);
   font-size: clamp(2rem, 2.9vw, 2.8rem);
   line-height: 1.1;
   text-wrap: balance;
@@ -1384,7 +1389,7 @@ section .highlight-title::after {
 .hero-sub {
   max-width: 32rem;
   margin: 1.4rem 0 0;
-  color: rgba(246, 241, 231, 0.86);
+  color: color-mix(in srgb, var(--hero-text) 86%, transparent);
   font-size: clamp(1.1rem, 1.35vw, 1.3rem);
   line-height: 1.5;
 }
@@ -1399,25 +1404,25 @@ section .highlight-title::after {
 
 .hero .hero-buy {
   padding: 0.75rem 1.5rem;
-  border-color: #b85c45;
-  background: #b85c45;
-  color: #fbf8f1;
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+  color: var(--color-on-accent);
 }
 
 .hero .hero-buy:hover,
 .hero .hero-buy:focus-visible {
-  border-color: #a24e38;
-  background: #a24e38;
-  color: #fbf8f1;
+  border-color: var(--color-terracotta-deep);
+  background: var(--color-terracotta-deep);
+  color: var(--color-on-accent);
 }
 
 .hero .text-link {
-  color: #f6f1e7;
+  color: var(--hero-text);
 }
 
 .hero .text-link:hover,
 .hero .text-link:focus-visible {
-  color: #e9b86a;
+  color: var(--hero-kicker);
 }
 
 .hero-visual {

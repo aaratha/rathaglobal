@@ -1029,15 +1029,15 @@ section {
 }
 
 .content-container {
-  max-width: 72rem;
+  max-width: none;
   margin: 0 auto;
 }
 
 /* Header and notes sit edge to edge like the tier rows below, lined up
    on the same left inset, rather than in the page's centred column. */
 .publications-band {
-  --board-inset: max(2rem, 5vw);
-  --page-width: clamp(15rem, 21vw, 21rem);
+  --board-inset: max(1.5rem, 3vw);
+  --page-width: clamp(16rem, 22vw, 23rem);
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -1046,14 +1046,6 @@ section {
 
 .publications-head {
   padding-top: 2rem;
-}
-
-/* The header's column centred on the page, equal margins either side;
-   the text itself stays left-aligned. */
-.publications-head > * {
-  max-width: 72rem;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 /* Same small bold caps as the tier labels and the home banner's kicker. */
@@ -1099,13 +1091,13 @@ section {
    it; below 1000px Audience follows the intro instead. */
 .publications-head-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
-  gap: 2rem 4rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  gap: 2rem 5rem;
   margin-top: 1.5rem;
 }
 
 .publications-main {
-  max-width: 48rem;
+  max-width: 58rem;
 }
 
 @media (max-width: 1000px) {
@@ -1240,7 +1232,7 @@ section {
 }
 
 .publications-notes-body {
-  max-width: 46rem;
+  max-width: 52rem;
 }
 
 @media (min-width: 1101px) {
