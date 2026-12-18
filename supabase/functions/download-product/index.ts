@@ -31,6 +31,14 @@
 // that part as a CSV and zips it with LICENSE.txt and metadata.json.
 // Nothing is saved; every download is built fresh.
 //
+// Before either of those: a license agreed outside the site can come with
+// its own files for a product (license_files, see schema.sql), e.g. a
+// custom extract prepared by hand with its own license notice. When the
+// caller's seat is on such a license, licenseFilesDownload() zips exactly
+// those files instead. They're read with the service role, since no
+// storage policy opens them to users - but only after the database
+// (license_files_for_caller) has checked the seat.
+//
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
@@ -45,6 +53,7 @@ const corsHeaders = {
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -130,6 +139,103 @@ interface MatrixExport {
   corridor_count: number
   row_count: number
   csv: string
+}
+
+interface LicenseFiles {
+  license_number: string | null
+  licensee: string | null
+  files: string[]
+}
+
+// Where a license's own files say whose copy they are: download-product
+// replaces it with the downloader's seat number (license_seats'
+// license_number, e.g. RG-3F9C2A1B-01), in .txt and .csv files and in the
+// text of .xlsx workbooks (sheets, headers and footers, properties).
+const LICENSE_NUMBER_PLACEHOLDER = '{{license_number}}'
+
+async function fillLicenseNumber(name: string, bytes: Uint8Array, licenseNumber: string) {
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.txt') || lower.endsWith('.csv')) {
+    const text = new TextDecoder().decode(bytes)
+    if (!text.includes(LICENSE_NUMBER_PLACEHOLDER)) return bytes
+    return new TextEncoder().encode(text.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+  }
+  if (lower.endsWith('.xlsx')) {
+    const book = await JSZip.loadAsync(bytes)
+    let changed = false
+    for (const part of Object.keys(book.files)) {
+      if (!part.endsWith('.xml')) continue
+      const xml = await book.file(part)!.async('string')
+      if (!xml.includes(LICENSE_NUMBER_PLACEHOLDER)) continue
+      book.file(part, xml.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+      changed = true
+    }
+    return changed ? await book.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) : bytes
+  }
+  return bytes
+}
+
+// The caller's license's own files for this product, zipped, or null when
+// their license has none (the usual case: carry on with the standard
+// download). A LICENSE.txt among the files is the license's own notice;
+// without one the standard notice is added. Either way the files carry
+// the downloader's own seat number (see fillLicenseNumber).
+async function licenseFilesDownload(
+  supabase: SupabaseClient,
+  user: { id: string; email?: string },
+  product: { id: string; tier: string | null },
+  slug: string,
+): Promise<Response | null> {
+  const { data, error } = await supabase.rpc('license_files_for_caller', {
+    p_product_id: product.id,
+  })
+  if (error) {
+    console.error('license files lookup error', error)
+    return jsonResponse({ error: 'Could not prepare this download.' }, 500)
+  }
+  if (!data) return null
+  const licensed = data as LicenseFiles
+
+  const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
+  const zip = new JSZip()
+  let hasNotice = false
+  for (const path of licensed.files) {
+    const { data: blob, error: fileError } = await admin.storage.from('product-files').download(path)
+    if (fileError || !blob) {
+      console.error('license file missing', path, fileError)
+      return jsonResponse(
+        { error: "Your license's files aren't ready yet. Contact contact@rathaglobal.com." },
+        503,
+      )
+    }
+    const name = path.split('/').pop()!
+    if (name.toLowerCase() === 'license.txt') hasNotice = true
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    zip.file(name, await fillLicenseNumber(name, bytes, licensed.license_number ?? 'N/A'))
+  }
+  if (!hasNotice) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name, company')
+      .eq('id', user.id)
+      .maybeSingle()
+    const userName = profile?.full_name || user.email || 'Licensed user'
+    const organization = licensed.licensee || profile?.company || null
+    zip.file(
+      'LICENSE.txt',
+      noticeToPlainText(
+        databaseNotice({
+          licensee: organization ? `${userName}, ${organization}` : userName,
+          tier: product.tier,
+          licenseNumber: licensed.license_number,
+          date: new Date(),
+        }),
+      ),
+    )
+  }
+  const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  const baseName = licensed.license_number ? `${slug}-${licensed.license_number}` : slug
+  return zipResponse(zipBytes, `${baseName}.zip`)
 }
 
 // Builds the caller's licensed part of the matrix. The database does the
@@ -387,6 +493,8 @@ Deno.serve(async (req) => {
     if (productError || !product) {
       return jsonResponse({ error: 'Product not found.' }, 404)
     }
+    const ownFiles = await licenseFilesDownload(supabase, user, product, slug)
+    if (ownFiles) return ownFiles
     if (slug === MATRIX_SLUG) {
       return await matrixDownload(supabase, user, product)
     }
