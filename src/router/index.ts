@@ -46,6 +46,15 @@ const router = createRouter({
       redirect: '/notes',
     },
     {
+      path: '/about',
+      component: () => import('../views/AboutView.vue'),
+      meta: {
+        title: 'About | Ratha Global',
+        description:
+          'Ratha Global is an advisory and research firm dedicated to mobilizing financing for emerging and developing economies, building on the work of its founder, Dilip Ratha.',
+      },
+    },
+    {
       path: '/media',
       component: () => import('../views/PressView.vue'),
       meta: {
