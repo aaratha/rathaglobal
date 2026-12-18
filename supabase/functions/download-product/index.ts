@@ -607,13 +607,16 @@ Deno.serve(async (req) => {
 
     if (!fileName.toLowerCase().endsWith('.pdf')) {
       const zip = new JSZip()
-      zip.file(fileName, await fillLicenseNumber(fileName, fileBytes, licenseNumber ?? 'N/A'))
+      // Only the seat number here: product folders are shared by every
+      // buyer, so they carry no licensee or named-user placeholders.
+      const seat = { [LICENSE_NUMBER_PLACEHOLDER]: licenseNumber ?? 'N/A' }
+      zip.file(fileName, await fillPlaceholders(fileName, fileBytes, seat))
       // The caller can read storage_path, so they own this product (the
       // download above ran as them, under product_files_select_if_purchased).
       // Only then: add the other files in the same folder, e.g. the Excel
       // edition beside the CSV.
       for (const extra of await siblingFiles(product.storage_path)) {
-        zip.file(extra.name, await fillLicenseNumber(extra.name, extra.bytes, licenseNumber ?? 'N/A'))
+        zip.file(extra.name, await fillPlaceholders(extra.name, extra.bytes, seat))
       }
       zip.file(
         'LICENSE.txt',
