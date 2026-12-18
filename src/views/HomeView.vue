@@ -6,6 +6,16 @@ import WhoWeAre from '../components/who-we-are.vue'
 import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
+// The banner's two buttons. Wording kept here so it's easy to change.
+const HERO_BUTTONS = {
+  buy: 'Buy report',
+  free: 'Access free version',
+}
+
+// Publications with the Pro report put in the cart (?add=, see
+// PublicationsView) and scrolled to the Professional column.
+const BUY_REPORT_LINK = { path: '/publications', query: { add: 'grr-report' }, hash: '#professional' }
+
 const heroEl = ref<HTMLElement | null>(null)
 const heroBgEl = ref<HTMLElement | null>(null)
 
@@ -155,15 +165,15 @@ const latestPostDate = latestPostData.date
             economies
           </p>
           <div class="hero-actions">
+            <RouterLink :to="BUY_REPORT_LINK" class="button hero-action hero-action-primary">{{
+              HERO_BUTTONS.buy
+            }}</RouterLink>
             <a
               :href="OPEN_ACCESS_REPORT_PDF"
-              class="button hero-action hero-action-primary"
+              class="button hero-action"
               target="_blank"
               rel="noopener"
-              >Open Access</a
-            >
-            <RouterLink to="/subscribe#pricing-title" class="button hero-action"
-              >Report Pro (by subscription)</RouterLink
+              >{{ HERO_BUTTONS.free }}</a
             >
           </div>
         </div>

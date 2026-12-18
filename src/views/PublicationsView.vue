@@ -184,6 +184,12 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
 // then stripped like ?checkout= so a refresh doesn't start it twice.
 const pendingBuySlug = typeof route.query.buy === 'string' ? route.query.buy : null
 
+// ?add=<slug> puts an item in the cart on arrival, for links from
+// elsewhere on the site (the home banner's Buy button). Nothing happens if
+// it's already in the cart, isn't listed here, or the visitor already owns
+// it (they get a note instead). Read once and stripped like ?buy=.
+const pendingAddSlug = typeof route.query.add === 'string' ? route.query.add : null
+
 function buyReturnPath(slug: string) {
   return `/publications?buy=${encodeURIComponent(slug)}`
 }
@@ -191,11 +197,14 @@ function buyReturnPath(slug: string) {
 const buyNotice = ref('')
 
 onMounted(async () => {
-  if (route.query.checkout || route.query.buy) {
+  if (route.query.checkout || route.query.buy || route.query.add) {
     const rest = { ...route.query }
     delete rest.checkout
     delete rest.buy
-    router.replace({ query: rest })
+    delete rest.add
+    // Keeps the hash (#professional etc.), which the tier scroll below
+    // still needs once the products have loaded.
+    router.replace({ query: rest, hash: route.hash })
   }
 
   // Not behind requiresAuth, so the router guard hasn't waited for the
@@ -254,6 +263,15 @@ onMounted(async () => {
       if (price) prices.value = { ...prices.value, [product.slug]: price }
     }),
   )
+
+  if (pendingAddSlug) {
+    const product = products.value.find((p) => p.slug === pendingAddSlug)
+    if (product && isOwned(product.id)) {
+      buyNotice.value = `You already own ${product.name}.`
+    } else if (product && !cart.has(product.slug)) {
+      addToCart(product)
+    }
+  }
 
   loading.value = false
 
