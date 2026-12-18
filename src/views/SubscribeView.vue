@@ -14,10 +14,10 @@ const featureRows = ['Report', 'Country time series', 'Bilateral matrix']
 // One entry per row in featureRows, aligned by index. '—' means not included.
 const FEATURES: Record<Tier, string[]> = {
   open: ['Global Remittances Report', '—', '—'],
-  professional: ['Global Remittances Report Pro', '2000–2026', '—'],
+  professional: ['Global Remittances Report Pro', 'Country time series Pro (2000–2026)', '—'],
   enterprise: [
     'Global Remittances Report Pro',
-    '2000–2026, 2027 forecast',
+    'Country time series Enterprise (2000–2026, 2027 forecast)',
     'About 9,400 corridors',
   ],
 }
