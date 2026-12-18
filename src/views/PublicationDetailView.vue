@@ -50,6 +50,8 @@ async function loadProduct(slug: string) {
     .from('products')
     .select('id, slug, name, description, content_url')
     .eq('slug', slug)
+    // An unlisted product (private custom bundle) shows as not found here.
+    .eq('listed', true)
     .maybeSingle()
 
   if (queryError) {
