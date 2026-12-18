@@ -1050,35 +1050,30 @@ section {
   line-height: 1.15;
 }
 
-/* The two intro paragraphs side by side on wide screens, in the item
-   descriptions' type. */
+/* One reading-width column: the first paragraph a slightly larger
+   lead-in in ink, the second in the item descriptions' type. */
 .publications-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem 3.5rem;
-  max-width: 80rem;
+  max-width: 46rem;
+  margin-top: 1.5rem;
 }
 
 .publications-intro p {
-  margin: 0;
+  margin: 0 0 1rem;
   color: #4a5551;
   font-size: 1rem;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .publications-intro .publications-lede {
+  margin-bottom: 1.1rem;
   color: var(--color-ink);
-}
-
-@media (max-width: 900px) {
-  .publications-intro {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  font-size: 1.16rem;
+  line-height: 1.6;
 }
 
 .publications-how-to-buy {
-  max-width: 80rem;
-  margin: 1.75rem 0 0;
+  max-width: 46rem;
+  margin: 1.5rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
   color: var(--color-moss);
@@ -1164,7 +1159,6 @@ section {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  margin-bottom: 1.5rem;
 }
 
 .products-header-link {
