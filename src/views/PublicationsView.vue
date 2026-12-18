@@ -1322,7 +1322,7 @@ section {
   scroll-margin-top: 0;
 }
 
-/* The tiers deepen down the page, a shade of warm stone per step up:
+/* The tiers deepen down the page, a shade of cool grey per step up:
    Open Access on paper, Professional a little darker, Enterprise darker
    again, so the background climbs with the tiers. Quiet enough for the type
    and terracotta buttons to stay crisp; the header and notes stay on paper. */
@@ -1331,11 +1331,11 @@ section {
 }
 
 .product-column-professional {
-  background: #e9e2d5;
+  background: #e5e5e3;
 }
 
 .product-column-enterprise {
-  background: #dccfba;
+  background: #d6d8d8;
 }
 
 /* Each tier fades up once as it first comes into view (see
