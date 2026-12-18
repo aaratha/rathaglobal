@@ -1322,8 +1322,27 @@ section {
   scroll-margin-top: 0;
 }
 
-.product-column + .product-column {
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+/* Each tier on its own colour band, mixed from the site palette: warm
+   saffron for Open Access, sage for Professional, slate for Enterprise.
+   Strong enough to set the rows apart, well short of a solid orange or
+   navy, so the type and terracotta buttons on them stay crisp. The header
+   and the notes stay on paper either side. */
+.product-column {
+  background: var(--tier-bg, var(--color-paper));
+}
+
+/* Hand-picked rather than mixed into the warm paper, which greyed the
+   green and the blue out. */
+.product-column-open {
+  --tier-bg: #ecd8ad;
+}
+
+.product-column-professional {
+  --tier-bg: #d2dcbc;
+}
+
+.product-column-enterprise {
+  --tier-bg: #c9d5e3;
 }
 
 /* Each tier fades up once as it first comes into view (see
