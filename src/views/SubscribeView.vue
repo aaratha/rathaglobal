@@ -212,6 +212,7 @@ const columns = TIERS.map((t) => ({
         <h2 id="author-title">About the lead author</h2>
         <div class="author-layout">
           <img
+            v-lightbox
             class="author-portrait"
             src="/dilip_ratha_portrait_web.jpg"
             alt="Dilip Ratha, Founder and CEO of Ratha Global"

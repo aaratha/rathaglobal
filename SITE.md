@@ -49,6 +49,10 @@ runtime):
 - **Posts** (`src/content/posts/*.md`) — notes (shown on `/notes`). Front matter: `title`, `date`, `description`,
   optional `contributors`, `banner`, `banner_alt`, `banner_credit`, `pdf`. A post with a `pdf`
   field gets a Print button on its page linking to a print-ready PDF in `public/documents/`.
+  Images in a post body, and the banner, open a full-screen viewer on click; wrap an image in
+  `<figure>` with a `<figcaption>` to give it a caption there. Other site images opt in with the
+  `v-lightbox` directive (`src/composables/useLightbox.ts`, viewer in
+  `src/components/image-lightbox.vue`).
 - **Press releases** (`src/content/press/*.md`) — front matter `title`, `date`, `description`,
   `url`. A press release gets its own page by publishing it as an ordinary post (above) and
   pointing `url` at that post's `/notes/:slug` path (an older `/blog/:slug` url still works); the

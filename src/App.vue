@@ -7,6 +7,7 @@ import FrontmatterBar from './components/frontmatter-bar.vue'
 import LeafIcon from './components/leaf-icon.vue'
 import EventBanner from './components/event-banner.vue'
 import BackToTop from './components/back-to-top.vue'
+import ImageLightbox from './components/image-lightbox.vue'
 
 const route = useRoute()
 const isHome = computed(() => route.path === '/')
@@ -319,6 +320,7 @@ onUnmounted(() => {
     </div>
     <SiteFooter />
     <BackToTop />
+    <ImageLightbox />
   </div>
 </template>
 

@@ -308,7 +308,7 @@ const latestPostDate = latestPostData.date
             Factsheets for all countries, and prepare reports, projections, and policy briefs
             tailored to clients&rsquo; needs.
           </p>
-          <img class="help-featured-graph" src="/rg_graph.png" alt="" />
+          <img v-lightbox class="help-featured-graph" src="/rg_graph.png" alt="" />
         </div>
       </div>
     </section>
@@ -365,7 +365,12 @@ const latestPostDate = latestPostData.date
         <aside class="who-we-are-sidebar">
           <div class="who-we-are-portrait-wrap">
             <span class="who-we-are-portrait-caption">Founder & CEO Dilip Ratha</span>
-            <img class="who-we-are-portrait" src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
+            <img
+              v-lightbox
+              class="who-we-are-portrait"
+              src="/dilip_ratha_portrait.png"
+              alt="Dilip Ratha"
+            />
           </div>
           <a
             class="who-we-are-press"

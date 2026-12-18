@@ -587,7 +587,12 @@ const columns = computed(() =>
                       :data-tier="column.tier"
                     >
                       <figure class="product-column-image">
-                        <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
+                        <img
+                          v-lightbox="column.image.alt"
+                          :src="column.image.src"
+                          :alt="column.image.alt"
+                          loading="lazy"
+                        />
                       </figure>
                       <div class="product-column-header">
                         <div class="product-column-heading">
