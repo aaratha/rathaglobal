@@ -5,8 +5,18 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
+import { TIERS, type Tier } from '../lib/tiers'
 
-type Tier = 'open' | 'professional' | 'enterprise'
+// Labels, users and editions come from lib/tiers.ts, shared with
+// SubscribeView's comparison table. bundleNote covers what the
+// auto-generated "Also includes" line can't say from product names alone
+// (the Enterprise time series carries a forecast the Professional one
+// doesn't).
+const BUNDLE_NOTES: Partial<Record<Tier, string>> = {
+  enterprise: 'The Enterprise country time series also includes a 2027 forecast.',
+}
+
+const TIER_COLUMNS = TIERS.map((t) => ({ ...t, bundleNote: BUNDLE_NOTES[t.tier] }))
 
 interface Product {
   id: string
@@ -17,21 +27,6 @@ interface Product {
   tier: Tier | null
   stripe_price_id: string | null
 }
-
-// Editions per tier match the comparison chart on SubscribeView.vue.
-// bundleNote covers what the auto-generated "Also includes" line can't say
-// from product names alone (the Enterprise time series carries a forecast
-// the Professional one doesn't).
-const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: string }[] = [
-  { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone · December 2026 edition' },
-  { tier: 'professional', label: 'Professional', sublabel: '1 named user · December 2026 edition' },
-  {
-    tier: 'enterprise',
-    label: 'Enterprise',
-    sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
-    bundleNote: 'The Enterprise country time series also includes a 2027 forecast.',
-  },
-]
 
 // Items listed here come first in their column, in this order; anything
 // else follows alphabetically by name (the products query's own order).
@@ -262,7 +257,7 @@ const columns = computed(() =>
             Items with a price below can be bought online by card; others are arranged by email.
           </template>
           <template v-else>They are arranged by email for now.</template>
-          For the full tier and edition comparison, see
+          For what the report and database cover, see
           <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>.
           Professional and Enterprise downloads are personalized to your name and license.
         </p>

@@ -2,37 +2,32 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
+import { TIERS, type Tier } from '../lib/tiers'
 
-interface Column {
-  name: string
-  audience: string
-  // One entry per row in featureRows, aligned by index. '—' means not included.
-  features: string[]
-}
-
+// A short tier comparison only: what each tier includes. Users and
+// editions come from lib/tiers.ts, shared with PublicationsView, which is
+// the one place that lists the items one by one, shows the live price of
+// anything sold online and lets a visitor buy or request them - this page
+// links there instead of repeating it.
 const featureRows = ['Report', 'Country time series', 'Bilateral matrix']
 
-const columns: Column[] = [
-  {
-    name: 'Open Access',
-    audience: 'Free for everyone*',
-    features: ['Global Remittances Report', '—', '—'],
-  },
-  {
-    name: 'Professional',
-    audience: '1 named user · December edition',
-    features: ['Global Remittances Report Pro', '2000–2026', '—'],
-  },
-  {
-    name: 'Enterprise',
-    audience: 'Up to 10 users · December and June editions',
-    features: [
-      'Global Remittances Report Pro',
-      '2000–2026, 2027 forecast',
-      'About 9,400 corridors',
-    ],
-  },
-]
+// One entry per row in featureRows, aligned by index. '—' means not included.
+const FEATURES: Record<Tier, string[]> = {
+  open: ['Global Remittances Report', '—', '—'],
+  professional: ['Global Remittances Report Pro', '2000–2026', '—'],
+  enterprise: [
+    'Global Remittances Report Pro',
+    '2000–2026, 2027 forecast',
+    'About 9,400 corridors',
+  ],
+}
+
+const columns = TIERS.map((t) => ({
+  name: t.label,
+  // The * points at the citation footnote under the table.
+  audience: t.tier === 'open' ? `${t.sublabel}*` : t.sublabel,
+  features: FEATURES[t.tier],
+}))
 
 // The FAB's job is to jump the reader to pricing - down in the normal case,
 // but up if the reader has scrolled past #pricing-title and back out the
@@ -145,14 +140,14 @@ onUnmounted(() => {
               Download the Open Access report
             </a>
             <span class="subscribe-cta-or">or</span>
-            <RouterLink to="/signup" class="button signup-cta-button">
-              Sign up for more details
+            <RouterLink to="/publications" class="button signup-cta-button">
+              See items and prices
             </RouterLink>
           </div>
           <p class="signup-cta-note">
-            Sign up for more product details and to purchase Professional and Enterprise items.
-            The Open Access report is free to download, no account needed. Reach out for inquiries
-            on custom work.
+            Publications lists every item in each tier, with prices for anything sold online, and is
+            where you buy or request them. The Open Access report is free to download, no account
+            needed. Reach out for inquiries on custom work.
           </p>
         </div>
 
