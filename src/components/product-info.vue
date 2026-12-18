@@ -125,15 +125,32 @@ onBeforeUnmount(onClose)
   max-height: min(85vh, 48rem);
   padding: 0;
   border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-top: 3px solid var(--color-terracotta);
-  background: var(--color-paper);
+  /* Frosted glass: paper, a little see-through, over a blur of the page. */
+  background: rgba(243, 239, 230, 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
   color: var(--color-ink);
-  box-shadow: 0 24px 60px rgba(23, 33, 31, 0.25);
+  box-shadow:
+    0 24px 60px rgba(23, 33, 31, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
+/* A lighter dim and only a touch of blur, so the card's own frost is what
+   reads as glass. */
 .product-info-dialog::backdrop {
-  background: rgba(23, 33, 31, 0.38);
-  backdrop-filter: blur(3px);
+  background: rgba(23, 33, 31, 0.28);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+}
+
+/* No backdrop-filter support: fall back to solid paper so text stays easy
+   to read. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .product-info-dialog {
+    background: var(--color-paper);
+  }
 }
 
 .product-info-dialog[open] {
