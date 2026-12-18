@@ -37,12 +37,13 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: 
 // else follows alphabetically by name (the products query's own order).
 // Without this the Professional and Enterprise columns would list the
 // country time series ahead of the report, since "Country..." sorts before
-// "Global...". The bilateral matrix follows the time series.
+// "Global...". In the Enterprise column the bilateral matrix comes before
+// the time series.
 const DISPLAY_ORDER = [
   'grr-report',
   'country-time-series',
-  'country-time-series-enterprise',
   'bilateral-remittance-matrix',
+  'country-time-series-enterprise',
 ]
 
 function displayRank(product: Pick<Product, 'slug'>) {
