@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { parseFrontmatter } from '../content/parseFrontmatter'
 import { useAuth } from '../composables/useAuth'
+import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
-const route = useRoute()
 const router = useRouter()
 const { user, signOut } = useAuth()
 
@@ -14,20 +13,8 @@ async function onSignOut() {
   router.push('/')
 }
 
-// This button is the sitewide masthead login link, shown on every page -
-// without this, clicking it instead of a page's own inline "Log in" link
-// would silently drop whatever redirect that inline link was already
-// carrying (see LoginView.vue et al). Forwards an existing ?redirect= as
-// is rather than wrapping it (so this link on the login page itself, mid
-// product->login->signup round trip, doesn't nest redirects); otherwise
-// sends the user back to the page they're already on, unless that page is
-// itself one of the auth pages, which would be a pointless self-loop.
-const AUTH_PATHS = ['/login', '/signup', '/complete-profile']
-const loginLinkQuery = computed(() => {
-  if (typeof route.query.redirect === 'string') return { redirect: route.query.redirect }
-  if (AUTH_PATHS.includes(route.path)) return {}
-  return { redirect: route.fullPath }
-})
+// Sends the visitor back to the page they were on once they log in.
+const loginLinkQuery = useLoginLink()
 
 // Same featured post as the homepage's highlights card (HomeView.vue) - kept
 // as a matching hardcoded slug here too, since there's no shared "currently
@@ -405,24 +392,19 @@ const featuredPostTitle = parseFrontmatter(
     display: none;
   }
 
-  /* Tighter side margins and gap on phones, matching the nav bar's 0.75rem
-     side padding, so the title and the LOG IN / LOG OUT link fit on one
-     row. */
-  .frontmatter-top {
-    gap: 0.75rem;
-  }
-
+  /* On phones LOG IN / LOG OUT lives in the menu that the nav bar's menu
+     button opens (navbar.vue), so the title has this row to itself. */
   .masthead-right {
-    margin-right: 0.75rem;
+    display: none;
   }
 
-  /* The wordmark never wraps: its size follows the screen width so that
-     logo + "RATHA GLOBAL" + LOG OUT fit side by side down to a 320px-wide
-     phone, and tops out at the old 2.1rem from about 420px up. The divisor
-     leaves some headroom over the measured wordmark width (about 7em in
-     Asul) plus the logo. */
+  /* The wordmark never wraps. At the full 2.1rem, logo + "RATHA GLOBAL"
+     need about 290px, which fits from about 330px up; below that the size
+     follows the screen width so it still fits on a 320px phone. The
+     divisor leaves some headroom over the measured width (about 7em of
+     Asul wordmark plus the logo). */
   .site-title {
-    font-size: clamp(1.35rem, calc((100vw - 7rem) / 9), 2.1rem);
+    font-size: min(2.1rem, calc((100vw - 2.5rem) / 8.6));
     gap: 0.5rem;
     margin-left: 0.75rem;
   }
