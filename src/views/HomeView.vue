@@ -1272,6 +1272,8 @@ section .highlight-title::after {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
+  /* Muted, so the flags sit behind the text rather than compete with it. */
+  filter: saturate(0.55);
   will-change: transform;
 }
 
