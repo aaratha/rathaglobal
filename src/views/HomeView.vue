@@ -8,8 +8,8 @@ import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
-  buy: 'Buy report',
-  free: 'Access free version',
+  buy: 'Get the full report',
+  free: 'Download free version',
 }
 
 // Publications with the Pro report put in the cart (?add=, see
