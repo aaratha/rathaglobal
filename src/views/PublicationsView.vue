@@ -20,11 +20,15 @@ const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
 // what matters is how it differs from the tier below. Enterprise lists
 // everything its bundle includes, the Professional-tier Report Pro too.
 const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
+  open: {
+    'open-access-report':
+      'The Open Access edition of the Global Remittances Report provides, twice a year in June and December, an independent and authoritative account of remittance flows worldwide. Each edition updates the latest estimates for 218 economies, reviews the developments that have shaped flows since the previous edition, and presents an estimate for the current year. The first edition, in December 2026, titled "Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising," covers flows through 2025, estimates for 2026, and forecasts for 2027.',
+  },
   enterprise: {
     'grr-report': 'The full report, for every named user.',
     'bilateral-remittance-matrix':
       'Estimated 2026 remittance flows in about 9,400 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
-    'country-time-series-enterprise': 'Adds the 2027 forecast.',
+    'country-time-series-enterprise': 'Including additional 2027 forecast',
   },
 }
 
@@ -32,6 +36,17 @@ const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
 // the one item only that tier has, which also gets its own panel and tag.
 const TIER_FEATURED: Partial<Record<Tier, string[]>> = {
   enterprise: ['bilateral-remittance-matrix', 'grr-report'],
+}
+// Per-tier order, ahead of DISPLAY_ORDER: Enterprise puts its matrix
+// first (the left column), then the time series and Report Pro stacked
+// beside it.
+const TIER_ORDER: Partial<Record<Tier, string[]>> = {
+  enterprise: [
+    'bilateral-remittance-matrix',
+    'country-time-series-enterprise',
+    'country-time-series',
+    'grr-report',
+  ],
 }
 const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
   enterprise: 'bilateral-remittance-matrix',
@@ -95,9 +110,9 @@ const DISPLAY_ORDER = [
 ]
 
 function featuredRank(tier: Tier, product: Pick<Product, 'slug'>) {
-  const featured = TIER_FEATURED[tier] ?? []
-  const index = featured.indexOf(product.slug)
-  return index === -1 ? featured.length : index
+  const order = TIER_ORDER[tier] ?? []
+  const index = order.indexOf(product.slug)
+  return index === -1 ? order.length : index
 }
 
 function displayRank(product: Pick<Product, 'slug'>) {
@@ -322,8 +337,18 @@ const pageObserver =
         for (const entry of entries) {
           const el = entry.target as HTMLElement
           const style = getComputedStyle(el)
+          // The tier's heading runs full width above the page image, so
+          // the image gets the height below it.
+          const header = el.querySelector<HTMLElement>('.product-column-header')
+          const headerSpace = header
+            ? header.offsetHeight + parseFloat(getComputedStyle(header).marginBottom)
+            : 0
+          el.style.setProperty('--header-space', `${headerSpace}px`)
           const inner =
-            el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+            el.clientHeight -
+            parseFloat(style.paddingTop) -
+            parseFloat(style.paddingBottom) -
+            headerSpace
           // At most a quarter of the card (and 24rem), so the text keeps room.
           const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
           const width = Math.round(Math.min(inner * PAGE_ASPECT, el.clientWidth * 0.25, 24 * rem))
@@ -530,8 +555,8 @@ const columns = computed(() =>
       itemNotes: TIER_ITEM_NOTES[column.tier] ?? {},
       featured: new Set(TIER_FEATURED[column.tier] ?? []),
       exclusive: TIER_EXCLUSIVE[column.tier] ?? null,
-      // The tier's featured items lead (Enterprise: the matrix, then
-      // Report Pro), whichever time series the bundle happens to carry.
+      // TIER_ORDER first (Enterprise: the matrix, then whichever time
+      // series the bundle carries, then Report Pro).
       products: [...bundleExtras, ...ownProducts].sort(
         (a, b) =>
           featuredRank(column.tier, a) - featuredRank(column.tier, b) ||
@@ -1040,10 +1065,11 @@ section {
     calc(var(--board-inset, 2.75rem) + var(--page-width) + 3rem);
 }
 
-/* A report page, as tall as the card (see observeColumn). */
+/* A report page, as tall as the card below its heading (see
+   observeColumn). */
 .product-column-image {
   position: absolute;
-  top: 2.5rem;
+  top: calc(2.5rem + var(--header-space, 0px));
   bottom: 2rem;
   left: var(--board-inset, 2.75rem);
   display: flex;
@@ -1094,7 +1120,7 @@ section {
 
   .product-column-inner .product-column-header {
     display: block;
-    margin-bottom: 1.75rem;
+    margin: 0 0 1.75rem;
   }
 
   /* Beside the thumbnail, centred on it; the edition tabs go under both. */
@@ -1140,7 +1166,9 @@ section {
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem 2rem;
-  margin-bottom: 2.25rem;
+  /* Out over the page image, so the open tier's name lines up with the
+     folded tiers' names in their bars. */
+  margin: 0 0 2.25rem calc(-1 * (var(--page-width) + 3rem));
 }
 
 /* Tier name and who it's for on one line. */
@@ -1242,21 +1270,6 @@ section {
   grid-column: 1;
   grid-row: span 2;
   border-top: 2px solid var(--color-terracotta);
-}
-
-.product-item-featured .product-name {
-  font-size: 1.2rem;
-  line-height: 1.25;
-}
-
-.product-item-exclusive .product-name {
-  font-size: 1.5rem;
-}
-
-.product-item-exclusive .product-description {
-  max-width: 34rem;
-  font-size: 1rem;
-  line-height: 1.6;
 }
 
 .product-eyebrow {
