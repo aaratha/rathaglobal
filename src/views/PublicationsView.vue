@@ -31,7 +31,7 @@ const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
 // Items given more room in a tier's row (bigger name, longer note), and
 // the one item only that tier has, which also gets its own panel and tag.
 const TIER_FEATURED: Partial<Record<Tier, string[]>> = {
-  enterprise: ['grr-report', 'bilateral-remittance-matrix'],
+  enterprise: ['bilateral-remittance-matrix', 'grr-report'],
 }
 const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
   enterprise: 'bilateral-remittance-matrix',
@@ -530,8 +530,8 @@ const columns = computed(() =>
       itemNotes: TIER_ITEM_NOTES[column.tier] ?? {},
       featured: new Set(TIER_FEATURED[column.tier] ?? []),
       exclusive: TIER_EXCLUSIVE[column.tier] ?? null,
-      // The tier's featured items lead (Enterprise: Report Pro, then the
-      // matrix), whichever time series the bundle happens to carry.
+      // The tier's featured items lead (Enterprise: the matrix, then
+      // Report Pro), whichever time series the bundle happens to carry.
       products: [...bundleExtras, ...ownProducts].sort(
         (a, b) =>
           featuredRank(column.tier, a) - featuredRank(column.tier, b) ||
@@ -1223,32 +1223,40 @@ section {
   gap: 1.75rem 2rem;
 }
 
-/* A row with featured items: those sit side by side at a larger size,
-   each under a thin rule with a small eyebrow; anything else in the tier
-   drops to a slim full-width line beneath them. */
+/* A tier with featured items: its own item (Enterprise: the matrix)
+   takes the left column at full height, and the rest stack on the right,
+   each under a thin rule with a small eyebrow. */
 .product-column-list-featured {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.75rem 3rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: 2rem 3rem;
 }
 
-.product-item-featured {
+.product-column-list-featured > .product-item {
+  grid-column: 2;
   padding-top: 1rem;
-  border-top: 2px solid var(--color-indigo);
+  border-top: 1px solid rgba(23, 33, 31, 0.18);
 }
 
-.product-item-exclusive {
-  border-top-color: var(--color-terracotta);
+.product-column-list-featured > .product-item-exclusive {
+  grid-column: 1;
+  grid-row: span 2;
+  border-top: 2px solid var(--color-terracotta);
 }
 
 .product-item-featured .product-name {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   line-height: 1.25;
 }
 
-.product-item-featured .product-description {
+.product-item-exclusive .product-name {
+  font-size: 1.5rem;
+}
+
+.product-item-exclusive .product-description {
   max-width: 34rem;
-  font-size: 0.98rem;
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 .product-eyebrow {
@@ -1265,41 +1273,15 @@ section {
   color: var(--color-terracotta);
 }
 
-.product-column-list-featured > .product-item:not(.product-item-featured) {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.5rem 2rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid rgba(23, 33, 31, 0.14);
-}
-
-.product-column-list-featured > .product-item:not(.product-item-featured) .product-buy {
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-}
-
-/* Its label, when it has one, on a line of its own above the row. */
-.product-column-list-featured > .product-item:not(.product-item-featured) .product-eyebrow {
-  grid-column: 1 / -1;
-}
-
 @media (max-width: 760px) {
   .product-column-list-featured {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .product-column-list-featured > .product-item:not(.product-item-featured) {
-    display: flex;
-  }
-
-  .product-column-list-featured > .product-item:not(.product-item-featured) .product-buy {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.85rem;
-    padding-top: 0.6rem;
+  .product-column-list-featured > .product-item,
+  .product-column-list-featured > .product-item-exclusive {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 
