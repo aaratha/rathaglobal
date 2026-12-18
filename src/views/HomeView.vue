@@ -1288,8 +1288,8 @@ section .highlight-title::after {
   position: absolute;
   inset: 0;
   background: inherit;
-  /* Inside the photo's own filter, so the two multiply: about 0.3. */
-  filter: saturate(var(--hero-saturation-left, 0.2));
+  /* Inside the photo's own filter, so the two multiply: about 0.65. */
+  filter: saturate(var(--hero-saturation-left, 0.6));
   -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
   mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
 }
@@ -1309,8 +1309,8 @@ section .highlight-title::after {
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--hero-wash) 78%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 70%, transparent) 35%,
+      color-mix(in srgb, var(--hero-wash) 40%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 36%, transparent) 35%,
       color-mix(in srgb, var(--hero-wash) 45%, transparent) 62%,
       color-mix(in srgb, var(--hero-wash) 22%, transparent) 85%
     ),
@@ -1353,9 +1353,9 @@ section .highlight-title::after {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    background: color-mix(in srgb, var(--hero-wash) 42%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(0.7);
-    backdrop-filter: blur(16px) saturate(0.7);
+    background: color-mix(in srgb, var(--hero-wash) 58%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 }
 
