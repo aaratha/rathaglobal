@@ -147,27 +147,58 @@ interface LicenseFiles {
   files: string[]
 }
 
-// Where a license's own files say whose copy they are: download-product
-// replaces it with the downloader's seat number (license_seats'
-// license_number, e.g. RG-3F9C2A1B-01), in .txt and .csv files and in the
-// text of .xlsx workbooks (sheets, headers and footers, properties).
+// Placeholders a license's own files can carry, filled in per download
+// in .txt and .csv files and in the text of .xlsx workbooks (sheets,
+// headers and footers, properties):
+//   {{license_number}}  the downloader's seat number (license_seats'
+//                       license_number, e.g. RG-3F9C2A1B-01)
+//   {{licensee}}        the license's licensee (licenses.licensee, the
+//                       organization the license was agreed with)
+//   {{named_user}}      the downloader: their profile's full name, or
+//                       their email if it has none
+// So the files themselves, a private LICENSE.txt included, never need a
+// client's or user's name written into them ahead of time.
 const LICENSE_NUMBER_PLACEHOLDER = '{{license_number}}'
+const LICENSEE_PLACEHOLDER = '{{licensee}}'
+const NAMED_USER_PLACEHOLDER = '{{named_user}}'
 
-async function fillLicenseNumber(name: string, bytes: Uint8Array, licenseNumber: string) {
+function escapeXml(text: string) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
+function replaceAllPlaceholders(text: string, values: Record<string, string>) {
+  let out = text
+  for (const [placeholder, value] of Object.entries(values)) {
+    out = out.replaceAll(placeholder, value)
+  }
+  return out
+}
+
+async function fillPlaceholders(name: string, bytes: Uint8Array, values: Record<string, string>) {
+  const placeholders = Object.keys(values)
   const lower = name.toLowerCase()
   if (lower.endsWith('.txt') || lower.endsWith('.csv')) {
     const text = new TextDecoder().decode(bytes)
-    if (!text.includes(LICENSE_NUMBER_PLACEHOLDER)) return bytes
-    return new TextEncoder().encode(text.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+    if (!placeholders.some((p) => text.includes(p))) return bytes
+    return new TextEncoder().encode(replaceAllPlaceholders(text, values))
   }
   if (lower.endsWith('.xlsx')) {
+    // Workbook text is XML, so names like "A & B" are escaped going in.
+    const xmlValues = Object.fromEntries(
+      Object.entries(values).map(([p, v]) => [p, escapeXml(v)]),
+    )
     const book = await JSZip.loadAsync(bytes)
     let changed = false
     for (const part of Object.keys(book.files)) {
       if (!part.endsWith('.xml')) continue
       const xml = await book.file(part)!.async('string')
-      if (!xml.includes(LICENSE_NUMBER_PLACEHOLDER)) continue
-      book.file(part, xml.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+      if (!placeholders.some((p) => xml.includes(p))) continue
+      book.file(part, replaceAllPlaceholders(xml, xmlValues))
       changed = true
     }
     return changed ? await book.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) : bytes
@@ -179,7 +210,8 @@ async function fillLicenseNumber(name: string, bytes: Uint8Array, licenseNumber:
 // their license has none (the usual case: carry on with the standard
 // download). A LICENSE.txt among the files is the license's own notice;
 // without one the standard notice is added. Either way the files carry
-// the downloader's own seat number (see fillLicenseNumber).
+// the downloader's own seat number, the licensee and the downloader's
+// name wherever they hold the placeholders (see fillPlaceholders).
 async function licenseFilesDownload(
   supabase: SupabaseClient,
   user: { id: string; email?: string },
@@ -196,6 +228,18 @@ async function licenseFilesDownload(
   if (!data) return null
   const licensed = data as LicenseFiles
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('full_name, company')
+    .eq('id', user.id)
+    .maybeSingle()
+  const userName = profile?.full_name || user.email || 'Licensed user'
+  const placeholders = {
+    [LICENSE_NUMBER_PLACEHOLDER]: licensed.license_number ?? 'N/A',
+    [LICENSEE_PLACEHOLDER]: licensed.licensee || profile?.company || 'N/A',
+    [NAMED_USER_PLACEHOLDER]: userName,
+  }
+
   const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
   const zip = new JSZip()
   let hasNotice = false
@@ -211,15 +255,9 @@ async function licenseFilesDownload(
     const name = path.split('/').pop()!
     if (name.toLowerCase() === 'license.txt') hasNotice = true
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    zip.file(name, await fillLicenseNumber(name, bytes, licensed.license_number ?? 'N/A'))
+    zip.file(name, await fillPlaceholders(name, bytes, placeholders))
   }
   if (!hasNotice) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name, company')
-      .eq('id', user.id)
-      .maybeSingle()
-    const userName = profile?.full_name || user.email || 'Licensed user'
     const organization = licensed.licensee || profile?.company || null
     zip.file(
       'LICENSE.txt',
