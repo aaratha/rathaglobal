@@ -675,7 +675,7 @@ const columns = computed(() =>
                     <div v-else class="product-buy">
                       <p class="product-price product-price-request">
                         Price on request
-                        <span class="product-price-fee">quoted by email</span>
+                        <span class="product-price-fee">quoted via email</span>
                       </p>
                       <div class="product-actions">
                         <CartToggle

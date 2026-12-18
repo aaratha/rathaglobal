@@ -220,8 +220,11 @@ header {
    border are just transparent, so the full-bleed box is there but invisible. */
 /* Quieter than the CTA beside it: same serif, smaller, with the count in
    a terracotta pill. */
+/* Centred as icon + badge together: the badge rises above the icon, so
+   the link sits a little lower than plain centring would put it. */
 .nav-cart {
   position: relative;
+  top: 0.15rem;
   display: inline-grid;
   place-items: center;
   align-self: center;
