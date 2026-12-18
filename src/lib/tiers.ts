@@ -8,19 +8,62 @@
 
 export type Tier = 'open' | 'professional' | 'enterprise'
 
+// One issue of the report and data. A pre-order edition isn't out yet:
+// it can be requested now and is delivered on release.
+export interface Edition {
+  id: string
+  label: string
+  preorder?: boolean
+}
+
+export const EDITIONS: Edition[] = [
+  { id: '2026-12', label: 'December 2026' },
+  { id: '2027-06', label: 'June 2027', preorder: true },
+]
+
+export const CURRENT_EDITION_ID = '2026-12'
+
+// Taking every edition a tier offers in one go. A rate, not a price.
+export const ALL_EDITIONS_DISCOUNT_PERCENT = 33
+
+export function editionLabel(id: string) {
+  const edition = EDITIONS.find((e) => e.id === id)
+  if (!edition) return id
+  return edition.preorder ? `${edition.label} (pre-order)` : edition.label
+}
+
 export interface TierInfo {
   tier: Tier
   label: string
+  // Who it's for, e.g. "1 named user".
+  users: string
   // Who it's for and which editions, e.g. "1 named user · December 2026 edition".
   sublabel: string
+  // Edition ids this tier can be bought or requested for. More than one
+  // shows edition tabs on its Publications column (only Enterprise, for now).
+  editions: string[]
 }
 
 export const TIERS: TierInfo[] = [
-  { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone · December 2026 edition' },
-  { tier: 'professional', label: 'Professional', sublabel: '1 named user · December 2026 edition' },
+  {
+    tier: 'open',
+    label: 'Open Access',
+    users: 'Free for everyone',
+    sublabel: 'Free for everyone · December 2026 edition',
+    editions: ['2026-12'],
+  },
+  {
+    tier: 'professional',
+    label: 'Professional',
+    users: '1 named user',
+    sublabel: '1 named user · December 2026 edition',
+    editions: ['2026-12'],
+  },
   {
     tier: 'enterprise',
     label: 'Enterprise',
+    users: 'Up to 10 named users',
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
+    editions: ['2026-12', '2027-06'],
   },
 ]

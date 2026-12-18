@@ -55,37 +55,46 @@ async function claimEvent(event: Stripe.Event): Promise<boolean> {
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   const userId = session.metadata?.user_id
-  const productId = session.metadata?.product_id
-
-  if (!userId || !productId || session.payment_status !== 'paid') {
+  // product_ids (comma-separated) since the cart; product_id alone for
+  // sessions created before it.
+  const requestedIds = (session.metadata?.product_ids ?? session.metadata?.product_id ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+  if (!userId || requestedIds.length === 0 || session.payment_status !== 'paid') {
     console.error('checkout.session.completed missing metadata or unpaid:', session.id)
     return
   }
 
-  // Re-loads the product fresh rather than trusting metadata beyond the
-  // two ids - also protects against the product being retiered or
-  // unpublished between session creation and this event arriving.
-  const { data: product, error: productError } = await supabaseAdmin
+  // Re-loads the products fresh rather than trusting metadata beyond the
+  // ids - also protects against a product being retiered or unpublished
+  // between session creation and this event arriving.
+  const { data: products, error: productError } = await supabaseAdmin
     .from('products')
     .select('id, tier, stripe_price_id')
-    .eq('id', productId)
-    .maybeSingle()
-  if (productError || !product || product.tier !== 'professional' || !product.stripe_price_id) {
-    console.error('checkout.session.completed for an ineligible product:', productId)
-    return
+    .in('id', requestedIds)
+  if (productError) throw productError
+  const eligible = (products ?? []).filter((p) => p.tier === 'professional' && p.stripe_price_id)
+  for (const id of requestedIds) {
+    if (!eligible.some((p) => p.id === id)) {
+      console.error('checkout.session.completed for an ineligible product:', id, session.id)
+    }
   }
+  if (eligible.length === 0) return
 
   const paymentIntentId =
     typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
 
-  // Bundle expansion mirrors claim_license_seat() in schema.sql: grant the
+  // Bundle expansion mirrors claim_license_seat() in schema.sql: grant each
   // product itself plus everything bundle_items says it includes.
+  const eligibleIds = eligible.map((p) => p.id)
   const { data: bundleItems } = await supabaseAdmin
     .from('bundle_items')
     .select('item_product_id')
-    .eq('bundle_product_id', product.id)
-
-  const productIds = [product.id, ...(bundleItems ?? []).map((row) => row.item_product_id)]
+    .in('bundle_product_id', eligibleIds)
+  const productIds = [
+    ...new Set([...eligibleIds, ...(bundleItems ?? []).map((row) => row.item_product_id)]),
+  ]
 
   const { error } = await supabaseAdmin.from('purchases').upsert(
     productIds.map((id) => ({

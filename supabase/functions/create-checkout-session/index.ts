@@ -13,10 +13,12 @@
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
-// Called from ProductsView.vue's buyNow() via
-// supabase.functions.invoke('create-checkout-session', { body: { slug } }),
-// which forwards the signed-in user's JWT as the Authorization header
-// automatically. One product per session - there's no cart in this UI.
+// Called from PublicationsView.vue's buyNow() with { slug } (one item) and
+// from CartView.vue with { slugs: [...] } (the cart's Buy now section), via
+// supabase.functions.invoke, which forwards the signed-in user's JWT as
+// the Authorization header automatically. Every item must pass the same
+// checks; one Checkout Session covers them all, and stripe-webhook grants
+// each one (metadata.product_ids).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -37,6 +39,9 @@ const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'
 // product-files bucket (grr-report's final PDF wasn't at launch), so nobody
 // can pay for something they can't download yet. Enterprise and Open items
 // are excluded separately below, by tier, whatever this list says.
+// More than this in one checkout is almost certainly a mistake.
+const MAX_ITEMS = 10
+
 const SELF_SERVE_SLUGS = new Set(
   (Deno.env.get('SELF_SERVE_SLUGS') ?? '')
     .split(',')
@@ -75,36 +80,72 @@ Deno.serve(async (req) => {
     }
     const user = userData.user
 
-    const { slug } = await req.json()
-    if (typeof slug !== 'string' || !slug) {
+    const body = await req.json()
+    // A cart checkout sends slugs (and returns to the cart if cancelled).
+    const fromCart = Array.isArray(body?.slugs)
+    const requested: unknown[] = fromCart ? body.slugs : [body?.slug]
+    const slugs = [...new Set(requested.filter((v): v is string => typeof v === 'string' && v !== ''))]
+    if (slugs.length === 0) {
       return jsonResponse({ error: 'Missing slug.' }, 400)
     }
+    if (slugs.length > MAX_ITEMS) {
+      return jsonResponse({ error: `At most ${MAX_ITEMS} items per checkout.` }, 400)
+    }
 
-    const { data: product, error: productError } = await supabase
+    const { data: found, error: productError } = await supabase
       .from('products')
-      .select('id, name, tier, stripe_price_id')
-      .eq('slug', slug)
-      .maybeSingle()
-    if (productError || !product) {
+      .select('id, slug, name, tier, stripe_price_id')
+      .in('slug', slugs)
+    if (productError || !found || found.length !== slugs.length) {
       return jsonResponse({ error: 'Product not found.' }, 404)
     }
+
     // Explicit tier check, not just "a price id happens to be set" - this
     // is the line that keeps Open (free) and Enterprise (negotiated,
     // manual) out of self-serve checkout even if a price id ever ends up
     // on one of those rows by mistake. SELF_SERVE_SLUGS narrows it
     // further, to just the Pro report, for now.
-    if (product.tier !== 'professional' || !product.stripe_price_id || !SELF_SERVE_SLUGS.has(slug)) {
-      return jsonResponse({ error: 'This item is not available for self-serve purchase.' }, 400)
+    const notForSale = found.filter(
+      (p) => p.tier !== 'professional' || !p.stripe_price_id || !SELF_SERVE_SLUGS.has(p.slug),
+    )
+    if (notForSale.length > 0) {
+      return jsonResponse(
+        {
+          error: `${notForSale.map((p) => p.name).join(', ')} ${notForSale.length === 1 ? 'is' : 'are'} not available for self-serve purchase.`,
+        },
+        400,
+      )
     }
 
-    const { data: existingPurchase } = await supabase
+    // A bundle in the same order already includes its items - charge for
+    // the bundle only, rather than twice.
+    const { data: bundleRows } = await supabase
+      .from('bundle_items')
+      .select('bundle_product_id, item_product_id')
+      .in(
+        'bundle_product_id',
+        found.map((p) => p.id),
+      )
+    const coveredByBundle = new Set((bundleRows ?? []).map((row) => row.item_product_id))
+    const products = found
+      .filter((p) => !coveredByBundle.has(p.id))
+      .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
+
+    const { data: existingPurchases } = await supabase
       .from('purchases')
       .select('product_id')
       .eq('user_id', user.id)
-      .eq('product_id', product.id)
-      .maybeSingle()
-    if (existingPurchase) {
-      return jsonResponse({ error: 'You already own this item.' }, 400)
+      .in(
+        'product_id',
+        products.map((p) => p.id),
+      )
+    if (existingPurchases && existingPurchases.length > 0) {
+      const owned = new Set(existingPurchases.map((row) => row.product_id))
+      const names = products.filter((p) => owned.has(p.id)).map((p) => p.name)
+      return jsonResponse(
+        { error: `You already own ${names.join(', ')}.`, code: 'already_owned' },
+        400,
+      )
     }
 
     // The download is stamped "Licensed to <full name>" (download-product),
@@ -135,6 +176,17 @@ Deno.serve(async (req) => {
     // configured there. The Terms of Service link is the site's one
     // combined Terms page (not the Subscription and License Terms PDF,
     // which isn't public - see notices.ts for the same substitution).
+    const names = products.map((p) => p.name)
+    const nameList =
+      names.length <= 1
+        ? (names[0] ?? '')
+        : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+    // product_ids is what stripe-webhook reads; product_id stays for a
+    // single item so the metadata reads the same as before carts.
+    const productIds = products.map((p) => p.id).join(',')
+    const metadata: Record<string, string> = { user_id: user.id, product_ids: productIds }
+    if (products.length === 1) metadata.product_id = products[0]!.id
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       // Card (which includes Apple Pay and Google Pay) and Link only - all
@@ -144,13 +196,13 @@ Deno.serve(async (req) => {
       // has "paid" waiting days for access. stripe-webhook still handles
       // checkout.session.async_payment_succeeded in case this changes.
       payment_method_types: ['card', 'link'],
-      line_items: [{ price: product.stripe_price_id, quantity: 1 }],
+      line_items: products.map((p) => ({ price: p.stripe_price_id!, quantity: 1 })),
       customer_email: user.email,
       client_reference_id: user.id,
-      metadata: { user_id: user.id, product_id: product.id },
+      metadata,
       payment_intent_data: {
-        metadata: { user_id: user.id, product_id: product.id },
-        description: `${product.name} — Ratha Global`,
+        metadata,
+        description: `${names.join('; ')} — Ratha Global`.slice(0, 1000),
       },
       consent_collection: { terms_of_service: 'required' },
       // The refund/liability sentence restates Terms v1.1 sections 3.5 and
@@ -162,10 +214,10 @@ Deno.serve(async (req) => {
       // checking with Aseem/counsel first.
       custom_text: {
         terms_of_service_acceptance: {
-          message: `I agree to the [Ratha Global Terms of Service](${siteUrl}/terms), which include the license terms for ${product.name}.`,
+          message: `I agree to the [Ratha Global Terms of Service](${siteUrl}/terms), which include the license terms for ${nameList}.`,
         },
         submit: {
-          message: `${product.name} — a one-time purchase for one named user (you), personalized to your name and license. Provided "as is," with no warranty as to accuracy or fitness for any purpose. Fees are non-refundable once access is provided, except for a release delay of more than 60 days or where required by law.`,
+          message: `${nameList} — a one-time purchase for one named user (you), personalized to your name and license. Provided "as is," with no warranty as to accuracy or fitness for any purpose. Fees are non-refundable once access is provided, except for a release delay of more than 60 days or where required by law.`,
         },
       },
       // {CHECKOUT_SESSION_ID} is filled in by Stripe. The thank-you page
@@ -173,7 +225,7 @@ Deno.serve(async (req) => {
       // carry stripe_checkout_session_id) and waits for the webhook to
       // write them.
       success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/publications?checkout=cancelled`,
+      cancel_url: `${siteUrl}${fromCart ? '/cart' : '/publications'}?checkout=cancelled`,
     })
 
     return jsonResponse({ url: session.url })

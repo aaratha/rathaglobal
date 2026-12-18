@@ -125,6 +125,17 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
+    // Public: anyone can fill a cart and request access; checking out the
+    // Buy now part asks them to sign in (CartView).
+    {
+      path: '/cart',
+      component: () => import('../views/CartView.vue'),
+      meta: {
+        title: 'Your cart | Ratha Global',
+        description: 'Reports and data you have picked from Ratha Global.',
+        noindex: true,
+      },
+    },
     {
       path: '/products',
       redirect: '/publications',

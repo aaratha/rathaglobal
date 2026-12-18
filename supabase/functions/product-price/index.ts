@@ -119,6 +119,11 @@ Deno.serve(async (req) => {
       formatted: formatAmount(price.unit_amount, currency),
       list_formatted: listAmount === null ? null : formatAmount(listAmount, currency),
       fee_percent: listAmount === null ? null : PAYMENT_FEE_PERCENT,
+      // The same, in the currency's smallest unit (cents), so the cart can
+      // add several items up.
+      amount: price.unit_amount,
+      list_amount: listAmount,
+      currency,
     })
   } catch (err) {
     console.error('product-price error', err)

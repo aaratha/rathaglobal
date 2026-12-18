@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+import { useCart } from '../composables/useCart'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 const props = defineProps<{ logoReveal?: number }>()
@@ -9,6 +10,8 @@ const props = defineProps<{ logoReveal?: number }>()
 const menuOpen = ref(false)
 const route = useRoute()
 const { user } = useAuth()
+// Shown beside the CTA only once something is in the cart.
+const { count: cartCount } = useCart()
 
 function closeMenu() {
   menuOpen.value = false
@@ -79,6 +82,13 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
       </RouterLink>
 
       <div class="nav-right">
+        <RouterLink
+          v-if="cartCount > 0"
+          to="/cart"
+          class="nav-cart"
+          :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`"
+          >CART <span class="nav-cart-count">{{ cartCount }}</span></RouterLink
+        >
         <RouterLink :to="ctaTo" class="nav-subscribe" :class="{ 'nav-subscribe-sticky': isSticky }"
           >{{ ctaLabel }}</RouterLink
         >
@@ -201,6 +211,36 @@ header {
    box doesn't also resize/reposition while its background fades in, which
    read as inconsistent sizing mid-transition. At rest the background and
    border are just transparent, so the full-bleed box is there but invisible. */
+/* Quieter than the CTA beside it: same serif, smaller, with the count in
+   a terracotta pill. */
+.nav-cart {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+}
+
+.nav-cart:hover,
+.nav-cart:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.nav-cart-count {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-terracotta);
+  color: var(--color-paper);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .nav-subscribe {
   display: flex;
   align-items: center;

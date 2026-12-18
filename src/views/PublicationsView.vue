@@ -5,7 +5,10 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
-import { TIERS, type Tier } from '../lib/tiers'
+import { CURRENT_EDITION_ID, TIERS, type Tier } from '../lib/tiers'
+import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
+import { useCart } from '../composables/useCart'
+import EditionTabs from '../components/edition-tabs.vue'
 
 // Labels, users and editions come from lib/tiers.ts, shared with
 // SubscribeView's comparison table. bundleNote is for anything the
@@ -15,7 +18,29 @@ import { TIERS, type Tier } from '../lib/tiers'
 // it.) None needed right now.
 const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
 
-const TIER_COLUMNS = TIERS.map((t) => ({ ...t, bundleNote: BUNDLE_NOTES[t.tier] }))
+// One image per tier, beside its row: the Open Access report's cover, the
+// headline chart for Professional, and the 218-economy map for Enterprise
+// (the matrix and corridors). All from the published Open Access report.
+const TIER_IMAGES: Record<Tier, { src: string; alt: string }> = {
+  open: {
+    src: '/images/publications/open-access-cover.jpg',
+    alt: 'Cover of the Global Remittances Report No. 1, December 2026',
+  },
+  professional: {
+    src: '/images/publications/professional-chart.jpg',
+    alt: 'Chart: remittances to low- and middle-income countries compared with foreign direct investment and official development assistance, 2000-2025',
+  },
+  enterprise: {
+    src: '/images/publications/enterprise-map.jpg',
+    alt: 'World map of the eleven country groups covering 218 economies',
+  },
+}
+
+const TIER_COLUMNS = TIERS.map((t) => ({
+  ...t,
+  bundleNote: BUNDLE_NOTES[t.tier],
+  image: TIER_IMAGES[t.tier],
+}))
 
 interface Product {
   id: string
@@ -66,21 +91,31 @@ const products = ref<Product[]>([])
 // content is the same in both tiers - see CLAUDE.local.md section 3).
 const bundleItemsByBundleId = ref<Map<string, Product[]>>(new Map())
 const ownedIds = ref<Set<string>>(new Set())
-// Keyed by slug - fetched live from Stripe (product-price Edge Function)
-// for self-serve items only, so a price is never hardcoded in this public
-// repository (CLAUDE.local.md section 1, rule 3).
-// The list price is shown with the payment service fee beside it; the
-// total (what Stripe's page then charges) is the fallback when
-// product-price can't split the two.
-interface LivePrice {
-  // What the card is charged, fee included.
-  total: string
-  // The list price and the fee on top of it, when product-price could
-  // split them (null = show the total with "Includes payment service fees").
-  list: string | null
-  feePercent: number | null
-}
+// Keyed by slug - fetched live from Stripe for self-serve items only (see
+// lib/livePrices.ts).
 const prices = ref<Record<string, LivePrice>>({})
+
+// Everything that isn't bought on the spot goes in the cart: CartView
+// splits it into Buy now (sold online) and Request access (everything
+// else, sent to us by email).
+const cart = useCart()
+
+// Which edition(s) each tier's column is showing, from its edition tabs
+// (only tiers with more than one edition have tabs - Enterprise, for now).
+// What's added to the cart from that column carries this choice.
+const editionChoice = ref<Record<Tier, string[]>>({
+  open: [CURRENT_EDITION_ID],
+  professional: [CURRENT_EDITION_ID],
+  enterprise: [CURRENT_EDITION_ID],
+})
+
+function columnTier(product: Pick<Product, 'tier'>): Tier {
+  return product.tier ?? 'professional'
+}
+
+function addToCart(product: Product) {
+  cart.add(product.slug, editionChoice.value[columnTier(product)])
+}
 const loading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
@@ -169,19 +204,8 @@ onMounted(async () => {
   )
   await Promise.all(
     candidates.map(async (product) => {
-      const { data } = await supabase.functions.invoke('product-price', {
-        body: { slug: product.slug },
-      })
-      if (data?.formatted) {
-        prices.value = {
-          ...prices.value,
-          [product.slug]: {
-            total: data.formatted,
-            list: data.list_formatted ?? null,
-            feePercent: data.fee_percent ?? null,
-          },
-        }
-      }
+      const price = await fetchLivePrice(product.slug)
+      if (price) prices.value = { ...prices.value, [product.slug]: price }
     }),
   )
 
@@ -201,12 +225,6 @@ const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
 function isOwned(productId: string) {
   return ownedIds.value.has(productId)
-}
-
-function contactMailto(name: string) {
-  const subject = `Access inquiry – ${name}`
-  const body = `Hi Ratha Global team,\n\nI'd like to access ${name}. Could you send pricing and next steps?\n\nThanks,`
-  return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
 // Redirects to Stripe-hosted Checkout - the actual purchases row only
@@ -309,12 +327,11 @@ const columns = computed(() =>
           </RouterLink>
         </div>
         <p>
-          The Open Access report is free to download, no account needed. Professional and
-          Enterprise items need a free account.
+          The Open Access report is free to download, no account needed.
           <template v-if="hasSelfServe">
-            Items with a price below can be bought online by card; others are arranged by email.
+            Items with a price below can be bought online by card, with a free account.
           </template>
-          <template v-else>They are arranged by email for now.</template>
+          Add anything else to your cart to request access, and we'll reply by email.
           For what the report and database cover, see
           <RouterLink to="/subscribe">Global Remittances Report &amp; Database</RouterLink>.
           Professional and Enterprise downloads are personalized to your name and license.
@@ -338,10 +355,27 @@ const columns = computed(() =>
         <p v-else-if="products.length === 0">No products are available right now.</p>
         <div v-else class="product-board-wrap">
           <div class="product-board">
-            <div v-for="column in columns" :key="column.tier" class="product-column">
+            <div
+              v-for="column in columns"
+              :key="column.tier"
+              class="product-column"
+              :class="`product-column-${column.tier}`"
+            >
+              <figure class="product-column-image">
+                <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
+              </figure>
               <div class="product-column-header">
                 <h2 class="product-column-title">{{ column.label }}</h2>
-                <p class="product-column-sublabel">{{ column.sublabel }}</p>
+                <p class="product-column-sublabel">
+                  {{ column.editions.length > 1 ? column.users : column.sublabel }}
+                </p>
+                <EditionTabs
+                  v-if="column.editions.length > 1"
+                  v-model="editionChoice[column.tier]"
+                  :editions="column.editions"
+                  :label="`${column.label} editions`"
+                  class="product-column-editions"
+                />
               </div>
 
               <div class="product-column-body">
@@ -366,11 +400,36 @@ const columns = computed(() =>
                     <!-- The Open Access download is the column's own button, at the
                          bottom like the bundle buttons in the other columns. -->
                     <template v-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
-                    <!-- Signed out, but on sale online: show the same live price a
-                         signed-in visitor sees, with sign-up as the way to buy. -->
-                    <template v-else-if="!user && isSelfServe(product)">
+                    <RouterLink
+                      v-else-if="user && product.content_url"
+                      :to="`/publications/${product.slug}`"
+                      class="button product-item-cta"
+                    >
+                      Preview &amp; download
+                    </RouterLink>
+                    <RouterLink
+                      v-else-if="isOwned(product.id)"
+                      to="/account/owned"
+                      class="product-text-link"
+                    >
+                      View in your account<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </RouterLink>
+                    <!-- On sale online: the live price, Buy now (or sign up to buy,
+                         signed out), and the cart as the other way to buy it. -->
+                    <template v-else-if="isSelfServe(product)">
                       <div class="product-buy-row">
-                        <RouterLink :to="signupToBuy(product.slug)" class="button product-item-cta">
+                        <button
+                          v-if="user"
+                          type="button"
+                          class="button product-item-cta"
+                          :disabled="buying === product.slug"
+                          @click="buyNow(product)"
+                        >
+                          {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
+                        </button>
+                        <RouterLink v-else :to="signupToBuy(product.slug)" class="button product-item-cta">
                           Sign up to buy
                         </RouterLink>
                         <p class="product-price">
@@ -390,65 +449,26 @@ const columns = computed(() =>
                         </p>
                       </div>
                       <p class="product-secure-note">
-                        Free account, then secure card payment by Stripe.
+                        <template v-if="user">
+                          Secure card payment by Stripe. Download right after paying.
+                        </template>
+                        <template v-else>Free account, then secure card payment by Stripe.</template>
                       </p>
-                    </template>
-                    <RouterLink
-                      v-else-if="!user"
-                      :to="{ path: '/signup', query: { redirect: '/publications' } }"
-                      class="product-text-link"
-                    >
-                      Sign up for pricing and access<span
-                        class="product-text-link-arrow"
-                        aria-hidden="true"
-                        >&nbsp;&rarr;</span
+                      <RouterLink v-if="cart.has(product.slug)" to="/cart" class="product-text-link"
+                        >In cart · view cart<span class="product-text-link-arrow" aria-hidden="true"
+                          >&nbsp;&rarr;</span
+                        ></RouterLink
                       >
-                    </RouterLink>
-                    <RouterLink
-                      v-else-if="product.content_url"
-                      :to="`/publications/${product.slug}`"
-                      class="button product-item-cta"
-                    >
-                      Preview &amp; download
-                    </RouterLink>
-                    <RouterLink
-                      v-else-if="isOwned(product.id)"
-                      to="/account/owned"
-                      class="product-text-link"
-                    >
-                      View in your account<span class="product-text-link-arrow" aria-hidden="true"
-                        >&nbsp;&rarr;</span
+                      <button
+                        v-else
+                        type="button"
+                        class="product-text-link product-link-button"
+                        @click="addToCart(product)"
                       >
-                    </RouterLink>
-                    <template v-else-if="isSelfServe(product)">
-                      <div class="product-buy-row">
-                        <button
-                          type="button"
-                          class="button product-item-cta"
-                          :disabled="buying === product.slug"
-                          @click="buyNow(product)"
+                        Add to cart<span class="product-text-link-arrow" aria-hidden="true"
+                          >&nbsp;&rarr;</span
                         >
-                          {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
-                        </button>
-                        <p class="product-price">
-                          <template v-if="prices[product.slug]?.list">
-                            <span class="product-price-line">
-                              {{ prices[product.slug]?.list }}
-                              <span class="product-price-fee"
-                                >+ {{ prices[product.slug]?.feePercent }}% payment service fee</span
-                              >
-                            </span>
-                          </template>
-                          <template v-else>
-                            {{ prices[product.slug]?.total }}
-                            <span class="product-price-terms">Includes payment service fees</span>
-                          </template>
-                          <span class="product-price-terms">One-time purchase, 1 named user</span>
-                        </p>
-                      </div>
-                      <p class="product-secure-note">
-                        Secure card payment by Stripe. Download right after paying.
-                      </p>
+                      </button>
                     </template>
                     <RouterLink
                       v-else-if="product.tier === 'open'"
@@ -461,11 +481,25 @@ const columns = computed(() =>
                         >&nbsp;&rarr;</span
                       >
                     </RouterLink>
-                    <a v-else class="product-text-link" :href="contactMailto(product.name)"
-                      >Request individually<span class="product-text-link-arrow" aria-hidden="true"
+                    <!-- Not sold online: requested from the cart. -->
+                    <RouterLink
+                      v-else-if="cart.has(product.slug)"
+                      to="/cart"
+                      class="product-text-link"
+                      >In cart · view cart<span class="product-text-link-arrow" aria-hidden="true"
                         >&nbsp;&rarr;</span
-                      ></a
+                      ></RouterLink
                     >
+                    <button
+                      v-else
+                      type="button"
+                      class="product-text-link product-link-button"
+                      @click="addToCart(product)"
+                    >
+                      Add to cart<span class="product-text-link-arrow" aria-hidden="true"
+                        >&nbsp;&rarr;</span
+                      >
+                    </button>
 
                     <div
                       v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
@@ -504,14 +538,7 @@ const columns = computed(() =>
               </div>
               <div v-else-if="column.bundle" class="product-column-bundle">
                 <RouterLink
-                  v-if="!user"
-                  :to="{ path: '/signup', query: { redirect: '/publications' } }"
-                  class="button product-cta"
-                >
-                  Sign up to request bundle
-                </RouterLink>
-                <RouterLink
-                  v-else-if="isOwned(column.bundle.id)"
+                  v-if="isOwned(column.bundle.id)"
                   to="/account/owned"
                   class="product-text-link"
                 >
@@ -520,7 +547,7 @@ const columns = computed(() =>
                   >
                 </RouterLink>
                 <button
-                  v-else-if="isSelfServe(column.bundle)"
+                  v-else-if="user && isSelfServe(column.bundle)"
                   type="button"
                   class="button product-cta"
                   :disabled="buying === column.bundle.slug"
@@ -528,9 +555,21 @@ const columns = computed(() =>
                 >
                   {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
                 </button>
-                <a v-else class="button product-cta" :href="contactMailto(column.bundle.name)">
-                  Request bundle
-                </a>
+                <RouterLink
+                  v-else-if="cart.has(column.bundle.slug)"
+                  to="/cart"
+                  class="button product-cta"
+                >
+                  In cart · view cart
+                </RouterLink>
+                <button
+                  v-else
+                  type="button"
+                  class="button product-cta"
+                  @click="addToCart(column.bundle)"
+                >
+                  Add bundle to cart
+                </button>
               </div>
             </div>
           </div>
@@ -579,76 +618,77 @@ section {
   margin-top: 0.6rem;
 }
 
-/* One cohesive comparison panel (single border, thin dividers between
-   columns) rather than three separate floating card-grids - closer to how
-   Linear/Vercel's pricing tables read as one object with three regions,
-   not an undifferentiated pile of cards. Horizontal scroll is a mobile
-   fallback for when the columns don't fit, not the primary interaction -
-   same scroll-shadow trick as SubscribeView's .feature-chart-wrap: two
-   "cover" gradients (attachment: local, scrolling with the content) sit
-   over two "shadow" gradients (attachment: scroll, pinned to the
-   viewport), so a shadow only shows on the edge there's actually more to
-   scroll to. */
+/* The tiers stacked one above another, each a full-width row: its image
+   on the left, then the heading, items and bundle action beside it. The
+   rows share one frame with dividers between them, so the page still
+   reads as one comparison. On narrow screens the image goes on top. */
 .product-board-wrap {
   margin-top: 2.25rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-  /* The border lives on this non-scrolling wrapper, not on .product-board
-     itself, so it reads as a fixed frame around the panel - otherwise it
-     scrolled away with the content, since .product-board is the element
-     that's actually wider than the viewport and moving. */
   border: 1px solid rgba(168, 137, 88, 0.35);
-  background-image:
-    linear-gradient(to right, var(--color-paper), rgba(243, 239, 230, 0)),
-    linear-gradient(to left, var(--color-paper), rgba(243, 239, 230, 0)),
-    radial-gradient(farthest-side at 0% 50%, rgba(23, 33, 31, 0.2), rgba(23, 33, 31, 0)),
-    radial-gradient(farthest-side at 100% 50%, rgba(23, 33, 31, 0.2), rgba(23, 33, 31, 0));
-  background-repeat: no-repeat;
-  background-size:
-    2.5rem 100%,
-    2.5rem 100%,
-    1rem 100%,
-    1rem 100%;
-  background-position:
-    left top,
-    right top,
-    left top,
-    right top;
-  background-attachment: local, local, scroll, scroll;
 }
 
 .product-board {
   display: flex;
+  flex-direction: column;
   background: var(--color-paper);
 }
 
-/* flex-shrink: 0 (plus the matching min-width) keeps each column at a
-   comfortable reading width on narrow screens instead of all three
-   squeezing evenly into whatever viewport width is available - that's
-   what .product-board-wrap's horizontal scroll is for. They still grow
-   to share any extra space evenly once there's room for all three. */
 .product-column {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 19rem;
-  flex-shrink: 0;
-  min-width: 19rem;
-  padding: 2.25rem 1.75rem;
-  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: 3rem;
+  padding: 3rem 2.75rem;
 }
 
-/* Wraps everything above the bundle CTA and grows to fill the column
-   (itself stretched to the tallest column's height, by .product-board's
-   default flex align-items) - that's what pins product-column-bundle to
-   the same baseline in every column, regardless of how many items a
-   given tier lists above it. */
-.product-column-body {
-  flex: 1;
+.product-column > :not(.product-column-image) {
+  grid-column: 2;
 }
 
 .product-column + .product-column {
-  border-left: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
+}
+
+.product-column-image {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+  margin: 0;
+}
+
+.product-column-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(168, 137, 88, 0.3);
+  box-shadow: 0 6px 18px rgba(23, 33, 31, 0.08);
+}
+
+/* The cover is a portrait page; keep it from towering over its row. */
+.product-column-open .product-column-image img {
+  max-width: 12rem;
+}
+
+@media (max-width: 760px) {
+  .product-column {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2rem 1.25rem;
+  }
+
+  .product-column > :not(.product-column-image) {
+    grid-column: 1;
+  }
+
+  .product-column-image {
+    grid-row: auto;
+    margin-bottom: 1.5rem;
+  }
+
+  .product-column-image img {
+    max-height: 12rem;
+    width: auto;
+    max-width: 100%;
+  }
 }
 
 .product-column-header {
@@ -736,30 +776,18 @@ section {
 }
 
 .product-column-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2rem 2.5rem;
 }
 
-/* A plain list row (divider between items, no border/shadow/hover-lift of
-   its own) - this is one region of a shared comparison panel, not a
-   standalone card competing for attention the way a catalog grid would. */
+/* A plain block in the tier's row (no border/shadow/hover-lift of its
+   own) - one region of a shared comparison panel, not a standalone card
+   competing for attention the way a catalog grid would. */
 .product-item {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 1.75rem 0;
-}
-
-.product-item:first-child {
-  padding-top: 0;
-}
-
-.product-item:last-child {
-  padding-bottom: 0;
-}
-
-.product-item + .product-item {
-  border-top: 1px solid rgba(168, 137, 88, 0.2);
 }
 
 .product-item-header {
@@ -867,9 +895,9 @@ section {
    full-width CTA per column, so it reads as the column's headline action
    next to product-item-cta's quieter buttons below. */
 .product-cta {
-  display: block;
-  width: 100%;
-  align-self: stretch;
+  display: inline-block;
+  min-width: 16rem;
+  align-self: flex-start;
   margin-top: 0.3rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
@@ -904,6 +932,26 @@ section {
   margin-top: 0.3rem;
   font-weight: 700;
   text-decoration: none;
+}
+
+.product-link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-terracotta);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.product-link-button:hover,
+.product-link-button:focus-visible {
+  color: var(--color-brass);
+}
+
+.product-column-editions {
+  margin-top: 1rem;
 }
 
 .product-text-link-arrow {
