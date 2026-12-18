@@ -1335,7 +1335,7 @@ section .highlight-title::after {
   justify-content: center;
   align-items: flex-start;
   /* Only a little more room than the text needs, on any screen width. */
-  padding: 4rem 3rem 4rem clamp(2.5rem, 7vw, 6rem);
+  padding: 4rem 2.75rem 4rem clamp(2.5rem, 7vw, 6rem);
 }
 
 /* Frosted glass behind the text, as the banner's whole left side, flush
@@ -1359,6 +1359,9 @@ section .highlight-title::after {
   }
 }
 
+/* Balanced wrapping shortens the lines but not the heading's box, so the
+   box is capped near the longest balanced line (in em, so it holds at
+   every size): the pane then ends just past the text. */
 .hero-pane {
   max-width: 40rem;
 }
@@ -1369,7 +1372,7 @@ section .highlight-title::after {
 }
 
 .hero h1 {
-  max-width: 40rem;
+  max-width: 14.6em;
   margin: 0;
   color: #f6f1e7;
   font-size: clamp(2rem, 2.9vw, 2.8rem);
