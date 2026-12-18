@@ -617,10 +617,11 @@ section {
   scroll-margin-top: 6rem;
 }
 
+/* Beside the site-wide back-to-top button (back-to-top.vue), not on it. */
 .pricing-fab {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: 5rem;
+  bottom: 1.25rem;
   z-index: 15;
   display: inline-flex;
   align-items: center;
@@ -651,16 +652,10 @@ section {
     0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-@media (min-width: 1024px) {
-  .pricing-fab {
-    right: 4rem;
-  }
-}
-
 @media (max-width: 640px) {
   .pricing-fab {
-    right: 1rem;
-    bottom: 1rem;
+    right: 5rem;
+    bottom: 1.25rem;
     padding: 0.65rem 1rem;
     font-size: 0.9rem;
   }

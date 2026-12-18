@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
@@ -328,43 +328,40 @@ async function buyNow(product: Product) {
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
-// Each tier shows a page of the report as tall as its card. The card's
-// height comes from its text (the page is positioned out of flow), so
-// measure it and size the page's width from the page's proportions.
-// Widening the page narrows the text and can make the card taller; only
-// accept a shrink when it's large, so a line wrapping back and forth
-// can't make this flip between two sizes. Below 1100px the page sits
-// above the text instead (CSS), and this width isn't used.
-const PAGE_ASPECT = 935 / 1210
-const pageWidths = new WeakMap<Element, number>()
+// Each tier's report page hangs beside its text, below the tier's
+// heading, at one size for every tier (CSS --page-width). The heading's
+// height varies (edition tabs can wrap), so measure it and pass it on as
+// --header-space for the page's top. Below 1100px the page is a small
+// thumbnail beside the heading instead (CSS), and this isn't used.
 const pageObserver =
   typeof ResizeObserver === 'undefined'
     ? null
     : new ResizeObserver((entries) => {
         for (const entry of entries) {
           const el = entry.target as HTMLElement
-          const style = getComputedStyle(el)
-          // The tier's heading runs full width above the page image, so
-          // the image gets the height below it.
           const header = el.querySelector<HTMLElement>('.product-column-header')
           const headerSpace = header
             ? header.offsetHeight + parseFloat(getComputedStyle(header).marginBottom)
             : 0
           el.style.setProperty('--header-space', `${headerSpace}px`)
-          const inner =
-            el.clientHeight -
-            parseFloat(style.paddingTop) -
-            parseFloat(style.paddingBottom) -
-            headerSpace
-          // At most a quarter of the card (and 24rem), so the text keeps room.
-          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-          const width = Math.round(Math.min(inner * PAGE_ASPECT, el.clientWidth * 0.25, 24 * rem))
-          const last = pageWidths.get(el)
-          if (last !== undefined && width <= last && last - width < 40) continue
-          pageWidths.set(el, width)
-          el.style.setProperty('--page-width', `${width}px`)
         }
+        scheduleEqualize()
       })
+
+// On wide screens every tier's card is as tall as the tallest one, so the
+// three read as a set. Narrower, they stack at their own heights.
+let equalizeFrame = 0
+function scheduleEqualize() {
+  if (!equalizeFrame) equalizeFrame = requestAnimationFrame(equalizeCards)
+}
+function equalizeCards() {
+  equalizeFrame = 0
+  const cards = [...tierEls.values()]
+  cards.forEach((el) => (el.style.minHeight = ''))
+  if (!window.matchMedia('(min-width: 1101px)').matches) return
+  const tallest = Math.max(...cards.map((el) => el.offsetHeight))
+  cards.forEach((el) => (el.style.minHeight = `${tallest}px`))
+}
 
 function observeColumn(el: unknown) {
   if (el instanceof HTMLElement) pageObserver?.observe(el)
@@ -372,185 +369,105 @@ function observeColumn(el: unknown) {
 
 onBeforeUnmount(() => pageObserver?.disconnect())
 
-// The board is a stage pinned in the window while the page scrolls past
-// a tall track. One tier is open at a time; the others are slim bars with
-// their names. Each tier gets its own stretch of the track: a still
-// deadzone, then (if it's taller than the stage) its content scrolling
-// with the page, another deadzone, then a hand-off zone. Crossing the
-// middle of a hand-off swaps the open tier with a timed animation (CSS
-// transitions), with some slack either side so it can't flutter. Nothing
-// outside the stage changes size, so the page itself never jumps.
-const trackEl = ref<HTMLElement | null>(null)
-const barEls = new Map<Tier, HTMLElement>()
-const panelEls = new Map<Tier, HTMLElement>()
-const innerEls = new Map<Tier, HTMLElement>()
+// The tiers are ordinary sections, one after another, as tall as their
+// content; the page scrolls through them freely. Two
+// touches of motion: each tier's report page drifts a little slower than
+// its text (parallax, from the scroll position), and each tier fades up
+// once as it first comes into view (a trigger, not tied to the scroll).
+// The tier links above say which tier is in view and jump to one.
+const tierEls = new Map<Tier, HTMLElement>()
+const revealed = ref(new Set<Tier>())
 const openTierId = ref<Tier>(TIER_COLUMNS[0]!.tier)
+const reduceMotion =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-interface DeckLayout {
-  order: Tier[]
-  bar: number
-  // Per tier: visible height when open, and how much more it scrolls.
-  shown: number[]
-  overflow: number[]
-  // Where each tier's stretch starts on the track, and the track's length.
-  starts: number[]
-  scroll: number
-  hold: number
-  handoff: number
-}
-let deck: DeckLayout | null = null
-let deckFrame = 0
-
-function registerPart(map: Map<Tier, HTMLElement>, tier: Tier, el: unknown) {
-  if (el instanceof HTMLElement) map.set(tier, el)
-  else map.delete(tier)
-}
+const revealObserver =
+  typeof IntersectionObserver === 'undefined'
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            const tier = (entry.target as HTMLElement).dataset.tier as Tier
+            revealed.value = new Set([...revealed.value, tier])
+            revealObserver?.unobserve(entry.target)
+          }
+        },
+        { threshold: 0.12 },
+      )
 
 function registerInner(tier: Tier, el: unknown) {
-  registerPart(innerEls, tier, el)
-  observeColumn(el)
-  if (el instanceof HTMLElement) deckResize?.observe(el)
+  if (el instanceof HTMLElement) {
+    tierEls.set(tier, el)
+    observeColumn(el)
+    if (reduceMotion || !revealObserver) revealed.value = new Set([...revealed.value, tier])
+    else revealObserver.observe(el)
+  } else {
+    tierEls.delete(tier)
+  }
 }
 
 function clamp(n: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, n))
 }
 
-function measureDeck() {
-  const track = trackEl.value
-  const order = columns.value.map((c) => c.tier)
-  if (!track || order.some((t) => !innerEls.get(t) || !barEls.get(t))) return
+let scrollFrame = 0
+function updateTiers() {
+  scrollFrame = 0
   const vh = window.innerHeight
-  // Bars are 3.5rem (CSS); read it from the font size, since the open
-  // tier's bar is folded to nothing.
-  const bar = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-  // While pinned the stage fills the window: the other tiers' bars, and
-  // the open tier in all the room left. Borders are whatever the stage's
-  // height has beyond its bars and panels.
-  const stageEl = track.firstElementChild as HTMLElement | null
-  const parts = order.reduce(
-    (sum, t) => sum + barEls.get(t)!.offsetHeight + (panelEls.get(t)?.offsetHeight ?? 0),
-    0,
-  )
-  const borders = Math.max(0, (stageEl?.offsetHeight ?? parts) - parts)
-  const room = Math.max(vh - (order.length - 1) * bar - borders, 240)
-  // Each open tier fills that room; a taller one scrolls through the rest.
-  const inners = order.map((t) => innerEls.get(t)!)
-  inners.forEach((el) => (el.style.minHeight = ''))
-  const heights = inners.map((el) => Math.max(el.offsetHeight, room))
-  inners.forEach((el) => (el.style.minHeight = `${room}px`))
-  const shown = heights.map(() => room)
-  const overflow = heights.map((h, i) => h - shown[i]!)
-  const hold = Math.round(vh * 0.25)
-  const handoff = Math.round(vh * 0.5)
-  const starts: number[] = []
-  let at = 0
-  order.forEach((_, i) => {
-    starts.push(at)
-    at += (i === 0 ? 0 : hold) + overflow[i]! + (i === order.length - 1 ? 0 : hold + handoff)
-  })
-  deck = { order, bar, shown, overflow, starts, scroll: at, hold, handoff }
-  // Stage: the bars plus the open tier (the window's height). Track: the
-  // stage plus the scroll it plays over.
-  const stage = (order.length - 1) * bar + room + borders
-  track.style.setProperty('--stage-height', `${Math.ceil(stage)}px`)
-  track.style.height = `${Math.ceil(stage + at)}px`
-  updateDeck()
-  applyAnchor()
-}
-
-function updateDeck() {
-  deckFrame = 0
-  const track = trackEl.value
-  if (!track || !deck) return
-  const { order, bar, shown, overflow, starts, hold, handoff } = deck
-  const x = clamp(-track.getBoundingClientRect().top, 0, deck.scroll)
-  const readFrom = (i: number) => starts[i]! + (i === 0 ? 0 : hold)
-  // The trigger between tier i and i+1: the middle of its hand-off zone.
-  const trigger = (i: number) => readFrom(i) + overflow[i]! + hold + handoff / 2
-  const slack = handoff * 0.3
-  let idx = Math.max(0, order.indexOf(openTierId.value))
-  while (idx < order.length - 1 && x > trigger(idx) + slack) idx++
-  while (idx > 0 && x < trigger(idx - 1) - slack) idx--
-  if (order[idx] !== openTierId.value) openTierId.value = order[idx]!
-  order.forEach((tier, i) => {
-    const isOpen = i === idx
-    barEls.get(tier)!.style.height = isOpen ? '0px' : `${bar}px`
-    panelEls.get(tier)!.style.height = isOpen ? `${shown[i]}px` : '0px'
-    // A tier taller than the stage scrolls with the page while open.
-    const offset = clamp(x - readFrom(i), 0, overflow[i]!)
-    innerEls.get(tier)!.style.transform = `translateY(${(-offset).toFixed(1)}px)`
-  })
-}
-
-function scheduleDeck() {
-  if (!deckFrame) deckFrame = requestAnimationFrame(updateDeck)
-}
-
-let measureFrame = 0
-function scheduleMeasure() {
-  if (!measureFrame) {
-    measureFrame = requestAnimationFrame(() => {
-      measureFrame = 0
-      measureDeck()
-    })
+  let inView: Tier | null = null
+  for (const [tier, el] of tierEls) {
+    const r = el.getBoundingClientRect()
+    if (r.top <= vh * 0.4 && r.bottom > vh * 0.4) inView = tier
+    if (reduceMotion) continue
+    // Below the middle of the window the page sits a little low and
+    // catches up as the tier scrolls to the middle, then drifts on ahead.
+    const offset = r.top + r.height / 2 - vh / 2
+    el.style.setProperty('--parallax', `${clamp(offset * 0.04, -24, 24).toFixed(1)}px`)
   }
+  if (inView && inView !== openTierId.value) openTierId.value = inView
 }
 
-const deckResize =
-  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
+function scheduleTiers() {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateTiers)
+}
 
-// Tap a bar: scroll to the start of that tier's stretch, just past the
-// deadzone, so it's fully open.
-// "Open Access" -> "open-access": the hash that opens that tier.
+// "Open Access" -> "open-access": each tier section's id, so
+// /publications#enterprise links straight to it.
 function tierAnchor(tier: Tier) {
   const label = TIER_COLUMNS.find((c) => c.tier === tier)?.label ?? tier
   return label.toLowerCase().replace(/\s+/g, '-')
 }
 
-function goToTier(tier: Tier) {
-  // Straight to history, not the router: the router would try to scroll
-  // to an element with that id, and the board's position is openTier's.
+function goToTier(tier: Tier, instant = false) {
+  const el = tierEls.get(tier)?.parentElement
+  if (!el) return
   window.history.replaceState(window.history.state, '', `#${tierAnchor(tier)}`)
-  openTier(tier)
-}
-
-// A link straight to a tier (/publications#enterprise) jumps there once
-// the board has been measured the first time.
-let pendingAnchor = true
-function applyAnchor() {
-  if (!pendingAnchor || !deck) return
-  pendingAnchor = false
-  const hash = route.hash.slice(1)
-  const tier = deck.order.find((t) => tierAnchor(t) === hash)
-  if (tier) openTier(tier, true)
-}
-
-function openTier(tier: Tier, instant = false) {
-  const track = trackEl.value
-  if (!track || !deck) return
-  const i = deck.order.indexOf(tier)
-  const y =
-    track.getBoundingClientRect().top + window.scrollY + deck.starts[i]! + (i === 0 ? 0 : deck.hold)
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: y, behavior: reduce || instant ? 'instant' : 'smooth' })
+  const y = el.getBoundingClientRect().top + window.scrollY
+  window.scrollTo({ top: y, behavior: reduceMotion || instant ? 'instant' : 'smooth' })
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', scheduleDeck, { passive: true })
-  window.addEventListener('resize', scheduleMeasure)
+  window.addEventListener('scroll', scheduleTiers, { passive: true })
+  window.addEventListener('resize', scheduleTiers)
 })
 
-watch(trackEl, (el) => {
-  if (el) scheduleMeasure()
+// The sections only exist once the products have loaded, after the
+// router's own scroll-to-hash has given up, so a link to a tier lands here.
+watch(loading, async (isLoading) => {
+  if (isLoading) return
+  await nextTick()
+  updateTiers()
+  const tier = TIER_COLUMNS.find((c) => `#${tierAnchor(c.tier)}` === route.hash)?.tier
+  if (tier) goToTier(tier, true)
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(deckFrame)
-  cancelAnimationFrame(measureFrame)
-  deckResize?.disconnect()
-  window.removeEventListener('scroll', scheduleDeck)
-  window.removeEventListener('resize', scheduleMeasure)
+  cancelAnimationFrame(scrollFrame)
+  cancelAnimationFrame(equalizeFrame)
+  revealObserver?.disconnect()
+  window.removeEventListener('scroll', scheduleTiers)
+  window.removeEventListener('resize', scheduleTiers)
 })
 
 const columns = computed(() =>
@@ -664,37 +581,22 @@ const columns = computed(() =>
               >{{ column.label }}</a
             >
           </nav>
-          <div ref="trackEl" class="product-board-track" data-fills-screen>
+          <div class="product-board-track">
             <div class="product-board-wrap">
               <div class="product-board">
                 <div
                   v-for="column in columns"
                   :key="column.tier"
+                  :id="tierAnchor(column.tier)"
                   class="product-column"
                   :class="`product-column-${column.tier}`"
                 >
-                  <button
-                    :ref="(el) => registerPart(barEls, column.tier, el)"
-                    type="button"
-                    class="product-column-bar"
-                    :tabindex="openTierId === column.tier ? -1 : 0"
-                    :aria-hidden="openTierId === column.tier"
-                    @click="openTier(column.tier)"
-                  >
-                    <span class="product-column-bar-label">{{ column.label }}</span>
-                    <span class="product-column-bar-meta">{{
-                      column.editions.length > 1 ? column.users : column.sublabel
-                    }}</span>
-                    <span class="product-column-bar-icon" aria-hidden="true"></span>
-                  </button>
-                  <div
-                    :ref="(el) => registerPart(panelEls, column.tier, el)"
-                    class="product-column-panel"
-                  >
+                  <div class="product-column-panel">
                     <div
                       :ref="(el) => registerInner(column.tier, el)"
                       class="product-column-inner"
-                      :inert="openTierId !== column.tier || undefined"
+                      :class="{ 'product-column-revealed': revealed.has(column.tier) }"
+                      :data-tier="column.tier"
                     >
                       <figure class="product-column-image">
                         <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
@@ -960,8 +862,8 @@ const columns = computed(() =>
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem 3.5rem;
-  margin: 0.5rem 0 1.75rem;
+  gap: 0.5rem 2.75rem;
+  margin: 2.5rem 0 1.75rem;
 }
 
 .tier-tab {
@@ -969,7 +871,7 @@ const columns = computed(() =>
   border-bottom: 2px solid transparent;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 1rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-decoration: none;
@@ -996,7 +898,7 @@ const columns = computed(() =>
   }
 
   .tier-tab {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     letter-spacing: 0.06em;
     white-space: nowrap;
   }
@@ -1054,134 +956,87 @@ section {
   background: var(--color-paper);
 }
 
-/* The stage pins at the top of the window for the length of the track
-   (see updateDeck); heights below are set per frame from the scroll. */
+/* The tiers, edge to edge out of the page's text column, with no
+   frame; their own side inset lines content up clear of the edges. */
 .product-board-track {
-  /* Edge to edge, out of the page's text column, with no frame: the tiers
-     are the screen while it's pinned. Its own side inset lines content up
-     clear of the edges. */
   --board-inset: max(2rem, 5vw);
   position: relative;
   width: 100vw;
-  margin-top: 2.25rem;
+  margin-top: 0;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
 .product-board-track > .product-board-wrap {
-  position: sticky;
-  top: 0;
   margin-top: 0;
-  background: var(--color-paper);
 }
 
-.product-column-panel {
+.product-column {
   overflow: hidden;
-  transition: height 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.product-column-inner {
-  transition: opacity 360ms ease 120ms;
-}
-
-/* Folded: the content fades first, then the panel closes. */
-.product-column-inner[inert] {
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .product-column-panel,
-  .product-column-bar,
-  .product-column-inner {
-    transition: none;
-  }
-}
-
-.product-column-bar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  width: 100%;
-  height: 3.5rem;
-  padding: 0 var(--board-inset, 2.75rem);
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--color-indigo);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    height 520ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    opacity 300ms ease,
-    background-color 180ms ease;
-}
-
-.product-column-bar[aria-hidden='true'] {
-  opacity: 0;
+  scroll-margin-top: 0;
 }
 
 .product-column + .product-column {
   border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
-.product-column-bar:hover,
-.product-column-bar:focus-visible {
-  background: #ebe4d6;
+/* Each tier fades up once as it first comes into view (see
+   revealObserver). */
+.product-column-inner > * {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition:
+    opacity 700ms ease,
+    transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.product-column-bar:focus-visible {
-  outline: 2px solid var(--color-indigo);
-  outline-offset: -2px;
+.product-column-revealed > * {
+  opacity: 1;
+  transform: none;
 }
 
-.product-column-bar-label {
-  font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 700;
-  white-space: nowrap;
+.product-column-revealed > .product-column-header {
+  transition-delay: 0ms;
 }
 
-.product-column-bar-meta {
-  overflow: hidden;
-  color: var(--color-moss);
-  font-size: 0.9rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.product-column-revealed > .product-column-body {
+  transition-delay: 120ms;
 }
 
-/* A small chevron: "open this tier". */
-.product-column-bar-icon {
-  flex: none;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-left: auto;
-  border-top: 1.5px solid currentColor;
-  border-left: 1.5px solid currentColor;
-  transform: translateY(-0.15rem) rotate(225deg);
+.product-column-revealed > .product-column-bundle {
+  transition-delay: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-column-inner > * {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .product-column-inner {
-  --page-width: 17rem;
+  /* One page size for every tier, scaling with the window. */
+  --page-width: clamp(15rem, 21vw, 21rem);
+  --page-height: calc(var(--page-width) * 1210 / 935);
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 2.5rem var(--board-inset, 2.75rem) 2rem
-    calc(var(--board-inset, 2.75rem) + var(--page-width) + 3rem);
+  /* At least as tall as the page beside it. */
+  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 8rem);
+  padding: 4rem var(--board-inset, 2.75rem) 4rem
+    calc(var(--board-inset, 2.75rem) + var(--page-width) + 4rem);
 }
 
 /* A report page, as tall as the card below its heading (see
    observeColumn). */
 .product-column-image {
   position: absolute;
-  top: calc(2.5rem + var(--header-space, 0px));
-  bottom: 2rem;
+  top: calc(4rem + var(--header-space, 0px));
   left: var(--board-inset, 2.75rem);
-  display: flex;
-  align-items: center;
   width: var(--page-width);
+  height: var(--page-height);
   margin: 0;
 }
 
@@ -1189,6 +1044,9 @@ section {
    little shorter and centred, never boxed in white. */
 .product-column-image img {
   display: block;
+  /* Parallax: drifts a little against the scroll (see updateTiers). */
+  transform: translateY(var(--parallax, 0px));
+  will-change: transform;
   width: 100%;
   height: auto;
   max-height: 100%;
@@ -1210,6 +1068,7 @@ section {
 @media (max-width: 1100px) {
   .product-column-inner {
     display: block;
+    min-height: 0;
     padding: 2.25rem var(--board-inset, 2rem);
   }
 
@@ -1218,11 +1077,13 @@ section {
     display: block;
     float: left;
     width: 4.75rem;
+    height: auto;
     margin: 0 1.25rem 1rem 0;
   }
 
   .product-column-image img {
     height: auto;
+    transform: none;
   }
 
   .product-column-inner .product-column-header {
@@ -1256,15 +1117,6 @@ section {
   .product-column-inner {
     padding: 2rem var(--board-inset, 1.25rem);
   }
-
-  .product-column-bar {
-    gap: 0.75rem;
-    padding: 0 var(--board-inset, 1.25rem);
-  }
-
-  .product-column-bar-label {
-    font-size: 1.05rem;
-  }
 }
 
 .product-column-header {
@@ -1275,7 +1127,7 @@ section {
   gap: 0.75rem 2rem;
   /* Out over the page image, so the open tier's name lines up with the
      folded tiers' names in their bars. */
-  margin: 0 0 2.25rem calc(-1 * (var(--page-width) + 3rem));
+  margin: 0 0 2.5rem calc(-1 * (var(--page-width) + 4rem));
 }
 
 /* Tier name and who it's for on one line. */
@@ -1358,6 +1210,13 @@ section {
   gap: 1.75rem 2rem;
 }
 
+/* Phones and narrow windows: one item per row in every tier. */
+@media (max-width: 900px) {
+  .product-column-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* A tier with featured items: its own item (Enterprise: the matrix)
    takes the left column at full height, and the rest stack on the right,
    each under a thin rule with a small eyebrow. */
@@ -1393,7 +1252,7 @@ section {
   color: var(--color-terracotta);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .product-column-list-featured {
     grid-template-columns: minmax(0, 1fr);
   }

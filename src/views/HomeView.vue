@@ -40,42 +40,16 @@ function onScroll() {
   window.requestAnimationFrame(updateParallax)
 }
 
-// Same pattern as SubscribeView's pricing FAB: a fixed bottom-right button
-// that only makes sense once its target has scrolled out of view - here,
-// that's the hero itself, rather than a specific section like Subscribe's
-// pricing table.
-const showBackToTopFab = ref(false)
-let heroVisibilityObserver: IntersectionObserver | null = null
-
-function scrollToTop() {
-  // Omitting `behavior` (rather than forcing 'smooth') lets it fall back to
-  // the global `html { scroll-behavior: smooth }` (App.vue), which itself
-  // turns off for prefers-reduced-motion - so this respects that
-  // automatically instead of overriding it.
-  window.scrollTo({ top: 0 })
-}
-
 onMounted(() => {
   measureHero()
   updateParallax()
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', measureHero)
-
-  if (heroEl.value) {
-    heroVisibilityObserver = new IntersectionObserver(
-      ([entry]) => {
-        showBackToTopFab.value = !entry!.isIntersecting
-      },
-      { threshold: 0 },
-    )
-    heroVisibilityObserver.observe(heroEl.value)
-  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', measureHero)
-  heroVisibilityObserver?.disconnect()
 })
 
 function parseFrontmatter(raw: string): Record<string, string> {
@@ -492,16 +466,6 @@ const latestPostDate = latestPostData.date
         <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>.
       </p>
     </section>
-
-    <button
-      v-if="showBackToTopFab"
-      type="button"
-      class="back-to-top-fab"
-      aria-label="Back to top"
-      @click="scrollToTop"
-    >
-      Back to top <span aria-hidden="true">&uarr;</span>
-    </button>
   </main>
 </template>
 
@@ -1360,54 +1324,4 @@ const latestPostDate = latestPostData.date
   }
 }
 
-/* Same floating-button treatment as SubscribeView's pricing FAB. */
-.back-to-top-fab {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 15;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.75rem 1.25rem;
-  border: 1px solid var(--color-terracotta);
-  border-radius: 999px;
-  background: var(--color-terracotta);
-  color: var(--color-paper);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.18),
-    0 1px 3px rgba(0, 0, 0, 0.1);
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    background 0.2s ease;
-}
-
-.back-to-top-fab:hover,
-.back-to-top-fab:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
-  transform: translateY(-2px);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-@media (min-width: 1024px) {
-  .back-to-top-fab {
-    right: 4rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .back-to-top-fab {
-    right: 1rem;
-    bottom: 1rem;
-    padding: 0.65rem 1rem;
-    font-size: 0.9rem;
-  }
-}
 </style>
