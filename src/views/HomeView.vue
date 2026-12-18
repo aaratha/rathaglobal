@@ -1245,7 +1245,8 @@ section .highlight-title::after {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  /* The pane as wide as its text needs; the photo takes the rest. */
+  grid-template-columns: minmax(0, auto) minmax(16rem, 1fr);
   overflow: hidden;
   width: 100vw;
   max-width: 100vw;
@@ -1333,33 +1334,33 @@ section .highlight-title::after {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  /* Nearer the left edge than the rows below: the vine runs behind the
-     banner, so the text needs no gutter for it here. */
-  padding: 3.5rem 3rem 3.5rem calc((100vw - min(100vw, 90rem)) / 2 + max(1.5rem, 4.5vw));
+  /* Only a little more room than the text needs, on any screen width. */
+  padding: 4rem 3rem 4rem clamp(2.5rem, 7vw, 6rem);
 }
 
-/* Frosted glass behind the text: the photo blurred and greyed through a
-   translucent pane of the wash, a fine light edge, and a soft drop
-   shadow lifting it off the banner. Without backdrop-filter, a denser
-   pane instead. */
-.hero-pane {
-  max-width: 46rem;
-  padding: 2.5rem 2.75rem 2.6rem;
-  border: 1px solid rgba(246, 241, 231, 0.16);
-  border-radius: 2px;
+/* Frosted glass behind the text, as the banner's whole left side, flush
+   with its top, bottom and left edges: the photo blurred and greyed
+   through a translucent pane of the wash, a fine light edge on its right,
+   and a soft shadow cast onto the photo. Without backdrop-filter, a
+   denser pane instead. */
+.hero-text {
+  border-right: 1px solid rgba(246, 241, 231, 0.16);
   background: color-mix(in srgb, var(--hero-wash) 82%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(246, 241, 231, 0.1),
-    0 2px 6px rgba(14, 20, 24, 0.18),
-    0 28px 64px rgba(14, 20, 24, 0.38);
+    inset -1px 0 0 rgba(246, 241, 231, 0.06),
+    18px 0 48px rgba(14, 20, 24, 0.32);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .hero-pane {
+  .hero-text {
     background: color-mix(in srgb, var(--hero-wash) 42%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(0.7);
     backdrop-filter: blur(16px) saturate(0.7);
   }
+}
+
+.hero-pane {
+  max-width: 40rem;
 }
 
 .hero .hero-kicker {
@@ -1445,7 +1446,7 @@ section .highlight-title::after {
 
 @media (max-width: 1024px) {
   .hero {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.5fr);
+    grid-template-columns: minmax(0, auto) minmax(12rem, 1fr);
   }
 
   .hero-text {
@@ -1462,11 +1463,8 @@ section .highlight-title::after {
   }
 
   .hero-text {
-    padding: 2rem 1rem;
-  }
-
-  .hero-pane {
-    padding: 1.75rem 1.5rem 1.9rem;
+    padding: 3rem 1.5rem 2.75rem;
+    border-right: none;
   }
 
   .hero-scrim {
