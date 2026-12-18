@@ -1276,7 +1276,7 @@ section .highlight-title::after {
      it (::after, moving with it) is fully opaque behind the text and
      fades out toward the right, so the flags are greyed where the text
      sits and in full colour around the cover. */
-  filter: saturate(var(--hero-saturation-right, 1.5));
+  filter: saturate(var(--hero-saturation-right, 1.1));
   will-change: transform;
 }
 
@@ -1293,7 +1293,7 @@ section .highlight-title::after {
 
 /* The wash behind the text: a slate grey drawn from the theme's primary
    (on the default palette, a dark grey with a trace of blue, #2a3036), not black. Strong
-   behind the text, gone by the cover. */
+   behind the text, a light shade by the cover. */
 .hero-scrim {
   --hero-wash: color-mix(in srgb, var(--color-indigo) 25%, #2c2f31);
   position: absolute;
@@ -1305,8 +1305,8 @@ section .highlight-title::after {
       90deg,
       color-mix(in srgb, var(--hero-wash) 90%, transparent) 0%,
       color-mix(in srgb, var(--hero-wash) 84%, transparent) 35%,
-      color-mix(in srgb, var(--hero-wash) 40%, transparent) 62%,
-      transparent 88%
+      color-mix(in srgb, var(--hero-wash) 45%, transparent) 62%,
+      color-mix(in srgb, var(--hero-wash) 22%, transparent) 85%
     ),
     linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 30%, transparent), transparent 40%);
 }
