@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
@@ -9,6 +9,7 @@ import { CURRENT_EDITION_ID, TIERS, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
 import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
+import CartToggle from '../components/cart-toggle.vue'
 
 // Labels, users and editions come from lib/tiers.ts, shared with
 // SubscribeView's comparison table. bundleNote is for anything the
@@ -27,12 +28,12 @@ const TIER_IMAGES: Record<Tier, { src: string; alt: string }> = {
     alt: 'Cover of the Global Remittances Report No. 1, December 2026',
   },
   professional: {
-    src: '/images/publications/professional-chart.jpg',
-    alt: 'Chart: remittances to low- and middle-income countries compared with foreign direct investment and official development assistance, 2000-2025',
+    src: '/images/publications/professional-chart-page.jpg',
+    alt: 'Report page: remittances to low- and middle-income countries compared with foreign direct investment and official development assistance, 2000-2025',
   },
   enterprise: {
-    src: '/images/publications/enterprise-map.jpg',
-    alt: 'World map of the eleven country groups covering 218 economies',
+    src: '/images/publications/enterprise-chart-page.jpg',
+    alt: 'Report page: small and fragile economies depend most on remittances, as a share of GDP',
   },
 }
 
@@ -116,6 +117,11 @@ function columnTier(product: Pick<Product, 'tier'>): Tier {
 function addToCart(product: Product) {
   cart.add(product.slug, editionChoice.value[columnTier(product)])
 }
+
+function toggleCart(product: Product) {
+  if (cart.has(product.slug)) cart.remove(product.slug)
+  else addToCart(product)
+}
 const loading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
@@ -130,20 +136,16 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
     : null,
 )
 
-// ?buy=<slug> is the purchase a visitor started before they had an
-// account: "Sign up to buy" sends them through sign-up (or log-in, or the
-// complete-profile page) with /publications?buy=<slug> as the return
-// address, so once they're back and signed in, checkout starts by itself
-// instead of making them find the item and click Buy again. Read once,
+// ?buy=<slug> is a Buy now that had to detour first: a signed-in buyer
+// with an incomplete profile goes through the complete-profile page with
+// /publications?buy=<slug> as the return address, so checkout starts by
+// itself once they're back. (Signed-out visitors buy through the cart,
+// whose checkout handles sign-up.) Read once,
 // then stripped like ?checkout= so a refresh doesn't start it twice.
 const pendingBuySlug = typeof route.query.buy === 'string' ? route.query.buy : null
 
 function buyReturnPath(slug: string) {
   return `/publications?buy=${encodeURIComponent(slug)}`
-}
-
-function signupToBuy(slug: string) {
-  return { path: '/signup', query: { redirect: buyReturnPath(slug) } }
 }
 
 const buyNotice = ref('')
@@ -277,6 +279,186 @@ function formatList(names: string[]): string {
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
+// Each tier shows a page of the report as tall as its card. The card's
+// height comes from its text (the page is positioned out of flow), so
+// measure it and size the page's width from the page's proportions.
+// Widening the page narrows the text and can make the card taller; only
+// accept a shrink when it's large, so a line wrapping back and forth
+// can't make this flip between two sizes. Below 1100px the page sits
+// above the text instead (CSS), and this width isn't used.
+const PAGE_ASPECT = 935 / 1210
+const pageWidths = new WeakMap<Element, number>()
+const pageObserver =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const el = entry.target as HTMLElement
+          const style = getComputedStyle(el)
+          const inner =
+            el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+          // Never more than 40% of the card, so the text keeps room.
+          const width = Math.round(Math.min(inner * PAGE_ASPECT, el.clientWidth * 0.4))
+          const last = pageWidths.get(el)
+          if (last !== undefined && width <= last && last - width < 40) continue
+          pageWidths.set(el, width)
+          el.style.setProperty('--page-width', `${width}px`)
+        }
+      })
+
+function observeColumn(el: unknown) {
+  if (el instanceof HTMLElement) pageObserver?.observe(el)
+}
+
+onBeforeUnmount(() => pageObserver?.disconnect())
+
+// The board is a stage pinned in the window while the page scrolls past
+// a tall track. One tier is open at a time; the others are slim bars with
+// their names. Each tier gets its own stretch of the track: a still
+// deadzone, then (if it's taller than the stage) its content scrolling
+// with the page, another deadzone, then a hand-off zone. Crossing the
+// middle of a hand-off swaps the open tier with a timed animation (CSS
+// transitions), with some slack either side so it can't flutter. Nothing
+// outside the stage changes size, so the page itself never jumps.
+const trackEl = ref<HTMLElement | null>(null)
+const barEls = new Map<Tier, HTMLElement>()
+const panelEls = new Map<Tier, HTMLElement>()
+const innerEls = new Map<Tier, HTMLElement>()
+const openTierId = ref<Tier>(TIER_COLUMNS[0]!.tier)
+
+interface DeckLayout {
+  order: Tier[]
+  bar: number
+  // Per tier: visible height when open, and how much more it scrolls.
+  shown: number[]
+  overflow: number[]
+  // Where each tier's stretch starts on the track, and the track's length.
+  starts: number[]
+  scroll: number
+  hold: number
+  handoff: number
+}
+let deck: DeckLayout | null = null
+let deckFrame = 0
+
+function registerPart(map: Map<Tier, HTMLElement>, tier: Tier, el: unknown) {
+  if (el instanceof HTMLElement) map.set(tier, el)
+  else map.delete(tier)
+}
+
+function registerInner(tier: Tier, el: unknown) {
+  registerPart(innerEls, tier, el)
+  observeColumn(el)
+  if (el instanceof HTMLElement) deckResize?.observe(el)
+}
+
+function clamp(n: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, n))
+}
+
+function measureDeck() {
+  const track = trackEl.value
+  const order = columns.value.map((c) => c.tier)
+  if (!track || order.some((t) => !innerEls.get(t) || !barEls.get(t))) return
+  const vh = window.innerHeight
+  // Bars are 3.5rem (CSS); read it from the font size, since the open
+  // tier's bar is folded to nothing.
+  const bar = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const room = Math.max(vh - (order.length - 1) * bar - 16, 240)
+  // Every tier is as tall as the tallest, so the stage doesn't change
+  // size from one to the next (measured without that, then applied).
+  const inners = order.map((t) => innerEls.get(t)!)
+  inners.forEach((el) => (el.style.minHeight = ''))
+  const tallest = Math.max(...inners.map((el) => el.offsetHeight))
+  inners.forEach((el) => (el.style.minHeight = `${tallest}px`))
+  const heights = order.map(() => tallest)
+  const shown = heights.map((h) => Math.min(h, room))
+  const overflow = heights.map((h, i) => h - shown[i]!)
+  const hold = Math.round(vh * 0.25)
+  const handoff = Math.round(vh * 0.5)
+  const starts: number[] = []
+  let at = 0
+  order.forEach((_, i) => {
+    starts.push(at)
+    at += (i === 0 ? 0 : hold) + overflow[i]! + (i === order.length - 1 ? 0 : hold + handoff)
+  })
+  deck = { order, bar, shown, overflow, starts, scroll: at, hold, handoff }
+  // Stage: the bars plus the tallest open tier. Track: the stage plus the
+  // scroll it plays over.
+  const stage = (order.length - 1) * bar + Math.max(...shown)
+  track.style.setProperty('--stage-height', `${Math.ceil(stage)}px`)
+  track.style.height = `${Math.ceil(stage + at)}px`
+  updateDeck()
+}
+
+function updateDeck() {
+  deckFrame = 0
+  const track = trackEl.value
+  if (!track || !deck) return
+  const { order, bar, shown, overflow, starts, hold, handoff } = deck
+  const x = clamp(-track.getBoundingClientRect().top, 0, deck.scroll)
+  const readFrom = (i: number) => starts[i]! + (i === 0 ? 0 : hold)
+  // The trigger between tier i and i+1: the middle of its hand-off zone.
+  const trigger = (i: number) => readFrom(i) + overflow[i]! + hold + handoff / 2
+  const slack = handoff * 0.3
+  let idx = Math.max(0, order.indexOf(openTierId.value))
+  while (idx < order.length - 1 && x > trigger(idx) + slack) idx++
+  while (idx > 0 && x < trigger(idx - 1) - slack) idx--
+  if (order[idx] !== openTierId.value) openTierId.value = order[idx]!
+  order.forEach((tier, i) => {
+    const isOpen = i === idx
+    barEls.get(tier)!.style.height = isOpen ? '0px' : `${bar}px`
+    panelEls.get(tier)!.style.height = isOpen ? `${shown[i]}px` : '0px'
+    // A tier taller than the stage scrolls with the page while open.
+    const offset = clamp(x - readFrom(i), 0, overflow[i]!)
+    innerEls.get(tier)!.style.transform = `translateY(${(-offset).toFixed(1)}px)`
+  })
+}
+
+function scheduleDeck() {
+  if (!deckFrame) deckFrame = requestAnimationFrame(updateDeck)
+}
+
+let measureFrame = 0
+function scheduleMeasure() {
+  if (!measureFrame) {
+    measureFrame = requestAnimationFrame(() => {
+      measureFrame = 0
+      measureDeck()
+    })
+  }
+}
+
+const deckResize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
+
+// Tap a bar: scroll to the start of that tier's stretch, just past the
+// deadzone, so it's fully open.
+function openTier(tier: Tier) {
+  const track = trackEl.value
+  if (!track || !deck) return
+  const i = deck.order.indexOf(tier)
+  const y = track.getBoundingClientRect().top + window.scrollY + deck.starts[i]! + (i === 0 ? 0 : deck.hold)
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: y, behavior: reduce ? 'instant' : 'smooth' })
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', scheduleDeck, { passive: true })
+  window.addEventListener('resize', scheduleMeasure)
+})
+
+watch(trackEl, (el) => {
+  if (el) scheduleMeasure()
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(deckFrame)
+  cancelAnimationFrame(measureFrame)
+  deckResize?.disconnect()
+  window.removeEventListener('scroll', scheduleDeck)
+  window.removeEventListener('resize', scheduleMeasure)
+})
+
 const columns = computed(() =>
   TIER_COLUMNS.map((column) => {
     const tierProducts = products.value.filter((p) =>
@@ -353,7 +535,11 @@ const columns = computed(() =>
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="products.length === 0">No products are available right now.</p>
-        <div v-else class="product-board-wrap">
+        <!-- A scroll track: the board pins while the page scrolls through
+             it, and the scroll position decides which tier is open (see
+             updateDeck). -->
+        <div v-else ref="trackEl" class="product-board-track">
+        <div class="product-board-wrap">
           <div class="product-board">
             <div
               v-for="column in columns"
@@ -361,14 +547,39 @@ const columns = computed(() =>
               class="product-column"
               :class="`product-column-${column.tier}`"
             >
+              <button
+                :ref="(el) => registerPart(barEls, column.tier, el)"
+                type="button"
+                class="product-column-bar"
+                :tabindex="openTierId === column.tier ? -1 : 0"
+                :aria-hidden="openTierId === column.tier"
+                @click="openTier(column.tier)"
+              >
+                <span class="product-column-bar-label">{{ column.label }}</span>
+                <span class="product-column-bar-meta">{{
+                  column.editions.length > 1 ? column.users : column.sublabel
+                }}</span>
+                <span class="product-column-bar-icon" aria-hidden="true"></span>
+              </button>
+              <div
+                :ref="(el) => registerPart(panelEls, column.tier, el)"
+                class="product-column-panel"
+              >
+              <div
+                :ref="(el) => registerInner(column.tier, el)"
+                class="product-column-inner"
+                :inert="openTierId !== column.tier || undefined"
+              >
               <figure class="product-column-image">
                 <img :src="column.image.src" :alt="column.image.alt" loading="lazy" />
               </figure>
               <div class="product-column-header">
-                <h2 class="product-column-title">{{ column.label }}</h2>
-                <p class="product-column-sublabel">
-                  {{ column.editions.length > 1 ? column.users : column.sublabel }}
-                </p>
+                <div class="product-column-heading">
+                  <h2 class="product-column-title">{{ column.label }}</h2>
+                  <p class="product-column-sublabel">
+                    {{ column.editions.length > 1 ? column.users : column.sublabel }}
+                  </p>
+                </div>
                 <EditionTabs
                   v-if="column.editions.length > 1"
                   v-model="editionChoice[column.tier]"
@@ -383,7 +594,6 @@ const columns = computed(() =>
                   Nothing listed here yet.
                 </p>
                 <template v-else-if="column.products.length > 0">
-                  <p v-if="column.bundle" class="product-column-sublist-label">Included in bundle</p>
                   <div class="product-column-list">
                     <div v-for="product in column.products" :key="product.id" class="product-item">
                     <div class="product-item-header">
@@ -419,56 +629,36 @@ const columns = computed(() =>
                     <!-- On sale online: the live price, Buy now (or sign up to buy,
                          signed out), and the cart as the other way to buy it. -->
                     <template v-else-if="isSelfServe(product)">
-                      <div class="product-buy-row">
-                        <button
-                          v-if="user"
-                          type="button"
-                          class="button product-item-cta"
-                          :disabled="buying === product.slug"
-                          @click="buyNow(product)"
-                        >
-                          {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
-                        </button>
-                        <RouterLink v-else :to="signupToBuy(product.slug)" class="button product-item-cta">
-                          Sign up to buy
-                        </RouterLink>
+                      <div class="product-buy">
                         <p class="product-price">
                           <template v-if="prices[product.slug]?.list">
-                            <span class="product-price-line">
-                              {{ prices[product.slug]?.list }}
-                              <span class="product-price-fee"
-                                >+ {{ prices[product.slug]?.feePercent }}% payment service fee</span
-                              >
-                            </span>
+                            {{ prices[product.slug]?.list }}
+                            <span class="product-price-fee"
+                              >+ {{ prices[product.slug]?.feePercent }}% payment service fee</span
+                            >
                           </template>
                           <template v-else>
                             {{ prices[product.slug]?.total }}
-                            <span class="product-price-terms">Includes payment service fees</span>
+                            <span class="product-price-fee">incl. payment service fees</span>
                           </template>
-                          <span class="product-price-terms">One-time purchase, 1 named user</span>
                         </p>
+                        <div class="product-actions">
+                          <button
+                            v-if="user"
+                            type="button"
+                            class="button product-item-cta product-buy-now"
+                            :disabled="buying === product.slug"
+                            @click="buyNow(product)"
+                          >
+                            {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
+                          </button>
+                          <CartToggle
+                            :in-cart="cart.has(product.slug)"
+                            :name="product.name"
+                            @toggle="toggleCart(product)"
+                          />
+                        </div>
                       </div>
-                      <p class="product-secure-note">
-                        <template v-if="user">
-                          Secure card payment by Stripe. Download right after paying.
-                        </template>
-                        <template v-else>Free account, then secure card payment by Stripe.</template>
-                      </p>
-                      <RouterLink v-if="cart.has(product.slug)" to="/cart" class="product-text-link"
-                        >In cart · view cart<span class="product-text-link-arrow" aria-hidden="true"
-                          >&nbsp;&rarr;</span
-                        ></RouterLink
-                      >
-                      <button
-                        v-else
-                        type="button"
-                        class="product-text-link product-link-button"
-                        @click="addToCart(product)"
-                      >
-                        Add to cart<span class="product-text-link-arrow" aria-hidden="true"
-                          >&nbsp;&rarr;</span
-                        >
-                      </button>
                     </template>
                     <RouterLink
                       v-else-if="product.tier === 'open'"
@@ -482,24 +672,19 @@ const columns = computed(() =>
                       >
                     </RouterLink>
                     <!-- Not sold online: requested from the cart. -->
-                    <RouterLink
-                      v-else-if="cart.has(product.slug)"
-                      to="/cart"
-                      class="product-text-link"
-                      >In cart · view cart<span class="product-text-link-arrow" aria-hidden="true"
-                        >&nbsp;&rarr;</span
-                      ></RouterLink
-                    >
-                    <button
-                      v-else
-                      type="button"
-                      class="product-text-link product-link-button"
-                      @click="addToCart(product)"
-                    >
-                      Add to cart<span class="product-text-link-arrow" aria-hidden="true"
-                        >&nbsp;&rarr;</span
-                      >
-                    </button>
+                    <div v-else class="product-buy">
+                      <p class="product-price product-price-request">
+                        Price on request
+                        <span class="product-price-fee">quoted by email</span>
+                      </p>
+                      <div class="product-actions">
+                        <CartToggle
+                          :in-cart="cart.has(product.slug)"
+                          :name="product.name"
+                          @toggle="toggleCart(product)"
+                        />
+                      </div>
+                    </div>
 
                     <div
                       v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
@@ -520,10 +705,6 @@ const columns = computed(() =>
                   </div>
                 </div>
               </template>
-                <p v-if="column.bundleExtrasText" class="product-column-bundle-extra">
-                  {{ column.bundleExtrasText }}
-                  <template v-if="column.bundleNote"> {{ column.bundleNote }}</template>
-                </p>
               </div>
 
               <div v-if="column.tier === 'open'" class="product-column-bundle">
@@ -570,9 +751,17 @@ const columns = computed(() =>
                 >
                   Add bundle to cart
                 </button>
+                <p class="product-column-bundle-note">
+                  Bundles everything above.{{
+                    column.bundleExtrasText ? ` ${column.bundleExtrasText}` : ''
+                  }}{{ column.bundleNote ? ` ${column.bundleNote}` : '' }}
+                </p>
+              </div>
+              </div>
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -633,73 +822,212 @@ section {
   background: var(--color-paper);
 }
 
-.product-column {
-  display: grid;
-  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  column-gap: 3rem;
-  padding: 3rem 2.75rem;
+/* The stage pins at the top of the window for the length of the track
+   (see updateDeck); heights below are set per frame from the scroll. */
+.product-board-track {
+  position: relative;
+  margin-top: 2.25rem;
 }
 
-.product-column > :not(.product-column-image) {
-  grid-column: 2;
+.product-board-track > .product-board-wrap {
+  position: sticky;
+  top: 0;
+  margin-top: 0;
+  background: var(--color-paper);
+}
+
+.product-column-panel {
+  overflow: hidden;
+  transition: height 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.product-column-inner {
+  transition: opacity 360ms ease 120ms;
+}
+
+/* Folded: the content fades first, then the panel closes. */
+.product-column-inner[inert] {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-column-panel,
+  .product-column-bar,
+  .product-column-inner {
+    transition: none;
+  }
+}
+
+.product-column-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 2.75rem;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--color-indigo);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    height 520ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 300ms ease,
+    background-color 180ms ease;
+}
+
+.product-column-bar[aria-hidden='true'] {
+  opacity: 0;
 }
 
 .product-column + .product-column {
   border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
+.product-column-bar:hover,
+.product-column-bar:focus-visible {
+  background: #ebe4d6;
+}
+
+.product-column-bar:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: -2px;
+}
+
+.product-column-bar-label {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.product-column-bar-meta {
+  overflow: hidden;
+  color: var(--color-moss);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A small chevron: "open this tier". */
+.product-column-bar-icon {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: auto;
+  border-top: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  transform: translateY(-0.15rem) rotate(225deg);
+}
+
+.product-column-inner {
+  --page-width: 17rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2.75rem 2.75rem 2.75rem calc(2.75rem + var(--page-width) + 3rem);
+}
+
+/* A report page, as tall as the card (see observeColumn). */
 .product-column-image {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  align-self: start;
+  position: absolute;
+  top: 2.75rem;
+  bottom: 2.75rem;
+  left: 2.75rem;
+  width: var(--page-width);
   margin: 0;
 }
 
 .product-column-image img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: top left;
   border: 1px solid rgba(168, 137, 88, 0.3);
   box-shadow: 0 6px 18px rgba(23, 33, 31, 0.08);
+  background: #fff;
 }
 
-/* The cover is a portrait page; keep it from towering over its row. */
-.product-column-open .product-column-image img {
-  max-width: 12rem;
-}
-
-@media (max-width: 760px) {
-  .product-column {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 2rem 1.25rem;
-  }
-
-  .product-column > :not(.product-column-image) {
-    grid-column: 1;
+/* Narrower: a small page thumbnail beside the heading instead. */
+@media (max-width: 1100px) {
+  .product-column-inner {
+    display: block;
+    padding: 2.25rem 2rem;
   }
 
   .product-column-image {
-    grid-row: auto;
-    margin-bottom: 1.5rem;
+    position: static;
+    float: left;
+    width: 4.75rem;
+    margin: 0 1.25rem 1rem 0;
   }
 
   .product-column-image img {
-    max-height: 12rem;
-    width: auto;
-    max-width: 100%;
+    height: auto;
+  }
+
+  .product-column-inner .product-column-header {
+    display: block;
+    margin-bottom: 1.75rem;
+  }
+
+  /* Beside the thumbnail, centred on it; the edition tabs go under both. */
+  .product-column-inner .product-column-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 6.15rem;
+  }
+
+  .product-column-inner .product-column-editions {
+    clear: both;
+    padding-top: 0.5rem;
+  }
+
+  .product-column-body {
+    clear: both;
+  }
+}
+
+@media (max-width: 760px) {
+  .product-column-inner {
+    padding: 2rem 1.25rem;
+  }
+
+  .product-column-bar {
+    gap: 0.75rem;
+    padding: 0 1.25rem;
+  }
+
+  .product-column-bar-label {
+    font-size: 1.05rem;
   }
 }
 
 .product-column-header {
-  margin-bottom: 1.75rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 2.25rem;
+}
+
+/* Tier name and who it's for on one line. */
+.product-column-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
 }
 
 .product-column-title {
-  margin: 0 0 0.3rem;
-  font-size: 1.2rem;
+  margin: 0;
+  font-size: 1.4rem;
 }
 
 .product-column-title::after {
@@ -716,37 +1044,24 @@ section {
   font-size: 0.7rem;
 }
 
-/* The bundle isn't a product row - it's the whole column, so it gets one
-   CTA at the bottom, after what it bundles, instead of a list entry of
-   its own. No description or boxed panel here - that would just restate
-   what the items above already say; "Included in bundle" is what makes
-   the relationship read correctly without repeating anything.
-   product-column-bundle-extra (whatever a bundle reaches into a lower
-   tier for) lives in product-column-body instead, right after the items
-   it isn't already one of - it's describing what's in this tier, same as
-   the list above it, not part of the "go buy it" action below. The
-   divider here reads as a footer bar, same convention as
-   product-column-header's rule below the title - and matters more now
-   that product-column-body's flex-grow can put real distance between the
-   list and this block. */
+/* The tier's one loud action, at the foot of the card, with a quiet
+   line beside it on what the bundle covers. */
 .product-column-bundle {
-  margin-top: 1.75rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: auto;
+  padding-top: 2.25rem;
 }
 
-.product-column-sublist-label {
-  margin: 0 0 1rem;
-  color: var(--color-moss);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.7rem;
+.product-column-bundle .product-cta {
+  margin-top: 0;
 }
 
-.product-column-bundle-extra {
-  margin: 1.75rem 0 0.75rem;
+.product-column-bundle-note {
+  margin: 0;
+  max-width: 26rem;
   color: var(--color-moss);
   font-size: 0.85rem;
   line-height: 1.5;
@@ -777,8 +1092,8 @@ section {
 
 .product-column-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 2rem 2.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.75rem 3rem;
 }
 
 /* A plain block in the tier's row (no border/shadow/hover-lift of its
@@ -787,7 +1102,7 @@ section {
 .product-item {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.45rem;
 }
 
 .product-item-header {
@@ -799,7 +1114,8 @@ section {
 
 .product-name {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
 }
 
 .product-name::after {
@@ -837,58 +1153,80 @@ section {
 
 .product-description {
   margin: 0;
+  color: #4a5551;
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
 /* Fetched live from Stripe (product-price Edge Function), never
    hardcoded here - see the ref's comment in the script block. */
-/* Buy now with its list price beside it; wraps under the button in a
-   narrow column. */
-.product-buy-row {
+/* Price on its own line, then the actions with room around them. */
+.product-buy {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 0.3rem;
-}
-
-.product-buy-row .product-item-cta {
-  margin-top: 0;
+  flex-direction: column;
+  gap: 0.85rem;
+  /* At the foot of the item, so prices and buttons line up across a row. */
+  margin-top: auto;
+  padding-top: 0.6rem;
 }
 
 .product-price {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
-.product-price-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.4rem;
-}
-
-/* The fee sits on the price line but reads as an add-on, not part of the
-   price: smaller, lighter and in brass rather than ink. */
+/* The fee reads as an add-on, not part of the price: smaller, lighter
+   and in brass rather than ink. */
 .product-price-fee {
   color: var(--color-brass);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 400;
   letter-spacing: 0.01em;
 }
 
-.product-price-terms,
-.product-secure-note {
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  font-weight: 400;
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
 }
 
-.product-secure-note {
+/* Buy now: a small solid button with no border, quieter than the tier's
+   terracotta bundle action and in the same small-caps type as the tabs. */
+.product-item-cta.product-buy-now {
   margin: 0;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  background: var(--color-indigo);
+  color: var(--color-paper);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transition: background-color 180ms ease;
+}
+
+.product-item-cta.product-buy-now:hover,
+.product-item-cta.product-buy-now:focus-visible {
+  border: 0;
+  background: #1a2d40;
+  color: var(--color-paper);
+}
+
+/* Not sold online: the same slot as a price, but quieter. */
+.product-price-request {
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
 }
 
 /* Bundle actions only (Buy bundle / Request bundle) - the one loud,
@@ -934,24 +1272,8 @@ section {
   text-decoration: none;
 }
 
-.product-link-button {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-terracotta);
-  font: inherit;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.product-link-button:hover,
-.product-link-button:focus-visible {
-  color: var(--color-brass);
-}
-
 .product-column-editions {
-  margin-top: 1rem;
+  margin: 0;
 }
 
 .product-text-link-arrow {

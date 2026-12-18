@@ -87,8 +87,15 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           to="/cart"
           class="nav-cart"
           :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`"
-          >CART <span class="nav-cart-count">{{ cartCount }}</span></RouterLink
         >
+          <svg class="nav-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1" />
+            <circle cx="9.5" cy="19.5" r="1.3" />
+            <circle cx="16.5" cy="19.5" r="1.3" />
+          </svg>
+          <!-- Keyed on the count so it pops each time it changes. -->
+          <span :key="cartCount" class="nav-cart-count" aria-hidden="true">{{ cartCount }}</span>
+        </RouterLink>
         <RouterLink :to="ctaTo" class="nav-subscribe" :class="{ 'nav-subscribe-sticky': isSticky }"
           >{{ ctaLabel }}</RouterLink
         >
@@ -214,14 +221,16 @@ header {
 /* Quieter than the CTA beside it: same serif, smaller, with the count in
    a terracotta pill. */
 .nav-cart {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
   flex-shrink: 0;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-right: 1.25rem;
   color: var(--color-ink);
-  text-decoration: none;
-  font-family: var(--font-serif);
-  font-size: 1.1rem;
+  transition: color 180ms ease;
 }
 
 .nav-cart:hover,
@@ -229,16 +238,53 @@ header {
   color: var(--color-terracotta);
 }
 
+.nav-cart-icon {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-cart-icon circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The count, as a small badge on the cart's top corner. */
 .nav-cart-count {
-  min-width: 1.4rem;
-  padding: 0.05rem 0.4rem;
+  position: absolute;
+  top: 0.15rem;
+  right: -0.1rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
   border-radius: 999px;
   background: var(--color-terracotta);
   color: var(--color-paper);
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 700;
+  line-height: 1.15rem;
   text-align: center;
+  animation: nav-cart-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes nav-cart-pop {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-cart-count {
+    animation: none;
+  }
 }
 
 .nav-subscribe {
