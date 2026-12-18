@@ -242,20 +242,35 @@ header {
   color: var(--color-terracotta);
 }
 
-/* Logged out: SUBSCRIBE is the bar's call to action, a solid terracotta
-   block filling the bar's right end, so it stands apart from the links. */
+/* Logged out: SUBSCRIBE is the bar's call to action, a compact solid
+   button centred in the bar, in the small uppercase sans the site uses for
+   its other calls to action (Buy now, tier tabs). */
 .nav-subscribe.nav-subscribe-cta {
-  padding: 0.6rem 2.25rem;
+  align-self: center;
+  /* Right edge in line with the masthead's LOG IN above. */
+  margin: 0 1.05rem 0 0;
+  padding: 0.8rem 1.6rem 0.75rem;
+  border: 0;
   background: var(--color-terracotta);
   color: var(--color-paper);
-  letter-spacing: 0.04em;
-  transition: background-color 180ms ease;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
 }
 
 .nav-subscribe.nav-subscribe-cta:hover,
 .nav-subscribe.nav-subscribe-cta:focus-visible {
   background: #a24e38;
   color: var(--color-paper);
+}
+
+.nav-subscribe.nav-subscribe-cta:active {
+  transform: translateY(1px);
 }
 
 .nav-drawer-clip {
