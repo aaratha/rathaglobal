@@ -153,7 +153,7 @@ const latestPostDate = latestPostData.date
       <div class="hero-inner">
         <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
         <div class="hero-box hero-box-title">
-          <p class="hero-kicker">New Global Remittances Report &amp; Data Base</p>
+          <p class="hero-kicker">New Global Remittances Report &amp; Database</p>
           <h1 id="hero-title">
             Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
           </h1>
