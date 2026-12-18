@@ -224,6 +224,10 @@ const latestPostDate = latestPostData.date
 <template>
   <main class="page-content">
     <section ref="heroEl" class="hero" aria-labelledby="hero-title">
+      <div class="hero-photo" aria-hidden="true">
+        <div ref="heroBgEl" class="hero-bg" />
+      </div>
+      <div class="hero-scrim" aria-hidden="true" />
       <div class="hero-text">
         <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
         <p class="eyebrow hero-kicker">New Global Remittances Report &amp; Database</p>
@@ -245,9 +249,6 @@ const latestPostDate = latestPostData.date
       </div>
 
       <div class="hero-visual" aria-hidden="true">
-        <div class="hero-photo">
-          <div ref="heroBgEl" class="hero-bg" />
-        </div>
         <RouterLink to="/publications" class="hero-cover" tabindex="-1">
           <img src="/images/publications/open-access-cover.jpg" width="935" height="1210" alt="" />
         </RouterLink>
@@ -1231,16 +1232,19 @@ section .highlight-title::after {
   scroll-margin-top: 2rem;
 }
 
-/* The banner, in the rows' style: the headline and actions on the paper
-   at the left, on the rows' left edge; the flags photo filling the right
-   side out to the window's edge (drifting slowly as the page scrolls);
-   and the report's cover laid over the photo's edge like a page on
-   Publications. Opaque, so the vine starts below it. */
+/* The banner: the flags photo edge to edge (drifting slowly as the page
+   scrolls), the headline and actions over it on the rows' left edge, and
+   the report's cover at the right like a page on Publications. A deep
+   wash runs in from the left behind the text, so it reads clearly over
+   any part of the photo, and fades out before the cover. The colours here
+   are fixed, not the theme's: they sit on a photo. Opaque, so the vine
+   starts below it. */
 .hero {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  overflow: hidden;
   width: 100vw;
   max-width: 100vw;
   min-height: clamp(28rem, 64vh, 38rem);
@@ -1248,57 +1252,13 @@ section .highlight-title::after {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: 0;
-  background: var(--color-paper);
-  border-bottom: 1px solid var(--rule);
-}
-
-.hero-text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4rem 6rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + min(100vw, 90rem) * 0.1 + 3rem);
-}
-
-.hero .hero-kicker {
-  margin: 0 0 1rem;
-  color: var(--color-terracotta);
-}
-
-.hero h1 {
-  max-width: 40rem;
-  margin: 0;
-  font-size: clamp(2rem, 2.9vw, 2.8rem);
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.hero-sub {
-  max-width: 32rem;
-  margin: 1.4rem 0 0;
-  color: var(--color-text-soft);
-  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
-  line-height: 1.5;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 2rem;
-  margin-top: 2.25rem;
-}
-
-.hero-buy {
-  padding: 0.75rem 1.5rem;
-}
-
-.hero-visual {
-  position: relative;
+  background: #17211f;
 }
 
 .hero-photo {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
 }
 
@@ -1315,16 +1275,103 @@ section .highlight-title::after {
   will-change: transform;
 }
 
-.hero-cover {
+.hero-scrim {
   position: absolute;
-  bottom: 3rem;
-  left: 0;
+  inset: 0;
   z-index: 1;
-  width: clamp(9rem, 13vw, 13rem);
-  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(14, 20, 24, 0.9) 0%,
+      rgba(14, 20, 24, 0.82) 35%,
+      rgba(14, 20, 24, 0.45) 62%,
+      rgba(14, 20, 24, 0.12) 85%
+    ),
+    linear-gradient(0deg, rgba(14, 20, 24, 0.35), rgba(14, 20, 24, 0) 40%);
+}
+
+.hero-text,
+.hero-visual {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem 4rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + min(100vw, 90rem) * 0.1 + 3rem);
+}
+
+.hero .hero-kicker {
+  margin: 0 0 1rem;
+  color: #e9b86a;
+}
+
+.hero h1 {
+  max-width: 40rem;
+  margin: 0;
+  color: #f6f1e7;
+  font-size: clamp(2rem, 2.9vw, 2.8rem);
+  line-height: 1.1;
+  text-wrap: balance;
+  text-shadow: 0 1px 18px rgba(14, 20, 24, 0.35);
+}
+
+.hero-sub {
+  max-width: 32rem;
+  margin: 1.4rem 0 0;
+  color: rgba(246, 241, 231, 0.86);
+  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
+  line-height: 1.5;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: 2.25rem;
+}
+
+.hero .hero-buy {
+  padding: 0.75rem 1.5rem;
+  border-color: #b85c45;
+  background: #b85c45;
+  color: #fbf8f1;
+}
+
+.hero .hero-buy:hover,
+.hero .hero-buy:focus-visible {
+  border-color: #a24e38;
+  background: #a24e38;
+  color: #fbf8f1;
+}
+
+.hero .text-link {
+  color: #f6f1e7;
+}
+
+.hero .text-link:hover,
+.hero .text-link:focus-visible {
+  color: #e9b86a;
+}
+
+.hero-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+}
+
+.hero-cover {
+  display: block;
+  width: clamp(9rem, 14vw, 13.5rem);
+  transform: rotate(-2deg);
   box-shadow:
-    0 2px 4px rgba(23, 33, 31, 0.12),
-    0 18px 40px rgba(23, 33, 31, 0.28);
+    0 2px 4px rgba(14, 20, 24, 0.2),
+    0 22px 48px rgba(14, 20, 24, 0.45);
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1335,17 +1382,21 @@ section .highlight-title::after {
 }
 
 .hero-cover:hover {
-  transform: translateX(-50%) translateY(-4px) rotate(-1deg);
+  transform: translateY(-4px) rotate(-1deg);
 }
 
 @media (max-width: 1024px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.5fr);
+  }
+
   .hero-text {
-    padding-right: 4.5rem;
+    padding-right: 2rem;
   }
 }
 
-/* Phones and small tablets: the text first, then the photo as a strip
-   with the cover over its corner. */
+/* Phones and small tablets: the text alone over the photo, the wash
+   covering all of it; the cover is left to the highlights below. */
 @media (max-width: 760px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -1353,28 +1404,20 @@ section .highlight-title::after {
   }
 
   .hero-text {
-    padding: 2.5rem 1.5rem 2.25rem;
+    padding: 3rem 1.5rem 2.75rem;
+  }
+
+  .hero-scrim {
+    background: linear-gradient(180deg, rgba(14, 20, 24, 0.82) 0%, rgba(14, 20, 24, 0.7) 100%);
   }
 
   .hero-visual {
-    height: 15rem;
-  }
-
-  .hero-cover {
-    left: 1.5rem;
-    bottom: 1.5rem;
-    width: 6.5rem;
-    transform: rotate(-2deg);
-  }
-
-  .hero-cover:hover {
-    transform: rotate(-2deg);
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-cover,
-  .hero-cover:hover {
+  .hero-cover {
     transition: none;
   }
 }
