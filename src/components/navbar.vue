@@ -81,9 +81,6 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         :class="{ 'nav-drawer-open': menuOpen }"
         aria-label="Primary navigation"
       >
-        <RouterLink to="/about" @mouseenter="prefetchRoute('/about')" @click="closeMenu"
-          >ABOUT</RouterLink
-        >
         <RouterLink
           to="/publications"
           @mouseenter="prefetchRoute('/publications')"
@@ -319,46 +316,6 @@ header {
 
 .nav-toggle[aria-expanded='true'] .nav-toggle-bar:nth-child(3) {
   transform: translateY(-7px) rotate(-45deg);
-}
-
-/* The desktop row (ABOUT ... CONTACT on the left, SUBSCRIBE / ACCOUNT and
-   the cart on the right) needs about 1050px at full size. Below that the
-   links shrink in two steps so the two sides don't overlap before the
-   phone menu takes over at 640px. Sizes are from measured Asul text widths;
-   not yet checked in a browser. */
-@media (min-width: 641px) and (max-width: 1080px) {
-  .nav-drawer {
-    gap: 1rem;
-  }
-
-  .nav-drawer a {
-    padding: 0.75rem 0.75rem;
-    font-size: 1.25rem;
-  }
-
-  .nav-subscribe {
-    font-size: 1.25rem;
-  }
-}
-
-@media (min-width: 641px) and (max-width: 860px) {
-  .nav-drawer {
-    gap: 0.25rem;
-  }
-
-  .nav-drawer a {
-    padding: 0.75rem 0.6rem;
-    font-size: 1rem;
-  }
-
-  .nav-subscribe {
-    padding: 0.6rem 0.9rem;
-    font-size: 1rem;
-  }
-
-  .nav-cart {
-    margin-right: 0.25rem;
-  }
 }
 
 @media (max-width: 640px) {
