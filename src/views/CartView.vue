@@ -60,6 +60,9 @@ onMounted(async () => {
   const { data, error } = await supabase
     .from('products')
     .select('id, slug, name, tier, stripe_price_id')
+    // Unlisted products can't be added from the site; one left in a cart
+    // drops out as no longer in the catalogue (below).
+    .eq('listed', true)
   if (error) {
     loadError.value = error.message
     loading.value = false

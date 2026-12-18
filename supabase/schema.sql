@@ -67,6 +67,13 @@ create table if not exists public.products (
 -- isn't. Added via ALTER for the same reason storage_path is below.
 alter table public.products add column if not exists tier text;
 
+-- Whether the product shows on the public site (Publications, its detail
+-- page, the cart). false = a private custom bundle for a licence agreed
+-- outside the site: its owners still see and download it under Your
+-- products and Purchase history. Unlisted rows are still readable through
+-- the API like every product row, so never put a client's name in one.
+alter table public.products add column if not exists listed boolean not null default true;
+
 alter table public.products drop constraint if exists products_tier_valid;
 alter table public.products add constraint products_tier_valid
   check (tier is null or tier in ('open', 'professional', 'enterprise'));

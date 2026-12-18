@@ -207,6 +207,10 @@ onMounted(async () => {
   const { data, error: queryError } = await supabase
     .from('products')
     .select('id, slug, name, description, content_url, tier, stripe_price_id')
+    // Unlisted products (private custom bundles, see schema.sql) stay off
+    // the public board; their bundle_items rows then find no product here
+    // and drop out below.
+    .eq('listed', true)
     .order('name')
 
   if (queryError) {
