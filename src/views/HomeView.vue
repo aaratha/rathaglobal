@@ -1276,7 +1276,7 @@ section .highlight-title::after {
      it (::after, moving with it) is fully opaque behind the text and
      fades out toward the right, so the flags are greyed where the text
      sits and in full colour around the cover. */
-  filter: saturate(var(--hero-saturation-right, 0.9));
+  filter: saturate(var(--hero-saturation-right, 1.5));
   will-change: transform;
 }
 
@@ -1285,12 +1285,17 @@ section .highlight-title::after {
   position: absolute;
   inset: 0;
   background: inherit;
-  filter: saturate(var(--hero-saturation-left, 0.25));
-  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
-  mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
+  /* Inside the photo's own filter, so the two multiply: about 0.3. */
+  filter: saturate(var(--hero-saturation-left, 0.2));
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
+  mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
 }
 
+/* The wash behind the text: a slate grey drawn from the theme's primary
+   (on the default palette, a soft blue-grey, #42505d), not black. Strong
+   behind the text, gone by the cover. */
 .hero-scrim {
+  --hero-wash: color-mix(in srgb, var(--color-indigo) 45%, #5b6266);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1298,12 +1303,18 @@ section .highlight-title::after {
   background:
     linear-gradient(
       90deg,
-      rgba(14, 20, 24, 0.9) 0%,
-      rgba(14, 20, 24, 0.82) 35%,
-      rgba(14, 20, 24, 0.45) 62%,
-      rgba(14, 20, 24, 0.12) 85%
+      color-mix(in srgb, var(--hero-wash) 88%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 80%, transparent) 35%,
+      color-mix(in srgb, var(--hero-wash) 40%, transparent) 62%,
+      transparent 88%
     ),
-    linear-gradient(0deg, rgba(14, 20, 24, 0.35), rgba(14, 20, 24, 0) 40%);
+    linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 30%, transparent), transparent 40%);
+}
+
+/* Dark themes' primary is a light colour: draw the grey from their page
+   instead. */
+:global(html[data-theme-mode='dark'] .hero-scrim) {
+  --hero-wash: color-mix(in srgb, var(--color-paper) 55%, #4a5156);
 }
 
 .hero-text,
@@ -1425,7 +1436,11 @@ section .highlight-title::after {
   }
 
   .hero-scrim {
-    background: linear-gradient(180deg, rgba(14, 20, 24, 0.82) 0%, rgba(14, 20, 24, 0.7) 100%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hero-wash) 86%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 74%, transparent) 100%
+    );
   }
 
   .hero-visual {
