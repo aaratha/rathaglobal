@@ -12,12 +12,41 @@ import EditionTabs from '../components/edition-tabs.vue'
 import CartToggle from '../components/cart-toggle.vue'
 
 // Labels, users and editions come from lib/tiers.ts, shared with
-// SubscribeView's comparison table. bundleNote is for anything the
-// auto-generated "Also includes" line can't say from product names alone.
-// (Items whose content differs by tier, like the country time series, are
-// separate products named Pro or Enterprise, so their names already say
-// it.) None needed right now.
+// SubscribeView's comparison table. bundleNote is an optional line after
+// "Bundles everything above." None needed right now.
 const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
+
+// Short lines that replace an item's full description in a tier where
+// what matters is how it differs from the tier below. Enterprise lists
+// everything its bundle includes, the Professional-tier Report Pro too.
+const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
+  enterprise: {
+    'grr-report':
+      'The full report, with 2026 estimates and a 2027 forecast, for every named user on the license.',
+    'bilateral-remittance-matrix':
+      'Estimated 2026 remittance flows in about 9,400 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
+    'country-time-series-enterprise': 'Everything in the Pro series, plus the 2027 forecast.',
+  },
+}
+
+// Items given more room in a tier's row (bigger name, longer note), and
+// the one item only that tier has, which also gets its own panel and tag.
+const TIER_FEATURED: Partial<Record<Tier, string[]>> = {
+  enterprise: ['grr-report', 'bilateral-remittance-matrix'],
+}
+const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
+  enterprise: 'bilateral-remittance-matrix',
+}
+
+// "Bilateral remittance matrix (about 9,400 corridors)" shows as the name
+// with its bracketed detail on a small line beneath, so names stay short
+// enough for three items side by side.
+function splitName(name: string): { main: string; detail: string } {
+  const match = /^(.*?)\s*\((.+)\)$/.exec(name)
+  if (!match) return { main: name, detail: '' }
+  const detail = match[2]!
+  return { main: match[1]!, detail: detail.charAt(0).toUpperCase() + detail.slice(1) }
+}
 
 // One image per tier, beside its row: the Open Access report's cover, the
 // headline chart for Professional, and the 218-economy map for Enterprise
@@ -269,13 +298,6 @@ async function buyNow(product: Product) {
   window.location.href = data.url
 }
 
-// Plain "A, B and C" - no Oxford comma, matching SubscribeView's prose.
-function formatList(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  if (names.length === 2) return `${names[0]} and ${names[1]}`
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
-
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
 // disappearing, so a product never silently drops off the page just for
 // missing a tier value.
@@ -297,8 +319,8 @@ const pageObserver =
           const style = getComputedStyle(el)
           const inner =
             el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-          // Never more than 40% of the card, so the text keeps room.
-          const width = Math.round(Math.min(inner * PAGE_ASPECT, el.clientWidth * 0.4))
+          // Never more than a third of the card, so the text keeps room.
+          const width = Math.round(Math.min(inner * PAGE_ASPECT, el.clientWidth / 3))
           const last = pageWidths.get(el)
           if (last !== undefined && width <= last && last - width < 40) continue
           pageWidths.set(el, width)
@@ -364,19 +386,22 @@ function measureDeck() {
   // Bars are 3.5rem (CSS); read it from the font size, since the open
   // tier's bar is folded to nothing.
   const bar = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-  const room = Math.max(vh - (order.length - 1) * bar - 16, 240)
-  // On wide screens every tier is as tall as the tallest, so the stage
-  // doesn't change size from one to the next (measured without that, then
-  // applied). Stacked on narrow screens the tiers differ too much for
-  // that - the shortest would be mostly empty - so each keeps its own.
+  // While pinned the stage fills the window: the other tiers' bars, and
+  // the open tier in all the room left. Borders are whatever the stage's
+  // height has beyond its bars and panels.
+  const stageEl = track.firstElementChild as HTMLElement | null
+  const parts = order.reduce(
+    (sum, t) => sum + barEls.get(t)!.offsetHeight + (panelEls.get(t)?.offsetHeight ?? 0),
+    0,
+  )
+  const borders = Math.max(0, (stageEl?.offsetHeight ?? parts) - parts)
+  const room = Math.max(vh - (order.length - 1) * bar - borders, 240)
+  // Each open tier fills that room; a taller one scrolls through the rest.
   const inners = order.map((t) => innerEls.get(t)!)
   inners.forEach((el) => (el.style.minHeight = ''))
-  const natural = inners.map((el) => el.offsetHeight)
-  const equal = window.matchMedia('(min-width: 1101px)').matches
-  const tallest = Math.max(...natural)
-  if (equal) inners.forEach((el) => (el.style.minHeight = `${tallest}px`))
-  const heights = equal ? order.map(() => tallest) : natural
-  const shown = heights.map((h) => Math.min(h, room))
+  const heights = inners.map((el) => Math.max(el.offsetHeight, room))
+  inners.forEach((el) => (el.style.minHeight = `${room}px`))
+  const shown = heights.map(() => room)
   const overflow = heights.map((h, i) => h - shown[i]!)
   const hold = Math.round(vh * 0.25)
   const handoff = Math.round(vh * 0.5)
@@ -387,9 +412,9 @@ function measureDeck() {
     at += (i === 0 ? 0 : hold) + overflow[i]! + (i === order.length - 1 ? 0 : hold + handoff)
   })
   deck = { order, bar, shown, overflow, starts, scroll: at, hold, handoff }
-  // Stage: the bars plus the tallest open tier. Track: the stage plus the
-  // scroll it plays over.
-  const stage = (order.length - 1) * bar + Math.max(...shown)
+  // Stage: the bars plus the open tier (the window's height). Track: the
+  // stage plus the scroll it plays over.
+  const stage = (order.length - 1) * bar + room + borders
   track.style.setProperty('--stage-height', `${Math.ceil(stage)}px`)
   track.style.height = `${Math.ceil(stage + at)}px`
   updateDeck()
@@ -482,6 +507,9 @@ const columns = computed(() =>
     const ownProducts = tierProducts
       .filter((p) => p !== bundle)
       .sort((a, b) => displayRank(a) - displayRank(b))
+    // Items the bundle takes from a lower tier (Enterprise's Report Pro)
+    // are listed here too, as part of the bundle rather than for sale on
+    // their own in this tier.
     const bundleExtras = bundle
       ? (bundleItemsByBundleId.value.get(bundle.id) ?? []).filter(
           (item) => !ownProducts.includes(item),
@@ -490,10 +518,11 @@ const columns = computed(() =>
     return {
       ...column,
       bundle,
-      bundleExtrasText: bundleExtras.length
-        ? `Also includes ${formatList(bundleExtras.map((p) => p.name))}.`
-        : '',
-      products: ownProducts,
+      includedOnly: new Set(bundleExtras.map((p) => p.id)),
+      itemNotes: TIER_ITEM_NOTES[column.tier] ?? {},
+      featured: new Set(TIER_FEATURED[column.tier] ?? []),
+      exclusive: TIER_EXCLUSIVE[column.tier] ?? null,
+      products: [...bundleExtras, ...ownProducts].sort((a, b) => displayRank(a) - displayRank(b)),
     }
   }),
 )
@@ -542,7 +571,7 @@ const columns = computed(() =>
         <!-- A scroll track: the board pins while the page scrolls through
              it, and the scroll position decides which tier is open (see
              updateDeck). -->
-        <div v-else ref="trackEl" class="product-board-track">
+        <div v-else ref="trackEl" class="product-board-track" data-fills-screen>
         <div class="product-board-wrap">
           <div class="product-board">
             <div
@@ -598,22 +627,48 @@ const columns = computed(() =>
                   Nothing listed here yet.
                 </p>
                 <template v-else-if="column.products.length > 0">
-                  <div class="product-column-list">
-                    <div v-for="product in column.products" :key="product.id" class="product-item">
+                  <div
+                    class="product-column-list"
+                    :class="{ 'product-column-list-featured': column.featured.size > 0 }"
+                  >
+                    <div
+                      v-for="product in column.products"
+                      :key="product.id"
+                      class="product-item"
+                      :class="{
+                        'product-item-featured': column.featured.has(product.slug),
+                        'product-item-exclusive': column.exclusive === product.slug,
+                      }"
+                    >
+                    <p v-if="column.exclusive === product.slug" class="product-exclusive-tag">
+                      Enterprise only
+                    </p>
                     <div class="product-item-header">
-                      <h3 class="product-name">{{ product.name }}</h3>
+                      <h3 class="product-name">
+                        {{ splitName(product.name).main }}
+                        <span v-if="splitName(product.name).detail" class="product-name-detail">{{
+                          splitName(product.name).detail
+                        }}</span>
+                      </h3>
                       <p v-if="product.tier === 'open'" class="product-open-access-tag">
                         Open access
                       </p>
                       <p v-else-if="isOwned(product.id)" class="product-owned-tag">Owned</p>
                     </div>
-                    <p v-if="product.description" class="product-description">
-                      {{ product.description }}
+                    <p
+                      v-if="column.itemNotes[product.slug] ?? product.description"
+                      class="product-description"
+                    >
+                      {{ column.itemNotes[product.slug] ?? product.description }}
                     </p>
 
                     <!-- The Open Access download is the column's own button, at the
                          bottom like the bundle buttons in the other columns. -->
-                    <template v-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
+                    <!-- Part of this tier's bundle only (not sold on its own here). -->
+                    <div v-if="column.includedOnly.has(product.id)" class="product-buy">
+                      <p class="product-price product-price-request">In the bundle</p>
+                    </div>
+                    <template v-else-if="product.slug === OPEN_ACCESS_REPORT_SLUG" />
                     <RouterLink
                       v-else-if="user && product.content_url"
                       :to="`/publications/${product.slug}`"
@@ -756,9 +811,7 @@ const columns = computed(() =>
                   Add bundle to cart
                 </button>
                 <p class="product-column-bundle-note">
-                  Bundles everything above.{{
-                    column.bundleExtrasText ? ` ${column.bundleExtrasText}` : ''
-                  }}{{ column.bundleNote ? ` ${column.bundleNote}` : '' }}
+                  Bundles everything above.{{ column.bundleNote ? ` ${column.bundleNote}` : '' }}
                 </p>
               </div>
               </div>
@@ -817,7 +870,6 @@ section {
    reads as one comparison. On narrow screens the image goes on top. */
 .product-board-wrap {
   margin-top: 2.25rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
 }
 
 .product-board {
@@ -829,8 +881,16 @@ section {
 /* The stage pins at the top of the window for the length of the track
    (see updateDeck); heights below are set per frame from the scroll. */
 .product-board-track {
+  /* Edge to edge, out of the page's text column, with no frame: the tiers
+     are the screen while it's pinned. Its own side inset lines content up
+     clear of the edges. */
+  --board-inset: max(2rem, 5vw);
   position: relative;
+  width: 100vw;
   margin-top: 2.25rem;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
 .product-board-track > .product-board-wrap {
@@ -869,7 +929,7 @@ section {
   gap: 1rem;
   width: 100%;
   height: 3.5rem;
-  padding: 0 2.75rem;
+  padding: 0 var(--board-inset, 2.75rem);
   overflow: hidden;
   border: 0;
   background: transparent;
@@ -932,39 +992,53 @@ section {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 2.75rem 2.75rem 2.75rem calc(2.75rem + var(--page-width) + 3rem);
+  padding: 2.5rem var(--board-inset, 2.75rem) 2rem
+    calc(var(--board-inset, 2.75rem) + var(--page-width) + 3rem);
 }
 
 /* A report page, as tall as the card (see observeColumn). */
 .product-column-image {
   position: absolute;
-  top: 2.75rem;
-  bottom: 2.75rem;
-  left: 2.75rem;
+  top: 2.5rem;
+  bottom: 2rem;
+  left: var(--board-inset, 2.75rem);
+  display: flex;
+  align-items: center;
   width: var(--page-width);
   margin: 0;
 }
 
+/* The page at its own shape: full height when the width allows, else a
+   little shorter and centred, never boxed in white. */
 .product-column-image img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 100%;
   object-fit: contain;
-  object-position: top left;
   border: 1px solid rgba(168, 137, 88, 0.3);
   box-shadow: 0 6px 18px rgba(23, 33, 31, 0.08);
-  background: #fff;
+}
+
+/* The open tier fills the window (see measureDeck); its items sit in the
+   middle of the space between the heading and the bundle action. */
+.product-column-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
 }
 
 /* Narrower: a small page thumbnail beside the heading instead. */
 @media (max-width: 1100px) {
   .product-column-inner {
     display: block;
-    padding: 2.25rem 2rem;
+    padding: 2.25rem var(--board-inset, 2rem);
   }
 
   .product-column-image {
     position: static;
+    display: block;
     float: left;
     width: 4.75rem;
     margin: 0 1.25rem 1rem 0;
@@ -998,13 +1072,17 @@ section {
 }
 
 @media (max-width: 760px) {
+  .product-board-track {
+    --board-inset: 1.5rem;
+  }
+
   .product-column-inner {
-    padding: 2rem 1.25rem;
+    padding: 2rem var(--board-inset, 1.25rem);
   }
 
   .product-column-bar {
     gap: 0.75rem;
-    padding: 0 1.25rem;
+    padding: 0 var(--board-inset, 1.25rem);
   }
 
   .product-column-bar-label {
@@ -1056,7 +1134,7 @@ section {
   align-items: center;
   gap: 0.75rem 1.5rem;
   margin-top: auto;
-  padding-top: 2.25rem;
+  padding-top: 1.75rem;
 }
 
 .product-column-bundle .product-cta {
@@ -1064,8 +1142,9 @@ section {
 }
 
 .product-column-bundle-note {
+  flex: 1 1 14rem;
   margin: 0;
-  max-width: 26rem;
+  max-width: 30rem;
   color: var(--color-moss);
   font-size: 0.85rem;
   line-height: 1.5;
@@ -1096,8 +1175,60 @@ section {
 
 .product-column-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.75rem 3rem;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 1.75rem 2rem;
+}
+
+/* A row with featured items: those two get the wider tracks, the rest
+   share what's left. */
+.product-column-list-featured {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, 0.9fr);
+  align-items: stretch;
+}
+
+/* Same vertical padding as the tinted panel, so every item's price and
+   cart line up across the row. */
+.product-column-list-featured > .product-item {
+  padding-top: 1.25rem;
+  padding-bottom: 1.35rem;
+}
+
+.product-item-featured .product-name {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.product-item-featured .product-description {
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+/* The tier's own item: a tinted panel with a terracotta edge, so it reads
+   as the thing this tier adds rather than one more list entry. */
+.product-item-exclusive {
+  padding: 1.25rem 1.4rem 1.35rem;
+  border-left: 3px solid var(--color-terracotta);
+  background: rgba(36, 59, 83, 0.06);
+}
+
+.product-exclusive-tag {
+  margin: 0;
+  color: var(--color-terracotta);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+  .product-column-list-featured {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  .product-column-list-featured .product-item-exclusive {
+    grid-column: 1 / -1;
+  }
 }
 
 /* A plain block in the tier's row (no border/shadow/hover-lift of its
@@ -1120,6 +1251,17 @@ section {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.35;
+}
+
+.product-name-detail {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .product-name::after {

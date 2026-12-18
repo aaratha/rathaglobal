@@ -2,13 +2,20 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 // A small round button in the corner once the page has been scrolled a
-// screen or so, back up to the masthead.
+// screen or so, back up to the masthead. It steps aside while anything
+// marked data-fills-screen covers the whole window (the Publications
+// board while it's pinned), whose own controls sit in that corner.
 const visible = ref(false)
 let frame = 0
 
 function update() {
   frame = 0
-  visible.value = window.scrollY > window.innerHeight * 0.9
+  const vh = window.innerHeight
+  const covered = Array.from(document.querySelectorAll('[data-fills-screen]')).some((el) => {
+    const r = el.getBoundingClientRect()
+    return r.top <= 1 && r.bottom >= vh - 1
+  })
+  visible.value = window.scrollY > vh * 0.9 && !covered
 }
 
 function onScroll() {
