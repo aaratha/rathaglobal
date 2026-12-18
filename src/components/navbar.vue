@@ -247,8 +247,8 @@ header {
 
 /* Logged out: SUBSCRIBE keeps the nav links' serif type and size, so the
    bar reads as one row, but stands out in terracotta with a short rule under
-   it and an arrow; on hover the rule runs the word's full width and the
-   arrow nudges on. */
+   it and an arrow; on hover the rule spreads from the centre to the word's
+   full width and the arrow nudges on. */
 .nav-subscribe.nav-subscribe-cta {
   gap: 0.45rem;
   /* Arrow's end in line with the masthead's LOG IN above. */
@@ -263,9 +263,11 @@ header {
 .nav-subscribe-label::after {
   content: '';
   position: absolute;
-  left: 0;
+  left: 50%;
   bottom: -0.2rem;
   width: 1.75rem;
+  /* Centred under the word, so it grows out from the middle. */
+  transform: translateX(-50%);
   height: 2px;
   border-radius: 2px;
   background: currentColor;
