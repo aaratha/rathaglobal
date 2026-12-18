@@ -1353,9 +1353,9 @@ section .highlight-title::after {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    background: color-mix(in srgb, var(--hero-wash) 30%, transparent);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    background: color-mix(in srgb, var(--hero-wash) 50%, transparent);
+    -webkit-backdrop-filter: blur(8px) saturate(0.6);
+    backdrop-filter: blur(8px) saturate(0.6);
   }
 }
 
