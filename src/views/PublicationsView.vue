@@ -527,45 +527,49 @@ const columns = computed(() =>
   <main class="page-content">
     <section aria-labelledby="publications-title">
       <div class="content-container">
-        <div class="products-header">
-          <div>
-            <p class="eyebrow">
-              Publications
-              <span class="eyebrow-divider">&middot;</span>
-              First edition, December 2026
-            </p>
-            <h1 id="publications-title">Global Remittances Report &amp; Database</h1>
-          </div>
-          <RouterLink
-            v-if="user"
-            to="/account/owned"
-            class="product-text-link products-header-link"
-          >
-            Your Products<span class="product-text-link-arrow" aria-hidden="true"
-              >&nbsp;&rarr;</span
+        <div class="publications-band publications-head">
+          <div class="products-header">
+            <div>
+              <p class="publications-eyebrow">
+                <span class="publications-eyebrow-section">
+                  Publications
+                  <span class="eyebrow-divider">&middot;</span>
+                </span>
+                <span class="publications-eyebrow-accent">First edition, December 2026</span>
+              </p>
+              <h1 id="publications-title">Global Remittances Report &amp; Database</h1>
+            </div>
+            <RouterLink
+              v-if="user"
+              to="/account/owned"
+              class="product-text-link products-header-link"
             >
-          </RouterLink>
-        </div>
-        <div class="publications-intro">
-          <p>
-            The Global Remittances Report (GRR) provides, twice a year in June and December, an
-            independent and authoritative account of remittance flows worldwide. Each edition
-            updates the latest estimates for 218 economies, reviews the developments that have
-            shaped flows since the previous edition, and presents an estimate for the current year
-            and a forecast for the next. The first edition, in December 2026, covers flows through
-            2025, estimates for 2026 and a forecast for 2027.
-          </p>
-          <p>
-            Remittances to low- and middle-income countries are now larger than foreign direct
-            investment and official development assistance combined, and for many countries they
-            are the largest source of foreign exchange. The forces acting on them are shifting
-            quickly: new taxes on remittances, tighter migration policies and deportations, cuts in
-            official aid, trade tensions, conflicts, and the rapid spread of digital channels,
-            including stablecoins. Policymakers and markets need a current, independent reading of
-            what these developments mean for remittance flows. The GRR provides it, tracking
-            outward as well as inward flows, in high-income as well as low- and middle-income
-            countries.
-          </p>
+              Your Products<span class="product-text-link-arrow" aria-hidden="true"
+                >&nbsp;&rarr;</span
+              >
+            </RouterLink>
+          </div>
+          <div class="publications-intro">
+            <p class="publications-lede">
+              The Global Remittances Report (GRR) provides, twice a year in June and December, an
+              independent and authoritative account of remittance flows worldwide. Each edition
+              updates the latest estimates for 218 economies, reviews the developments that have
+              shaped flows since the previous edition, and presents an estimate for the current
+              year and a forecast for the next. The first edition, in December 2026, covers flows
+              through 2025, estimates for 2026 and a forecast for 2027.
+            </p>
+            <p>
+              Remittances to low- and middle-income countries are now larger than foreign direct
+              investment and official development assistance combined, and for many countries they
+              are the largest source of foreign exchange. The forces acting on them are shifting
+              quickly: new taxes on remittances, tighter migration policies and deportations, cuts
+              in official aid, trade tensions, conflicts, and the rapid spread of digital channels,
+              including stablecoins. Policymakers and markets need a current, independent reading
+              of what these developments mean for remittance flows. The GRR provides it, tracking
+              outward as well as inward flows, in high-income as well as low- and middle-income
+              countries.
+            </p>
+          </div>
           <p class="publications-how-to-buy">
             The Open Access report is free to download, no account needed.
             <template v-if="hasSelfServe">
@@ -886,31 +890,41 @@ const columns = computed(() =>
             </div>
           </div>
 
-          <div class="publications-notes">
-            <p class="publications-custom-work">
-              <strong>Custom work, priced on request:</strong> specific country time series and
-              remittance corridors, expert consultations, advance access up to 72 hours before
-              public release, country and corridor studies, Global Finance Factsheets, projections
-              and policy briefs. Ask at
-              <a href="mailto:contact@rathaglobal.com?subject=Global%20Remittances%20Report"
-                >contact@rathaglobal.com</a
-              >.
-            </p>
-            <div class="publications-footnotes">
-              <p>Open Access: citation required when quoting from the report or data.</p>
-              <p>
-                <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
-                  >Nextera Global Association</a
-                >
-                members receive a discount.
-              </p>
+          <div class="publications-band publications-notes">
+            <div class="publications-notes-heading">
+              <h2 class="publications-notes-title">Custom work</h2>
+              <p class="publications-notes-sublabel">Priced on request</p>
             </div>
-            <p class="publications-disclaimer">
-              Ratha Global is an independent firm with no affiliation with any government,
-              international organization or remittance company. It supports public and private
-              sector clients in the areas of remittances, diaspora finance, credit enhancement, and
-              innovative capital solutions.
-            </p>
+            <div class="publications-notes-body">
+              <p class="publications-custom-text">
+                Specific country time series and remittance corridors, expert consultations, advance
+                access up to 72 hours before public release, country and corridor studies, Global
+                Finance Factsheets, projections and policy briefs.
+              </p>
+              <a
+                href="mailto:contact@rathaglobal.com?subject=Custom%20work"
+                class="product-text-link"
+                >Ask about custom work<span class="product-text-link-arrow" aria-hidden="true"
+                  >&nbsp;&rarr;</span
+                ></a
+              >
+
+              <div class="publications-smallprint">
+                <p>Open Access: citation required when quoting from the report or data.</p>
+                <p>
+                  <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
+                    >Nextera Global Association</a
+                  >
+                  members receive a discount.
+                </p>
+                <p class="publications-disclaimer">
+                  Ratha Global is an independent firm with no affiliation with any government,
+                  international organization or remittance company. It supports public and private
+                  sector clients in the areas of remittances, diaspora finance, credit enhancement,
+                  and innovative capital solutions.
+                </p>
+              </div>
+            </div>
           </div>
         </template>
       </div>
@@ -986,55 +1000,162 @@ section {
   margin: 0 auto;
 }
 
-#publications-title {
-  margin-bottom: 0;
+/* Header and notes sit edge to edge like the tier rows below, lined up
+   on the same left inset, rather than in the page's centred column. */
+.publications-band {
+  --board-inset: max(2rem, 5vw);
+  --page-width: clamp(15rem, 21vw, 21rem);
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 0 var(--board-inset);
 }
 
-/* Long paragraphs: a reading-width column, not the board's full width. */
+.publications-head {
+  padding-top: 2rem;
+}
+
+/* Same small bold caps as the tier labels and the home banner's kicker. */
+.publications-eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.publications-eyebrow-accent {
+  color: var(--color-terracotta);
+}
+
+/* Phones: the same inset as the tier rows, and just the edition in the
+   eyebrow so it stays on one line. */
+@media (max-width: 760px) {
+  .publications-band {
+    --board-inset: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .publications-eyebrow-section {
+    display: none;
+  }
+}
+
+#publications-title {
+  margin: 0;
+  font-size: clamp(2.1rem, 3.3vw, 3rem);
+  line-height: 1.15;
+}
+
+/* The two intro paragraphs side by side on wide screens, in the item
+   descriptions' type. */
+.publications-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem 3.5rem;
+  max-width: 80rem;
+}
+
 .publications-intro p {
-  max-width: 52rem;
+  margin: 0;
+  color: #4a5551;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.publications-intro .publications-lede {
+  color: var(--color-ink);
+}
+
+@media (max-width: 900px) {
+  .publications-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .publications-how-to-buy {
+  max-width: 80rem;
+  margin: 1.75rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
   color: var(--color-moss);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   line-height: 1.55;
 }
 
-/* Under the board: custom work as a tinted panel (a real offering), then
-   the small print. */
+/* Under the board, as one more row: its heading at the left inset like a
+   tier's, the text in the items' column beside where the pages sit. */
 .publications-notes {
-  max-width: 52rem;
-  margin: 2.5rem auto 1rem;
+  padding-top: 4rem;
+  padding-bottom: 3rem;
+  border-top: 1px solid rgba(168, 137, 88, 0.35);
 }
 
-.publications-custom-work {
+.publications-notes-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.publications-notes-title {
+  display: block;
   margin: 0;
-  padding: 1.1rem 1.25rem;
-  border-top: 2px solid var(--color-brass);
-  background: rgba(36, 59, 83, 0.05);
-  font-size: 0.95rem;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.publications-notes-title::after {
+  display: none;
+}
+
+.publications-notes-sublabel {
+  margin: 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.publications-notes-body {
+  max-width: 46rem;
+}
+
+@media (min-width: 1101px) {
+  .publications-notes-body {
+    margin-left: calc(var(--page-width) + 4rem);
+  }
+}
+
+.publications-custom-text {
+  margin: 0 0 0.6rem;
+  color: #4a5551;
+  font-size: 0.98rem;
   line-height: 1.6;
 }
 
-.publications-footnotes {
-  margin-top: 1.25rem;
-}
-
-.publications-footnotes p {
-  margin: 0 0 0.4rem;
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.publications-disclaimer {
-  margin: 1.75rem 0 0;
+.publications-smallprint {
+  margin-top: 2.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid rgba(168, 137, 88, 0.35);
-  color: var(--color-brass);
-  font-size: 0.85rem;
+}
+
+.publications-smallprint p {
+  margin: 0 0 0.4rem;
+  color: var(--color-moss);
+  font-size: 0.82rem;
   line-height: 1.5;
+}
+
+.publications-smallprint .publications-disclaimer {
+  margin: 1rem 0 0;
+  color: var(--color-brass);
 }
 
 .products-header {
