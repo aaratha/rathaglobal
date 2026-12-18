@@ -1236,7 +1236,7 @@ section .highlight-title::after {
 
 /* The banner: the flags photo edge to edge (drifting slowly as the page
    scrolls), the headline and actions over it on the rows' left edge, and
-   the report's cover at the right like a page on Publications. A deep
+   the report's cover, upright, at the right like a page on Publications. A deep
    wash runs in from the left behind the text, so it reads clearly over
    any part of the photo, and fades out before the cover. The colours here
    are fixed, not the theme's: they sit on a photo. Opaque, so the vine
@@ -1348,7 +1348,7 @@ section .highlight-title::after {
   background: color-mix(in srgb, var(--hero-wash) 82%, transparent);
   box-shadow:
     inset -1px 0 0 rgba(246, 241, 231, 0.06),
-    18px 0 48px rgba(14, 20, 24, 0.32);
+    10px 0 30px rgba(14, 20, 24, 0.16);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1429,11 +1429,10 @@ section .highlight-title::after {
 
 .hero-cover {
   display: block;
-  width: clamp(9rem, 14vw, 13.5rem);
-  transform: rotate(-2deg);
+  width: clamp(12rem, 18vw, 17rem);
   box-shadow:
-    0 2px 4px rgba(14, 20, 24, 0.2),
-    0 22px 48px rgba(14, 20, 24, 0.45);
+    0 1px 3px rgba(14, 20, 24, 0.16),
+    0 16px 36px rgba(14, 20, 24, 0.3);
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1444,7 +1443,7 @@ section .highlight-title::after {
 }
 
 .hero-cover:hover {
-  transform: translateY(-4px) rotate(-1deg);
+  transform: translateY(-4px);
 }
 
 @media (max-width: 1024px) {
