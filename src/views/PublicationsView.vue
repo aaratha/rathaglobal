@@ -1322,13 +1322,13 @@ section {
   scroll-margin-top: 0;
 }
 
-/* Bands of one warm saffron sand alternating with paper, down the page:
-   header paper, Open Access sand, Professional paper, Enterprise sand,
+/* Bands of one soft, muted brown alternating with paper, down the page:
+   header paper, Open Access brown, Professional paper, Enterprise brown,
    notes paper. Strong enough to set the rows apart, well short of a solid
    orange or navy, so the type and terracotta buttons on them stay crisp.
    --band-alt is the one value to change for another colour. */
 .product-board {
-  --band-alt: #ecd8ad;
+  --band-alt: #e2d6c4;
 }
 
 .product-column {
