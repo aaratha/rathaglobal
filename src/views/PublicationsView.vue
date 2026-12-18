@@ -94,6 +94,12 @@ const DISPLAY_ORDER = [
   'country-time-series-enterprise',
 ]
 
+function featuredRank(tier: Tier, product: Pick<Product, 'slug'>) {
+  const featured = TIER_FEATURED[tier] ?? []
+  const index = featured.indexOf(product.slug)
+  return index === -1 ? featured.length : index
+}
+
 function displayRank(product: Pick<Product, 'slug'>) {
   const index = DISPLAY_ORDER.indexOf(product.slug)
   return index === -1 ? DISPLAY_ORDER.length : index
@@ -524,7 +530,13 @@ const columns = computed(() =>
       itemNotes: TIER_ITEM_NOTES[column.tier] ?? {},
       featured: new Set(TIER_FEATURED[column.tier] ?? []),
       exclusive: TIER_EXCLUSIVE[column.tier] ?? null,
-      products: [...bundleExtras, ...ownProducts].sort((a, b) => displayRank(a) - displayRank(b)),
+      // The tier's featured items lead (Enterprise: Report Pro, then the
+      // matrix), whichever time series the bundle happens to carry.
+      products: [...bundleExtras, ...ownProducts].sort(
+        (a, b) =>
+          featuredRank(column.tier, a) - featuredRank(column.tier, b) ||
+          displayRank(a) - displayRank(b),
+      ),
     }
   }),
 )
@@ -1267,6 +1279,11 @@ section {
   gap: 0.6rem;
   margin: 0;
   padding: 0;
+}
+
+/* Its label, when it has one, on a line of its own above the row. */
+.product-column-list-featured > .product-item:not(.product-item-featured) .product-eyebrow {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 760px) {
