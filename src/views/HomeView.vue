@@ -1272,9 +1272,22 @@ section .highlight-title::after {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  /* Muted, so the flags sit behind the text rather than compete with it. */
-  filter: saturate(0.55);
+  /* The photo's colour varies across the banner: a muted copy laid over
+     it (::after, moving with it) is fully opaque behind the text and
+     fades out toward the right, so the flags are greyed where the text
+     sits and in full colour around the cover. */
+  filter: saturate(var(--hero-saturation-right, 0.9));
   will-change: transform;
+}
+
+.hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  filter: saturate(var(--hero-saturation-left, 0.25));
+  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
+  mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
 }
 
 .hero-scrim {
