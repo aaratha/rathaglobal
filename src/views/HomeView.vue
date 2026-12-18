@@ -1058,25 +1058,35 @@ section .highlight-title::after {
   }
 }
 
-/* Resources: three pictures, the kind and title under each. */
+/* Resources: three pictures, each a tile with its kind and title over a
+   dark wash at the foot. On hover the tile lifts, the wash deepens, the
+   picture zooms a little and the title warms to saffron. */
 .resource-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
 .resource {
+  position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 0.3rem;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  padding: 1.25rem 1.4rem;
+  color: var(--color-on-photo);
   text-decoration: none;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease;
 }
 
 .resource-thumb {
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  margin-bottom: 0.75rem;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 }
 
 .resource-thumb img {
@@ -1087,29 +1097,112 @@ section .highlight-title::after {
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Two washes stacked: the resting one, and a deeper one that fades in on
+   hover (opacity animates smoothly where a gradient can't). */
+.resource::before,
+.resource::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.resource::before {
+  background: linear-gradient(
+    180deg,
+    rgba(17, 23, 22, 0) 30%,
+    rgba(17, 23, 22, 0.55) 65%,
+    rgba(17, 23, 22, 0.82) 100%
+  );
+}
+
+.resource::after {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 41, 52, 0.25) 0%,
+    rgba(17, 23, 22, 0.65) 55%,
+    rgba(17, 23, 22, 0.9) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.resource-kind,
+.resource-title {
+  position: relative;
+  z-index: 2;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s ease;
+}
+
 .resource-kind {
-  color: var(--color-moss);
-  font-size: 0.72rem;
+  color: color-mix(in srgb, #f3efe6 78%, transparent);
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .resource-title {
+  color: #f3efe6;
   font-family: var(--font-serif);
-  font-size: 1.12rem;
-  color: var(--color-indigo);
-  transition: color 0.2s ease;
+  font-size: 1.15rem;
+  line-height: 1.3;
 }
 
-.resource:hover .resource-thumb img,
+.resource:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(23, 33, 31, 0.18);
+}
+
+.resource:focus-visible::after {
+  opacity: 1;
+}
+
 .resource:focus-visible .resource-thumb img {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
-.resource:hover .resource-title,
 .resource:focus-visible .resource-title {
-  color: var(--color-terracotta);
+  transform: translateY(-2px);
+  color: color-mix(in srgb, var(--color-saffron) 55%, white);
+}
+
+@media (hover: hover) {
+  .resource:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(23, 33, 31, 0.18);
+  }
+
+  .resource:hover::after {
+    opacity: 1;
+  }
+
+  .resource:hover .resource-thumb img {
+    transform: scale(1.06);
+  }
+
+  .resource:hover .resource-kind,
+  .resource:hover .resource-title {
+    transform: translateY(-2px);
+  }
+
+  .resource:hover .resource-title {
+    color: color-mix(in srgb, var(--color-saffron) 55%, white);
+  }
+}
+
+@media (max-width: 900px) {
+  .resource-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .resource {
+    aspect-ratio: 16 / 7;
+  }
 }
 
 .resource-more {

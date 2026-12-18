@@ -118,8 +118,8 @@ const featuredPostTitle = parseFrontmatter(
      rather than being bounded to just the title's share of a row. */
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding: 2rem 0rem 0rem 0rem;
+  gap: 1.75rem;
+  padding: 2.5rem 0 0;
 }
 
 .frontmatter-bar p {
@@ -239,7 +239,28 @@ const featuredPostTitle = parseFrontmatter(
   color: var(--color-terracotta);
 }
 
+/* The title and LOG IN sit a little further in from the window's edges
+   on wider screens, with the nav row below lined up to them. */
+@media (min-width: 641px) {
+  .site-title {
+    margin-left: var(--masthead-inset);
+  }
+
+  .masthead-right {
+    margin-right: var(--masthead-inset);
+  }
+}
+
 @media (max-width: 640px) {
+  .frontmatter-bar {
+    gap: 1rem;
+    padding-top: 1.5rem;
+  }
+
+  .eyebrow-marquee {
+    padding: 0.45rem 0;
+  }
+
   .masthead-login {
     font-size: 0.8rem;
   }
@@ -301,8 +322,12 @@ const featuredPostTitle = parseFrontmatter(
   color: var(--color-terracotta);
 }
 
+/* The topic strip, between two fine rules so the masthead reads as
+   ruled bands like the page rows below it. */
 .eyebrow-marquee {
   overflow: hidden;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--rule);
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,

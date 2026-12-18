@@ -755,6 +755,13 @@ section .entry-title::after {
   transform: translateX(4px);
 }
 
+/* A narrower page column, with wider margins, for pages that are one
+   column of text or a single list (Notes, Media): every row on the page
+   takes it, so the header and the lists share one left edge. */
+.row-narrow .row-inner {
+  max-width: 62rem;
+}
+
 @media (max-width: 900px) {
   .row-inner {
     grid-template-columns: minmax(0, 1fr);
@@ -825,8 +832,10 @@ section .entry-title::after {
   min-height: 100vh;
 }
 
-/* The masthead sits at the top of the page and scrolls away with it. */
+/* The masthead sits at the top of the page and scrolls away with it.
+   --masthead-inset: its distance from the window's edges. */
 .masthead {
+  --masthead-inset: max(2rem, 3.5vw);
   position: relative;
   z-index: 20;
   background: var(--color-paper);

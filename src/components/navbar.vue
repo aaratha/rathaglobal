@@ -138,8 +138,8 @@ header {
   gap: 1rem;
   /* The height a 38px logo used to give the bar, kept so the links and
      the SUBSCRIBE block keep their proportions. */
-  min-height: calc(38px + 1.8rem);
-  padding: 0.9rem 1rem 0.9rem 2rem;
+  min-height: calc(38px + 2.2rem);
+  padding: 1.1rem calc(var(--masthead-inset) - 1rem) 1.1rem var(--masthead-inset);
   border-bottom: 2px solid var(--color-moss);
 }
 
@@ -311,10 +311,10 @@ header {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  /* .nav-bar's own left padding (2rem), minus the first link's own left
-     padding (1.25rem, from .nav-drawer a below) - so it's the link's *text*
-     that lines up with the page's left inset, not just its hit box. */
-  padding-left: 0.75rem;
+  /* The masthead's inset, minus the first link's own left padding
+     (1.25rem, from .nav-drawer a below) - so it's the link's *text* that
+     lines up with the wordmark above, not just its hit box. */
+  padding-left: calc(var(--masthead-inset) - 1.25rem);
   pointer-events: none;
 }
 

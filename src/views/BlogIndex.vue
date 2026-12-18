@@ -65,7 +65,7 @@ const posts = computed<Post[]>(() =>
 
 <template>
   <main class="page-content">
-    <section class="row page-head" aria-labelledby="notes-title">
+    <section class="row row-narrow page-head" aria-labelledby="notes-title">
       <div class="row-inner">
         <div>
           <p class="eyebrow">Insights &amp; Analysis</p>
@@ -78,7 +78,7 @@ const posts = computed<Post[]>(() =>
       </div>
     </section>
 
-    <section class="row row-stacked band-1" aria-labelledby="latest-title">
+    <section class="row row-narrow row-stacked band-1" aria-labelledby="latest-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="latest-title" class="row-title">Latest</h2>
@@ -107,7 +107,7 @@ const posts = computed<Post[]>(() =>
       </div>
     </section>
 
-    <section class="row row-stacked" aria-labelledby="more-title">
+    <section class="row row-narrow row-stacked" aria-labelledby="more-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="more-title" class="row-title">More resources</h2>

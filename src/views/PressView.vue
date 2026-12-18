@@ -67,7 +67,7 @@ const mentions = computed(() =>
 
 <template>
   <main class="page-content">
-    <section class="row page-head" aria-labelledby="press-title">
+    <section class="row row-narrow page-head" aria-labelledby="press-title">
       <div class="row-inner">
         <div>
           <p class="eyebrow">News &amp; Commentary</p>
@@ -80,7 +80,7 @@ const mentions = computed(() =>
       </div>
     </section>
 
-    <section class="row row-stacked band-1" aria-labelledby="releases-title">
+    <section class="row row-narrow row-stacked band-1" aria-labelledby="releases-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="releases-title" class="row-title">Press releases</h2>
@@ -112,7 +112,7 @@ const mentions = computed(() =>
       </div>
     </section>
 
-    <section class="row row-stacked" aria-labelledby="mentions-title">
+    <section class="row row-narrow row-stacked" aria-labelledby="mentions-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="mentions-title" class="row-title">In the media</h2>
