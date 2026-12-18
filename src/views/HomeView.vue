@@ -105,7 +105,7 @@ function measureHero() {
   if (!heroEl.value) return
   heroTop = heroEl.value.offsetTop
   heroHeight = heroEl.value.offsetHeight || 1
-  maxOffset = heroHeight * 0.3
+  maxOffset = heroHeight * 0.12
 }
 
 function updateParallax() {
@@ -224,34 +224,33 @@ const latestPostDate = latestPostData.date
 <template>
   <main class="page-content">
     <section ref="heroEl" class="hero" aria-labelledby="hero-title">
-      <div ref="heroBgEl" class="hero-bg" />
-      <div class="hero-gradient" />
-      <div class="hero-inner">
+      <div class="hero-text">
         <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
-        <div class="hero-box hero-box-title">
-          <p class="hero-kicker">New Global Remittances Report &amp; Database</p>
-          <h1 id="hero-title">
-            Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
-          </h1>
+        <p class="eyebrow hero-kicker">New Global Remittances Report &amp; Database</p>
+        <h1 id="hero-title">
+          Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
+        </h1>
+        <p class="hero-sub">
+          See the latest trends and forecasts on remittance flows, corridors, and costs for 218
+          economies
+        </p>
+        <div class="hero-actions">
+          <RouterLink :to="BUY_REPORT_LINK" class="button button-primary hero-buy">{{
+            HERO_BUTTONS.buy
+          }}</RouterLink>
+          <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
+            HERO_BUTTONS.free
+          }}</a>
         </div>
-        <div class="hero-box hero-box-text">
-          <p>
-            See the latest trends and forecasts on remittance flows, corridors, and costs for 218
-            economies
-          </p>
-          <div class="hero-actions">
-            <RouterLink :to="BUY_REPORT_LINK" class="button hero-action hero-action-primary">{{
-              HERO_BUTTONS.buy
-            }}</RouterLink>
-            <a
-              :href="OPEN_ACCESS_REPORT_PDF"
-              class="button hero-action"
-              target="_blank"
-              rel="noopener"
-              >{{ HERO_BUTTONS.free }}</a
-            >
-          </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-photo">
+          <div ref="heroBgEl" class="hero-bg" />
         </div>
+        <RouterLink to="/publications" class="hero-cover" tabindex="-1">
+          <img src="/images/publications/open-access-cover.jpg" width="935" height="1210" alt="" />
+        </RouterLink>
       </div>
     </section>
 
@@ -1232,46 +1231,83 @@ section .highlight-title::after {
   scroll-margin-top: 2rem;
 }
 
+/* The banner, in the rows' style: the headline and actions on the paper
+   at the left, on the rows' left edge; the flags photo filling the right
+   side out to the window's edge (drifting slowly as the page scrolls);
+   and the report's cover laid over the photo's edge like a page on
+   Publications. Opaque, so the vine starts below it. */
 .hero {
   position: relative;
   z-index: 2;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   width: 100vw;
   max-width: 100vw;
-  margin-top: calc(-1rem - var(--frontmatter-height, 0px));
+  min-height: clamp(28rem, 64vh, 38rem);
+  margin-top: -1rem;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  /* 62vh, but never so short that the text can't fit (a phone held
-     sideways is only ~390px tall). */
-  min-height: calc(max(62vh, 20rem) + 1rem + var(--frontmatter-height, 0px));
   padding: 0;
-  color: var(--color-on-photo);
-  --hero-left-inset: 2.5rem;
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--rule);
 }
 
-.hero-inner {
-  position: absolute;
-  top: calc(1rem + var(--frontmatter-height, 0px));
-  right: 1rem;
-  bottom: 1rem;
-  left: var(--hero-left-inset);
-  z-index: 2;
+.hero-text {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   justify-content: center;
-  gap: 1.75rem;
-  max-width: 90rem;
-  margin: 0 auto;
+  padding: 4rem 6rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + min(100vw, 90rem) * 0.1 + 3rem);
+}
+
+.hero .hero-kicker {
+  margin: 0 0 1rem;
+  color: var(--color-terracotta);
+}
+
+.hero h1 {
+  max-width: 40rem;
+  margin: 0;
+  font-size: clamp(2rem, 2.9vw, 2.8rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.hero-sub {
+  max-width: 32rem;
+  margin: 1.4rem 0 0;
+  color: var(--color-text-soft);
+  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
+  line-height: 1.5;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: 2.25rem;
+}
+
+.hero-buy {
+  padding: 0.75rem 1.5rem;
+}
+
+.hero-visual {
+  position: relative;
+}
+
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .hero-bg {
   position: absolute;
-  top: -32%;
-  bottom: -32%;
+  top: -14%;
+  bottom: -14%;
   left: 0;
   right: 0;
-  z-index: 0;
   background-image: url('/flags_on_sky.jpg');
   background-position: center;
   background-size: cover;
@@ -1279,190 +1315,67 @@ section .highlight-title::after {
   will-change: transform;
 }
 
-.hero-gradient {
-  /* A flat baseline tint covers the entire banner (second background,
-     underneath) so no part of the photo is left uncovered. Layered on top
-     of it, a stronger fade - sized and anchored the same way the text
-     starts flush at the hero's true left edge, reaching past wherever the
-     text actually ends up - darkens specifically behind the text, easing
-     down to exactly the baseline tint so the handoff between the two
-     layers is invisible. */
+.hero-cover {
   position: absolute;
-  inset: 0;
+  bottom: 3rem;
+  left: 0;
   z-index: 1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(
-      90deg,
-      rgba(23, 33, 31, 0.8) 0%,
-      rgba(23, 33, 31, 0.5) 55%,
-      rgba(23, 33, 31, 0) 100%
-    ),
-    linear-gradient(rgba(23, 33, 31, 0.3), rgba(23, 33, 31, 0.3));
-  background-repeat: no-repeat, no-repeat;
-  background-size:
-    min(
-        100%,
-        calc(
-          max(var(--hero-left-inset), (100vw - 1rem - 90rem + var(--hero-left-inset)) / 2) +
-            var(--hero-text-width) + 5rem
-        )
-      )
-      100%,
-    100% 100%;
+  width: clamp(9rem, 13vw, 13rem);
+  transform: translateX(-50%) rotate(-2deg);
+  box-shadow:
+    0 2px 4px rgba(23, 33, 31, 0.12),
+    0 18px 40px rgba(23, 33, 31, 0.28);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hero h1,
-.hero p {
-  color: var(--color-on-photo);
-}
-
-.hero-box {
+.hero-cover img {
+  display: block;
   width: 100%;
-  max-width: var(--hero-text-width);
-  text-align: left;
+  height: auto;
 }
 
-.hero-box h1,
-.hero-box p {
-  margin: 0;
+.hero-cover:hover {
+  transform: translateX(-50%) translateY(-4px) rotate(-1deg);
 }
 
-/* The hero is a share of the viewport's height (62vh), so the text scales
-   with height too, not just width: on a laptop with Windows display
-   scaling at 125-150% the browser reports a wide but short viewport (e.g.
-   1536x730), and full-size text would fill most of the banner. Each size
-   reaches its full value only on a tall enough screen. */
-.hero {
-  --hero-text-width: clamp(560px, 76vh, 680px);
-}
-
-.hero-box-title h1 {
-  /* Smaller than the old one-line tagline's size: this headline (the
-     report's title) runs about 85 characters. */
-  font-size: clamp(1.8rem, 4.6vh, 2.7rem);
-  line-height: 1.15;
-}
-
-.hero-box-text {
-  margin-left: 2.5rem;
-  max-width: calc(var(--hero-text-width) - 2.5rem);
-}
-
-.hero-box-text p {
-  font-size: clamp(1.1rem, 2.75vh, 1.55rem);
-  line-height: 1.35;
-}
-
-/* The small line above the headline: same uppercase, letter-spaced
-   treatment as the site's .eyebrow labels, in the hero's light text. */
-.hero .hero-kicker {
-  margin: 0 0 0.6rem;
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: clamp(0.8rem, 1.8vh, 0.95rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-
-/* Paper-on-dark outline button; the first is filled terracotta, like the
-   site's other primary buttons. */
-.hero-action {
-  border-color: var(--color-on-photo);
-  /* Without backdrop-filter, a darker tint keeps the text readable over
-     the photo. */
-  background: rgba(23, 33, 31, 0.45);
-  color: var(--color-on-photo);
-  font-weight: 700;
-}
-
-.hero-action:hover,
-.hero-action:focus-visible {
-  color: var(--color-on-photo);
-  background: rgba(23, 33, 31, 0.6);
-}
-
-/* Frosted glass: a light tint over the blurred banner behind it. */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .hero-action {
-    background: rgba(243, 239, 230, 0.16);
-    -webkit-backdrop-filter: blur(10px) saturate(140%);
-    backdrop-filter: blur(10px) saturate(140%);
-  }
-
-  .hero-action:hover,
-  .hero-action:focus-visible {
-    background: rgba(243, 239, 230, 0.26);
+@media (max-width: 1024px) {
+  .hero-text {
+    padding-right: 4.5rem;
   }
 }
 
-.hero-action-primary,
-.hero-action-primary:hover,
-.hero-action-primary:focus-visible {
-  border-color: var(--color-terracotta);
-  background: var(--color-terracotta);
-  color: var(--color-on-accent);
-}
-
-.hero-action-primary:hover,
-.hero-action-primary:focus-visible {
-  border-color: var(--color-terracotta-deep);
-  background: var(--color-terracotta-deep);
-}
-
-@media (min-width: 1440px) {
+/* Phones and small tablets: the text first, then the photo as a strip
+   with the cover over its corner. */
+@media (max-width: 760px) {
   .hero {
-    --hero-text-width: clamp(560px, 80vh, 820px);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
 
-  .hero-box-title h1 {
-    font-size: clamp(1.8rem, 4.6vh, 3.1rem);
+  .hero-text {
+    padding: 2.5rem 1.5rem 2.25rem;
   }
 
-  .hero-box-text p {
-    font-size: clamp(1.1rem, 2.75vh, 1.8rem);
+  .hero-visual {
+    height: 15rem;
+  }
+
+  .hero-cover {
+    left: 1.5rem;
+    bottom: 1.5rem;
+    width: 6.5rem;
+    transform: rotate(-2deg);
+  }
+
+  .hero-cover:hover {
+    transform: rotate(-2deg);
   }
 }
 
-@media (max-width: 640px) {
-  .hero {
-    /* Room on both sides of the text rather than running it edge to edge. */
-    --hero-text-width: min(calc(100vw - 3rem), 480px);
-    --hero-left-inset: 1.5rem;
-    min-height: calc(66vh + 1rem + var(--frontmatter-height, 0px));
-  }
-
-  .hero-inner {
-    right: 1.5rem;
-    bottom: 0.5rem;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .hero-box-title h1 {
-    font-size: clamp(1.6rem, 1.3rem + 1.6vw, 2rem);
-    line-height: 1.2;
-  }
-
-  .hero-box-text {
-    margin-left: 0;
-    max-width: var(--hero-text-width);
-  }
-
-  .hero-box-text p {
-    font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.25rem);
-    line-height: 1.45;
-  }
-
-  .hero-actions {
-    margin-top: 1rem;
+@media (prefers-reduced-motion: reduce) {
+  .hero-cover,
+  .hero-cover:hover {
+    transition: none;
   }
 }
 </style>
