@@ -303,7 +303,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   ),
   (
     'bilateral-remittance-matrix',
-    'Bilateral remittance matrix (about 9,400 corridors)',
+    'Bilateral remittance matrix',
     'The full bilateral remittance matrix, estimating flows across about 9,400 corridors - an enterprise-level item, available on request.',
     null,
     null,

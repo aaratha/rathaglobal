@@ -54,6 +54,17 @@ export function useCart() {
     save()
   }
 
+  // Changes the editions of items already in the cart, keeping their place
+  // in it (add() would move each one to the end, so the cart's rows would
+  // reorder under the pointer while editions are being picked).
+  function setEditions(slugs: string | string[], editions: string[]) {
+    const change = new Set(Array.isArray(slugs) ? slugs : [slugs])
+    items.value = items.value.map((item) =>
+      change.has(item.slug) ? { slug: item.slug, editions: [...editions] } : item,
+    )
+    save()
+  }
+
   function remove(slugs: string | string[]) {
     const drop = new Set(Array.isArray(slugs) ? slugs : [slugs])
     items.value = items.value.filter((item) => !drop.has(item.slug))
@@ -68,6 +79,7 @@ export function useCart() {
     items,
     count: computed(() => items.value.length),
     add,
+    setEditions,
     remove,
     has,
   }

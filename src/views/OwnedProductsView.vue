@@ -1,115 +1,210 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
+import { DownloadError, downloadProductFile } from '../lib/downloadProduct'
+import { splitName } from '../lib/productName'
+import { TIERS, type Tier } from '../lib/tiers'
+
+// Everything the signed-in user owns, by tier: one card per item they can
+// open or download. Bundles aren't cards of their own - a bundle has no
+// file - so the items it unlocks say "In your ... Bundle" instead.
 
 interface OwnedProduct {
   id: string
   slug: string
   name: string
-  description: string | null
+  tier: Tier | null
   content_url: string | null
   storage_path: string | null
 }
 
-// The country time series (Pro and Enterprise) have a storage_path (see
-// schema.sql) but the actual files haven't been uploaded yet - rather than
-// let "Open" 403 against an object that doesn't exist, call them out as
-// not ready yet. Remove a slug here once its file is in the product-files
-// bucket.
-const COMING_SOON_SLUGS = new Set(['country-time-series', 'country-time-series-enterprise'])
+// What each item is, in a line, and what the button gets you. Short on
+// purpose: the full descriptions are on Reports & Data.
+const ITEM_NOTES: Record<string, string> = {
+  'open-access-report':
+    'The free edition: headline global and regional figures, rankings and analysis.',
+  'grr-report': 'The full report, December 2026 edition. A PDF stamped with your name.',
+  'country-time-series':
+    'Annual inward and outward remittances for 218 economies. A CSV, zipped with its license.',
+  'country-time-series-enterprise':
+    'Annual inward and outward remittances for 218 economies, with the 2027 forecast. A CSV, zipped with its license.',
+  'bilateral-remittance-matrix': 'The corridors your license covers. Zipped with your license.',
+}
+
+// Which item comes first within a tier.
+const ITEM_ORDER = [
+  'open-access-report',
+  'grr-report',
+  'bilateral-remittance-matrix',
+  'country-time-series-enterprise',
+  'country-time-series',
+]
 
 // The matrix has no file in Storage: download-product builds the part of
 // it the caller's license covers straight from the database (see
-// matrix_export_for_caller in schema.sql), so it gets a download button
-// even though storage_path is empty.
+// matrix_export_for_caller in schema.sql), or hands over the license's own
+// files (license_files_for_caller), so it's downloadable without a
+// storage_path.
 const MATRIX_SLUG = 'bilateral-remittance-matrix'
-
-function isDownloadable(product: OwnedProduct) {
-  return Boolean(product.storage_path) || product.slug === MATRIX_SLUG
-}
 
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])
+// Item id -> the owned bundle that includes it. The item is listed under
+// that bundle's tier (Report Pro in an Enterprise Bundle shows under
+// Enterprise).
+const viaBundle = ref<Record<string, { name: string; tier: Tier }>>({})
+// Storage paths whose file isn't uploaded yet ("Coming soon").
+const missingFiles = ref<Set<string>>(new Set())
+// The user's Enterprise seat numbers, e.g. RG-1A5F0F04-01.
+const seatNumbers = ref<string[]>([])
 const loading = ref(true)
 const error = ref('')
-// Keyed by product id - set while that product's signed URL is being
-// minted, so only the button that was clicked shows "Preparing…".
-const openPending = ref<Set<string>>(new Set())
-const openError = ref<Record<string, string>>({})
+const pending = ref<Set<string>>(new Set())
+const itemError = ref<Record<string, string>>({})
+
+function isBundle(product: OwnedProduct) {
+  return !product.storage_path && !product.content_url && product.slug.endsWith('-bundle')
+}
+
+// Whether a file in the private bucket exists. RLS lets a buyer see only
+// their own purchased objects, which is all this needs; on any error it
+// assumes the file is there and lets the download say otherwise.
+async function fileExists(path: string) {
+  const slash = path.lastIndexOf('/')
+  const folder = path.slice(0, slash)
+  const name = path.slice(slash + 1)
+  const { data, error: listError } = await supabase.storage
+    .from('product-files')
+    .list(folder, { search: name, limit: 10 })
+  if (listError) return true
+  return (data ?? []).some((object) => object.name === name)
+}
 
 onMounted(async () => {
   if (!user.value) return
-  const { data, error: queryError } = await supabase
-    .from('purchases')
-    .select('products ( id, slug, name, description, content_url, storage_path )')
-    .eq('user_id', user.value.id)
+  const [purchasesResult, seatsResult] = await Promise.all([
+    supabase
+      .from('purchases')
+      .select('products ( id, slug, name, tier, content_url, storage_path )')
+      .eq('user_id', user.value.id),
+    supabase
+      .from('license_seats')
+      .select('license_number')
+      .eq('user_id', user.value.id)
+      .eq('status', 'active'),
+  ])
 
-  if (queryError) {
-    error.value = queryError.message
-  } else {
-    products.value = ((data ?? []) as unknown as { products: OwnedProduct | null }[])
-      .map((row) => row.products)
-      .filter((product): product is OwnedProduct => product !== null)
+  if (purchasesResult.error) {
+    error.value = purchasesResult.error.message
+    loading.value = false
+    return
   }
+  const owned = ((purchasesResult.data ?? []) as unknown as { products: OwnedProduct | null }[])
+    .map((row) => row.products)
+    .filter((product): product is OwnedProduct => product !== null)
+  products.value = owned
+  seatNumbers.value = (seatsResult.data ?? [])
+    .map((row) => row.license_number as string | null)
+    .filter((n): n is string => Boolean(n))
+
+  const bundles = owned.filter(isBundle)
+  if (bundles.length) {
+    const { data: items } = await supabase
+      .from('bundle_items')
+      .select('bundle_product_id, item_product_id')
+      .in(
+        'bundle_product_id',
+        bundles.map((b) => b.id),
+      )
+    const byId = new Map(bundles.map((b) => [b.id, b]))
+    // An Enterprise bundle wins over a Professional one for the same item.
+    const entries: Record<string, { name: string; tier: Tier }> = {}
+    for (const row of items ?? []) {
+      const bundle = byId.get(row.bundle_product_id)
+      if (!bundle) continue
+      const tier = bundle.tier ?? 'professional'
+      if (!entries[row.item_product_id] || tier === 'enterprise') {
+        entries[row.item_product_id] = { name: bundle.name, tier }
+      }
+    }
+    viaBundle.value = entries
+  }
+
+  const stored = owned.filter(
+    (p) => p.storage_path && p.slug !== OPEN_ACCESS_REPORT_SLUG && !p.content_url,
+  )
+  const checks = await Promise.all(
+    stored.map(async (p) => [p.storage_path!, await fileExists(p.storage_path!)] as const),
+  )
+  missingFiles.value = new Set(checks.filter(([, exists]) => !exists).map(([path]) => path))
   loading.value = false
 })
 
-function contactMailto(name: string) {
-  const subject = `Access request – ${name}`
-  return `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}`
+type Action =
+  | { kind: 'link'; href: string; label: string }
+  | { kind: 'download'; label: string }
+  | { kind: 'soon' }
+  | { kind: 'contact'; href: string }
+
+function actionFor(product: OwnedProduct): Action {
+  if (product.slug === OPEN_ACCESS_REPORT_SLUG) {
+    return { kind: 'link', href: OPEN_ACCESS_REPORT_PDF, label: 'Open PDF' }
+  }
+  if (product.content_url) return { kind: 'link', href: product.content_url, label: 'Open' }
+  if (product.storage_path) {
+    if (missingFiles.value.has(product.storage_path)) return { kind: 'soon' }
+    return {
+      kind: 'download',
+      label: product.storage_path.endsWith('.pdf') ? 'Download PDF' : 'Download zip',
+    }
+  }
+  if (product.slug === MATRIX_SLUG) return { kind: 'download', label: 'Download zip' }
+  const subject = `Access request – ${product.name}`
+  return {
+    kind: 'contact',
+    href: `mailto:contact@rathaglobal.com?subject=${encodeURIComponent(subject)}`,
+  }
 }
 
-// storage_path lives in a private bucket - the download-product Edge
-// Function is what actually fetches it (RLS there only lets that succeed
-// for a user with a matching purchases row, same as a signed URL would),
-// and stamps the caller's name/license number onto a PDF's first page
-// before returning it. The blob URL this creates is only ever held in
-// this tab, so there's nothing long-lived to leak if it's shared around.
-async function openStoredFile(product: OwnedProduct) {
-  if (!isDownloadable(product)) return
-  openError.value = { ...openError.value, [product.id]: '' }
-  openPending.value = new Set(openPending.value).add(product.id)
+const groups = computed(() =>
+  TIERS.map((info) => ({
+    ...info,
+    items: products.value
+      .filter((p) => groupTier(p) === info.tier && !isBundle(p))
+      .sort((a, b) => rank(a.slug) - rank(b.slug)),
+  })).filter((group) => group.items.length > 0),
+)
+
+function groupTier(product: OwnedProduct): Tier {
+  return viaBundle.value[product.id]?.tier ?? product.tier ?? 'professional'
+}
+
+function rank(slug: string) {
+  const i = ITEM_ORDER.indexOf(slug)
+  return i === -1 ? ITEM_ORDER.length : i
+}
+
+async function download(product: OwnedProduct) {
+  itemError.value = { ...itemError.value, [product.id]: '' }
+  pending.value = new Set(pending.value).add(product.id)
   try {
-    const { data, error: fnError } = await supabase.functions.invoke('download-product', {
-      body: { slug: product.slug },
-    })
-    if (fnError) {
-      // The function's own message (e.g. a matrix license that isn't set
-      // up yet) is more useful than the generic one below, when it sent one.
-      const context = (fnError as { context?: unknown }).context
-      const body = context instanceof Response ? await context.json().catch(() => null) : null
-      if (body && typeof body.error === 'string') {
-        openError.value = { ...openError.value, [product.id]: body.error }
-        return
-      }
-      throw fnError
+    // Seat holders' zips carry their license number in the name. One seat
+    // is the usual case; with several, the first is a fine label.
+    const seat = groupTier(product) === 'enterprise' ? (seatNumbers.value[0] ?? null) : null
+    await downloadProductFile(product.slug, product.storage_path, seat)
+  } catch (err) {
+    itemError.value = {
+      ...itemError.value,
+      [product.id]:
+        err instanceof DownloadError ? err.message : "Couldn't prepare this download - try again.",
     }
-    if (!data) throw new Error('No file returned')
-    const blob = data instanceof Blob ? data : new Blob([data])
-    const url = URL.createObjectURL(blob)
-    if (blob.type === 'application/pdf') {
-      window.open(url, '_blank', 'noopener')
-    } else {
-      // A zip (the CSV datasets and the matrix) comes back as
-      // application/octet-stream with no name the browser can see, so
-      // save it under a name of our own instead of opening a tab.
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${product.slug}.zip`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    }
-  } catch {
-    openError.value = { ...openError.value, [product.id]: "Couldn't open this file - try again." }
   } finally {
-    const next = new Set(openPending.value)
+    const next = new Set(pending.value)
     next.delete(product.id)
-    openPending.value = next
+    pending.value = next
   }
 }
 </script>
@@ -120,54 +215,83 @@ async function openStoredFile(product: OwnedProduct) {
       <div class="content-container">
         <p class="eyebrow">Account</p>
         <h1 id="owned-title">Your products</h1>
+        <p v-if="seatNumbers.length" class="owned-seats">
+          License {{ seatNumbers.length > 1 ? 'numbers' : 'number' }}:
+          <strong>{{ seatNumbers.join(', ') }}</strong>
+        </p>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
-        <p v-else-if="products.length === 0">
-          You don't own any products yet. <RouterLink to="/publications">Browse publications</RouterLink>.
+        <p v-else-if="groups.length === 0">
+          You don't own any products yet.
+          <RouterLink to="/publications">Browse Reports &amp; Data</RouterLink>.
         </p>
-        <div v-else class="owned-list">
-          <div v-for="product in products" :key="product.id" class="owned-product">
-            <h2 class="owned-product-name">{{ product.name }}</h2>
-            <p v-if="product.description" class="owned-product-description">
-              {{ product.description }}
-            </p>
-            <p v-if="COMING_SOON_SLUGS.has(product.slug)" class="owned-product-coming-soon">
-              Coming soon
-            </p>
-            <a
-              v-else-if="product.slug === OPEN_ACCESS_REPORT_SLUG"
-              class="button owned-product-access"
-              :href="OPEN_ACCESS_REPORT_PDF"
-              target="_blank"
-              rel="noopener"
-              >Open</a
-            >
-            <a
-              v-else-if="product.content_url"
-              class="button owned-product-access"
-              :href="product.content_url"
-              target="_blank"
-              rel="noopener"
-              >Open</a
-            >
-            <button
-              v-else-if="isDownloadable(product)"
-              type="button"
-              class="button owned-product-access"
-              :disabled="openPending.has(product.id)"
-              @click="openStoredFile(product)"
-            >
-              {{ openPending.has(product.id) ? 'Preparing…' : 'Open' }}
-            </button>
-            <a v-else class="button owned-product-secondary" :href="contactMailto(product.name)"
-              >Contact us for access</a
-            >
-            <p v-if="openError[product.id]" class="form-error owned-product-error" role="alert">
-              {{ openError[product.id] }}
-            </p>
-          </div>
-        </div>
+
+        <template v-else>
+          <section
+            v-for="group in groups"
+            :key="group.tier"
+            class="owned-group"
+            :aria-labelledby="`owned-${group.tier}`"
+          >
+            <header class="owned-group-header">
+              <h2 :id="`owned-${group.tier}`" class="owned-group-title">{{ group.label }}</h2>
+              <p class="owned-group-users">{{ group.users }}</p>
+            </header>
+
+            <ul class="owned-list">
+              <li v-for="product in group.items" :key="product.id" class="owned-product">
+                <p v-if="viaBundle[product.id]" class="owned-product-via">
+                  In your {{ viaBundle[product.id]!.name }}
+                </p>
+                <h3 class="owned-product-name">
+                  {{ splitName(product.name).main }}
+                  <span v-if="splitName(product.name).tierWord" class="owned-product-tier">{{
+                    splitName(product.name).tierWord
+                  }}</span>
+                </h3>
+                <p v-if="splitName(product.name).detail" class="owned-product-detail">
+                  {{ splitName(product.name).detail }}
+                </p>
+                <p v-if="ITEM_NOTES[product.slug]" class="owned-product-note">
+                  {{ ITEM_NOTES[product.slug] }}
+                </p>
+
+                <div class="owned-product-actions">
+                  <template v-for="action in [actionFor(product)]" :key="action.kind">
+                    <a
+                      v-if="action.kind === 'link'"
+                      class="button owned-product-access"
+                      :href="action.href"
+                      target="_blank"
+                      rel="noopener"
+                      >{{ action.label }}</a
+                    >
+                    <button
+                      v-else-if="action.kind === 'download'"
+                      type="button"
+                      class="button owned-product-access"
+                      :disabled="pending.has(product.id)"
+                      @click="download(product)"
+                    >
+                      {{ pending.has(product.id) ? 'Preparing…' : action.label }}
+                    </button>
+                    <p v-else-if="action.kind === 'soon'" class="owned-product-soon">Coming soon</p>
+                    <a v-else class="button" :href="action.href">Contact us for access</a>
+                  </template>
+                </div>
+                <p v-if="itemError[product.id]" class="form-error owned-product-error" role="alert">
+                  {{ itemError[product.id] }}
+                </p>
+              </li>
+            </ul>
+          </section>
+
+          <p class="owned-footnote">
+            Questions about your products:
+            <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>.
+          </p>
+        </template>
       </div>
     </section>
   </main>
@@ -190,31 +314,78 @@ section {
 }
 
 .content-container {
-  max-width: 40rem;
+  max-width: 60rem;
   margin: 0 auto;
 }
 
 #owned-title {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.owned-seats {
+  margin: 0 0 1.5rem;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.owned-seats strong {
+  color: var(--color-indigo);
+  letter-spacing: 0.04em;
+}
+
+/* Nested sections: no extra gutters of their own. */
+.owned-group {
+  padding: 0;
+  margin-top: 2rem;
+}
+
+.owned-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+}
+
+.owned-group-title {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.owned-group-title::after {
+  display: none;
+}
+
+.owned-group-users {
+  margin: 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .owned-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 1.5rem;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Same layered hover lift used by the home page's post cards (HomeView.vue
-   .latest-post-card/.featured-post-card) and by ProductsView's own cards -
-   a soft lift + shadow instead of a flat bordered box sitting dead on the
-   page. */
+/* Same layered hover lift as the home page's post cards. */
 .owned-product {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
+  padding: 1.35rem 1.5rem 1.5rem;
   border: 1px solid rgba(168, 137, 88, 0.35);
   background: var(--color-paper);
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   transition:
     transform 0.25s ease,
     border-color 0.25s ease,
@@ -231,25 +402,49 @@ section {
     0 10px 20px rgba(0, 0, 0, 0.06);
 }
 
+.owned-product-via {
+  margin: 0 0 0.4rem;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .owned-product-name {
-  margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.3;
 }
 
 .owned-product-name::after {
   display: none;
 }
 
-/* Grows to fill the card so every card's button lands at the same height
-   regardless of how long its description runs. */
-.owned-product-description {
+.owned-product-tier {
+  color: var(--color-terracotta);
+}
+
+.owned-product-detail {
+  margin: 0.2rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.85rem;
+}
+
+/* Grows to fill the card so every card's button lands at the same height. */
+.owned-product-note {
   flex: 1;
-  margin: 0;
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.owned-product-actions {
+  margin-top: 1.25rem;
 }
 
 .owned-product-access {
-  align-self: flex-start;
-  margin-top: 1.25rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-paper);
@@ -268,16 +463,9 @@ section {
   transform: none;
 }
 
-.owned-product-error {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-}
-
-/* Same quiet uppercase-tag treatment as ProductsView's open-access/owned
-   labels - this is a status, not an action, so it doesn't get a button. */
-.owned-product-coming-soon {
-  align-self: flex-start;
-  margin: 1.25rem 0 0;
+/* A status, not an action, so it doesn't get a button. */
+.owned-product-soon {
+  margin: 0;
   padding: 0.2rem 0;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
@@ -287,13 +475,15 @@ section {
   font-size: 0.75rem;
 }
 
-/* Deliberately left on the plain `.button` look (paper/indigo, brass
-   border) rather than the terracotta fill above - there's no direct
-   content to open here, just a prompt to reach out, so it shouldn't
-   compete with .owned-product-access for attention. */
-.owned-product-secondary {
-  align-self: flex-start;
-  margin-top: 1.25rem;
+.owned-product-error {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.owned-footnote {
+  margin: 2.5rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.85rem;
 }
 
 .form-error {

@@ -9,6 +9,7 @@ import { CURRENT_EDITION_ID, TIERS, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
 import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
+import { splitName } from '../lib/productName'
 import CartToggle from '../components/cart-toggle.vue'
 
 // Labels, users and editions come from lib/tiers.ts, shared with
@@ -50,23 +51,6 @@ const TIER_ORDER: Partial<Record<Tier, string[]>> = {
 }
 const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
   enterprise: 'bilateral-remittance-matrix',
-}
-
-// "Bilateral remittance matrix (about 9,400 corridors)" shows as the name
-// with its bracketed detail on a small line beneath, so names stay short
-// enough for three items side by side.
-// A trailing "Pro" or "Enterprise" is split off too, to show in the
-// accent colour.
-function splitName(name: string): { main: string; tierWord: string; detail: string } {
-  const match = /^(.*?)\s*\((.+)\)$/.exec(name)
-  const head = match ? match[1]! : name
-  const rawDetail = match ? match[2]! : ''
-  const tierMatch = /^(.*)\s(Pro|Enterprise)$/.exec(head)
-  return {
-    main: tierMatch ? tierMatch[1]! : head,
-    tierWord: tierMatch ? tierMatch[2]! : '',
-    detail: rawDetail.charAt(0).toUpperCase() + rawDetail.slice(1),
-  }
 }
 
 // One image per tier, beside its row: the Open Access report's cover, the

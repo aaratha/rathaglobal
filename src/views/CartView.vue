@@ -182,7 +182,7 @@ function editionsText(row: Pick<Row, 'editions' | 'tierEditions'>) {
 }
 
 function setEditions(slug: string, editions: string[]) {
-  cart.add(slug, editions)
+  cart.setEditions(slug, editions)
 }
 
 async function checkout() {
