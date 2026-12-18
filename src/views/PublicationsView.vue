@@ -605,8 +605,8 @@ const columns = computed(() =>
               </p>
               <ul class="publications-audience-list">
                 <li v-for="item in AUDIENCE" :key="item.who">
-                  <strong>{{ item.who }}</strong>
-                  <span v-if="item.why">{{ item.why }}</span>
+                  <strong>{{ item.who }}</strong
+                  ><template v-if="item.why">, {{ item.why }}</template>
                 </li>
               </ul>
             </aside>
@@ -1160,23 +1160,22 @@ section {
 }
 
 .publications-audience-list li {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.6rem;
   color: #4a5551;
-  font-size: 0.84rem;
-  line-height: 1.4;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 .publications-audience-list li:last-child {
   margin-bottom: 0;
 }
 
+/* The reader group in plain ink, a touch heavier than its purpose, which
+   follows on the same line: quiet enough not to pull the eye from the
+   intro. */
 .publications-audience-list strong {
-  display: block;
-  color: var(--color-indigo);
-  font-family: var(--font-serif);
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.3;
+  color: var(--color-ink);
+  font-weight: 500;
 }
 
 .publications-intro p {
