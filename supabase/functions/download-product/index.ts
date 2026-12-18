@@ -6,8 +6,9 @@
 // either way: a PDF gets a cover page (Notice A for the free report,
 // Notice B for the paid one - see notices.ts) prepended, then every page
 // (cover included) stamped with the caller's name and license number (if
-// any); anything else (a CSV today) ships zipped together with a
-// LICENSE.txt carrying Notice C, since there's no per-page footer to
+// any); anything else (a CSV today) ships zipped together with the other
+// files in its storage folder (e.g. the Excel edition, see siblingFiles)
+// and a LICENSE.txt carrying Notice C, since there's no per-page footer to
 // stamp onto tabular data without corrupting it for whatever reads it
 // next. Access itself is enforced by the storage.objects RLS policy (see
 // schema.sql) - the download below runs as the caller via their
@@ -147,27 +148,58 @@ interface LicenseFiles {
   files: string[]
 }
 
-// Where a license's own files say whose copy they are: download-product
-// replaces it with the downloader's seat number (license_seats'
-// license_number, e.g. RG-3F9C2A1B-01), in .txt and .csv files and in the
-// text of .xlsx workbooks (sheets, headers and footers, properties).
+// Placeholders a license's own files can carry, filled in per download
+// in .txt and .csv files and in the text of .xlsx workbooks (sheets,
+// headers and footers, properties):
+//   {{license_number}}  the downloader's seat number (license_seats'
+//                       license_number, e.g. RG-3F9C2A1B-01)
+//   {{licensee}}        the license's licensee (licenses.licensee, the
+//                       organization the license was agreed with)
+//   {{named_user}}      the downloader: their profile's full name, or
+//                       their email if it has none
+// So the files themselves, a private LICENSE.txt included, never need a
+// client's or user's name written into them ahead of time.
 const LICENSE_NUMBER_PLACEHOLDER = '{{license_number}}'
+const LICENSEE_PLACEHOLDER = '{{licensee}}'
+const NAMED_USER_PLACEHOLDER = '{{named_user}}'
 
-async function fillLicenseNumber(name: string, bytes: Uint8Array, licenseNumber: string) {
+function escapeXml(text: string) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
+function replaceAllPlaceholders(text: string, values: Record<string, string>) {
+  let out = text
+  for (const [placeholder, value] of Object.entries(values)) {
+    out = out.replaceAll(placeholder, value)
+  }
+  return out
+}
+
+async function fillPlaceholders(name: string, bytes: Uint8Array, values: Record<string, string>) {
+  const placeholders = Object.keys(values)
   const lower = name.toLowerCase()
   if (lower.endsWith('.txt') || lower.endsWith('.csv')) {
     const text = new TextDecoder().decode(bytes)
-    if (!text.includes(LICENSE_NUMBER_PLACEHOLDER)) return bytes
-    return new TextEncoder().encode(text.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+    if (!placeholders.some((p) => text.includes(p))) return bytes
+    return new TextEncoder().encode(replaceAllPlaceholders(text, values))
   }
   if (lower.endsWith('.xlsx')) {
+    // Workbook text is XML, so names like "A & B" are escaped going in.
+    const xmlValues = Object.fromEntries(
+      Object.entries(values).map(([p, v]) => [p, escapeXml(v)]),
+    )
     const book = await JSZip.loadAsync(bytes)
     let changed = false
     for (const part of Object.keys(book.files)) {
       if (!part.endsWith('.xml')) continue
       const xml = await book.file(part)!.async('string')
-      if (!xml.includes(LICENSE_NUMBER_PLACEHOLDER)) continue
-      book.file(part, xml.replaceAll(LICENSE_NUMBER_PLACEHOLDER, licenseNumber))
+      if (!placeholders.some((p) => xml.includes(p))) continue
+      book.file(part, replaceAllPlaceholders(xml, xmlValues))
       changed = true
     }
     return changed ? await book.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) : bytes
@@ -175,11 +207,55 @@ async function fillLicenseNumber(name: string, bytes: Uint8Array, licenseNumber:
   return bytes
 }
 
+// The other files in a non-PDF product's storage folder (e.g.
+// country-time-series/ holds the CSV and the Excel edition), read with the
+// service role. Only call this once the caller's own read of storage_path
+// has succeeded: that read is the access check. A product's folder must
+// hold only that product's files. Skips LICENSE.txt (the zip gets the
+// standard notice), placeholder objects and subfolders. Never lists the
+// bucket root or licenses/ (per-license files, see licenseFilesDownload).
+// If listing or a download fails, the zip simply has the main file alone.
+async function siblingFiles(storagePath: string): Promise<{ name: string; bytes: Uint8Array }[]> {
+  const slash = storagePath.lastIndexOf('/')
+  if (slash <= 0) return []
+  const folder = storagePath.slice(0, slash)
+  const mainName = storagePath.slice(slash + 1)
+  if (folder === 'licenses' || folder.startsWith('licenses/')) return []
+
+  const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
+  const { data: entries, error } = await admin.storage
+    .from('product-files')
+    .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } })
+  if (error || !entries) {
+    console.error('could not list product folder', folder, error)
+    return []
+  }
+
+  const files: { name: string; bytes: Uint8Array }[] = []
+  for (const entry of entries) {
+    const name = entry.name
+    // Folders come back with a null id; .emptyFolderPlaceholder is what the
+    // dashboard writes into a new folder.
+    if (!entry.id || name === mainName || name.startsWith('.')) continue
+    if (name.toLowerCase() === 'license.txt') continue
+    const { data: blob, error: fileError } = await admin.storage
+      .from('product-files')
+      .download(`${folder}/${name}`)
+    if (fileError || !blob) {
+      console.error('could not read product file', `${folder}/${name}`, fileError)
+      continue
+    }
+    files.push({ name, bytes: new Uint8Array(await blob.arrayBuffer()) })
+  }
+  return files
+}
+
 // The caller's license's own files for this product, zipped, or null when
 // their license has none (the usual case: carry on with the standard
 // download). A LICENSE.txt among the files is the license's own notice;
 // without one the standard notice is added. Either way the files carry
-// the downloader's own seat number (see fillLicenseNumber).
+// the downloader's own seat number, the licensee and the downloader's
+// name wherever they hold the placeholders (see fillPlaceholders).
 async function licenseFilesDownload(
   supabase: SupabaseClient,
   user: { id: string; email?: string },
@@ -196,6 +272,18 @@ async function licenseFilesDownload(
   if (!data) return null
   const licensed = data as LicenseFiles
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('full_name, company')
+    .eq('id', user.id)
+    .maybeSingle()
+  const userName = profile?.full_name || user.email || 'Licensed user'
+  const placeholders = {
+    [LICENSE_NUMBER_PLACEHOLDER]: licensed.license_number ?? 'N/A',
+    [LICENSEE_PLACEHOLDER]: licensed.licensee || profile?.company || 'N/A',
+    [NAMED_USER_PLACEHOLDER]: userName,
+  }
+
   const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
   const zip = new JSZip()
   let hasNotice = false
@@ -211,15 +299,9 @@ async function licenseFilesDownload(
     const name = path.split('/').pop()!
     if (name.toLowerCase() === 'license.txt') hasNotice = true
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    zip.file(name, await fillLicenseNumber(name, bytes, licensed.license_number ?? 'N/A'))
+    zip.file(name, await fillPlaceholders(name, bytes, placeholders))
   }
   if (!hasNotice) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name, company')
-      .eq('id', user.id)
-      .maybeSingle()
-    const userName = profile?.full_name || user.email || 'Licensed user'
     const organization = licensed.licensee || profile?.company || null
     zip.file(
       'LICENSE.txt',
@@ -525,12 +607,22 @@ Deno.serve(async (req) => {
 
     if (!fileName.toLowerCase().endsWith('.pdf')) {
       const zip = new JSZip()
-      zip.file(fileName, fileBytes)
+      // Only the seat number here: product folders are shared by every
+      // buyer, so they carry no licensee or named-user placeholders.
+      const seat = { [LICENSE_NUMBER_PLACEHOLDER]: licenseNumber ?? 'N/A' }
+      zip.file(fileName, await fillPlaceholders(fileName, fileBytes, seat))
+      // The caller can read storage_path, so they own this product (the
+      // download above ran as them, under product_files_select_if_purchased).
+      // Only then: add the other files in the same folder, e.g. the Excel
+      // edition beside the CSV.
+      for (const extra of await siblingFiles(product.storage_path)) {
+        zip.file(extra.name, await fillPlaceholders(extra.name, extra.bytes, seat))
+      }
       zip.file(
         'LICENSE.txt',
         noticeToPlainText(databaseNotice({ licensee, tier: product.tier, licenseNumber, date: now })),
       )
-      const zipBytes = await zip.generateAsync({ type: 'uint8array' })
+      const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
       const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip'
       return zipResponse(zipBytes, zipName)
     }

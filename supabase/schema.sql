@@ -85,6 +85,10 @@ alter table public.products add constraint products_tier_valid
 -- never exposed as a direct link the way content_url is. Added via ALTER
 -- rather than inline above so this also lands on a products table that
 -- already existed before storage_path did.
+-- For a file that isn't a PDF (a CSV), download-product also zips every
+-- other file in the same folder (e.g. the Excel edition next to the CSV),
+-- once the caller's own read of storage_path has passed the policy below.
+-- So a product's folder holds only that product's files.
 alter table public.products add column if not exists storage_path text;
 
 alter table public.products drop constraint if exists products_content_url_or_storage_path_not_both;
@@ -1093,10 +1097,13 @@ where pro.product_id = cts.id
 -- them is named LICENSE.txt it is the zip's license notice (the license's
 -- own terms, named users and so on); otherwise download-product adds the
 -- standard notice. Seats are numbered the usual way when claimed
--- (RG-<first 8 of the license id>-01, ...); write {{license_number}}
--- wherever the files should show it (in .txt and .csv files, and in the
--- text of .xlsx workbooks, headers and footers included), and each
--- download fills in the downloader's own number.
+-- (RG-<first 8 of the license id>-01, ...). The files can carry three
+-- placeholders, filled in on each download (in .txt and .csv files, and
+-- in the text of .xlsx workbooks, headers and footers included):
+-- {{license_number}} the downloader's own seat number, {{licensee}} the
+-- license's licensee, and {{named_user}} the downloader's name (their
+-- profile's full name, or their email). So no client's or user's name
+-- ever needs writing into the files ahead of time.
 --
 -- The files go in the private product-files bucket under
 -- licenses/<license id>/, which no storage policy opens to users:
