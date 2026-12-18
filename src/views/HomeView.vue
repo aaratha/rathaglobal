@@ -229,22 +229,24 @@ const latestPostDate = latestPostData.date
       </div>
       <div class="hero-scrim" aria-hidden="true" />
       <div class="hero-text">
-        <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
-        <p class="eyebrow hero-kicker">New Global Remittances Report &amp; Database</p>
-        <h1 id="hero-title">
-          Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
-        </h1>
-        <p class="hero-sub">
-          See the latest trends and forecasts on remittance flows, corridors, and costs for 218
-          economies
-        </p>
-        <div class="hero-actions">
-          <RouterLink :to="BUY_REPORT_LINK" class="button button-primary hero-buy">{{
-            HERO_BUTTONS.buy
-          }}</RouterLink>
-          <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
-            HERO_BUTTONS.free
-          }}</a>
+        <div class="hero-pane">
+          <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
+          <p class="eyebrow hero-kicker">New Global Remittances Report &amp; Database</p>
+          <h1 id="hero-title">
+            Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
+          </h1>
+          <p class="hero-sub">
+            See the latest trends and forecasts on remittance flows, corridors, and costs for 218
+            economies
+          </p>
+          <div class="hero-actions">
+            <RouterLink :to="BUY_REPORT_LINK" class="button button-primary hero-buy">{{
+              HERO_BUTTONS.buy
+            }}</RouterLink>
+            <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
+              HERO_BUTTONS.free
+            }}</a>
+          </div>
         </div>
       </div>
 
@@ -1294,8 +1296,11 @@ section .highlight-title::after {
 /* The wash behind the text: a slate grey drawn from the theme's primary
    (on the default palette, a dark grey with a trace of blue, #2a3036), not black. Strong
    behind the text, a light shade by the cover. */
-.hero-scrim {
+.hero {
   --hero-wash: color-mix(in srgb, var(--color-indigo) 25%, #2c2f31);
+}
+
+.hero-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1303,8 +1308,8 @@ section .highlight-title::after {
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--hero-wash) 90%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 84%, transparent) 35%,
+      color-mix(in srgb, var(--hero-wash) 78%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 70%, transparent) 35%,
       color-mix(in srgb, var(--hero-wash) 45%, transparent) 62%,
       color-mix(in srgb, var(--hero-wash) 22%, transparent) 85%
     ),
@@ -1313,7 +1318,7 @@ section .highlight-title::after {
 
 /* Dark themes' primary is a light colour: draw the grey from their page
    instead. */
-:global(html[data-theme-mode='dark'] .hero-scrim) {
+:global(html[data-theme-mode='dark'] .hero) {
   --hero-wash: color-mix(in srgb, var(--color-paper) 60%, #3a4044);
 }
 
@@ -1327,9 +1332,34 @@ section .highlight-title::after {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: flex-start;
   /* Nearer the left edge than the rows below: the vine runs behind the
      banner, so the text needs no gutter for it here. */
-  padding: 4rem 4rem 4rem calc((100vw - min(100vw, 90rem)) / 2 + max(2.5rem, 7vw));
+  padding: 3.5rem 3rem 3.5rem calc((100vw - min(100vw, 90rem)) / 2 + max(1.5rem, 4.5vw));
+}
+
+/* Frosted glass behind the text: the photo blurred and greyed through a
+   translucent pane of the wash, a fine light edge, and a soft drop
+   shadow lifting it off the banner. Without backdrop-filter, a denser
+   pane instead. */
+.hero-pane {
+  max-width: 46rem;
+  padding: 2.5rem 2.75rem 2.6rem;
+  border: 1px solid rgba(246, 241, 231, 0.16);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--hero-wash) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 241, 231, 0.1),
+    0 2px 6px rgba(14, 20, 24, 0.18),
+    0 28px 64px rgba(14, 20, 24, 0.38);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-pane {
+    background: color-mix(in srgb, var(--hero-wash) 42%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(0.7);
+    backdrop-filter: blur(16px) saturate(0.7);
+  }
 }
 
 .hero .hero-kicker {
@@ -1432,7 +1462,11 @@ section .highlight-title::after {
   }
 
   .hero-text {
-    padding: 3rem 1.5rem 2.75rem;
+    padding: 2rem 1rem;
+  }
+
+  .hero-pane {
+    padding: 1.75rem 1.5rem 1.9rem;
   }
 
   .hero-scrim {
