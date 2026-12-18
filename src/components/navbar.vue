@@ -1,18 +1,29 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { useCart } from '../composables/useCart'
+import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 const menuOpen = ref(false)
 const route = useRoute()
-const { user } = useAuth()
+const router = useRouter()
+const { user, signOut } = useAuth()
+const loginLinkQuery = useLoginLink()
 // Shown beside the CTA only once something is in the cart.
 const { count: cartCount } = useCart()
 
 function closeMenu() {
   menuOpen.value = false
+}
+
+// The menu's LOG OUT (phones only; the masthead has its own on wider
+// screens). Same as the masthead's: sign out, then go home.
+async function onSignOut() {
+  closeMenu()
+  await signOut()
+  router.push('/')
 }
 
 watch(
@@ -83,6 +94,18 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           >NOTES</RouterLink
         >
         <a href="/#contact" @click="closeMenu">CONTACT</a>
+        <!-- Phones only: there the masthead's LOG IN / LOG OUT is hidden to
+             give the site title its row, so it lives here instead. -->
+        <button v-if="user" type="button" class="nav-drawer-auth" @click="onSignOut">
+          LOG OUT
+        </button>
+        <RouterLink
+          v-else
+          :to="{ path: '/login', query: loginLinkQuery }"
+          class="nav-drawer-auth"
+          @click="closeMenu"
+          >LOG IN</RouterLink
+        >
         <RouterLink :to="ctaTo" class="nav-drawer-subscribe" @click="closeMenu">{{
           ctaLabel
         }}</RouterLink>
@@ -253,7 +276,8 @@ header {
    Selector is qualified with `a` (not just the class) so it outranks the
    shared `.nav-drawer a` rule's own specificity - otherwise that rule's
    `display: inline-block` would win and the button would stay visible. */
-.nav-drawer a.nav-drawer-subscribe {
+.nav-drawer a.nav-drawer-subscribe,
+.nav-drawer .nav-drawer-auth {
   display: none;
 }
 
@@ -366,6 +390,29 @@ header {
     padding: 0.75rem 1.25rem 0.75rem 2rem;
     text-align: left;
     font-size: 1.3rem;
+  }
+
+  /* LOG IN / LOG OUT, styled like the menu's other links whether it's a
+     link or (signed in) a button. */
+  .nav-drawer .nav-drawer-auth {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.75rem 1.25rem 0.75rem 2rem;
+    border: none;
+    background: none;
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    line-height: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .nav-drawer .nav-drawer-auth:hover,
+  .nav-drawer .nav-drawer-auth:focus-visible {
+    color: var(--color-terracotta);
   }
 
   .nav-drawer a.nav-drawer-subscribe {
