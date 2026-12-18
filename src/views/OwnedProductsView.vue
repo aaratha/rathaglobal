@@ -20,6 +20,16 @@ interface OwnedProduct {
 // Remove the slug here once the file is in the product-files bucket.
 const COMING_SOON_SLUGS = new Set(['country-time-series'])
 
+// The matrix has no file in Storage: download-product builds the part of
+// it the caller's license covers straight from the database (see
+// matrix_export_for_caller in schema.sql), so it gets a download button
+// even though storage_path is empty.
+const MATRIX_SLUG = 'bilateral-remittance-matrix'
+
+function isDownloadable(product: OwnedProduct) {
+  return Boolean(product.storage_path) || product.slug === MATRIX_SLUG
+}
+
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])
 const loading = ref(true)
@@ -58,17 +68,41 @@ function contactMailto(name: string) {
 // before returning it. The blob URL this creates is only ever held in
 // this tab, so there's nothing long-lived to leak if it's shared around.
 async function openStoredFile(product: OwnedProduct) {
-  if (!product.storage_path) return
+  if (!isDownloadable(product)) return
   openError.value = { ...openError.value, [product.id]: '' }
   openPending.value = new Set(openPending.value).add(product.id)
   try {
     const { data, error: fnError } = await supabase.functions.invoke('download-product', {
       body: { slug: product.slug },
     })
-    if (fnError || !data) throw fnError ?? new Error('No file returned')
+    if (fnError) {
+      // The function's own message (e.g. a matrix license that isn't set
+      // up yet) is more useful than the generic one below, when it sent one.
+      const context = (fnError as { context?: unknown }).context
+      const body = context instanceof Response ? await context.json().catch(() => null) : null
+      if (body && typeof body.error === 'string') {
+        openError.value = { ...openError.value, [product.id]: body.error }
+        return
+      }
+      throw fnError
+    }
+    if (!data) throw new Error('No file returned')
     const blob = data instanceof Blob ? data : new Blob([data])
     const url = URL.createObjectURL(blob)
-    window.open(url, '_blank', 'noopener')
+    if (blob.type === 'application/pdf') {
+      window.open(url, '_blank', 'noopener')
+    } else {
+      // A zip (the CSV datasets and the matrix) comes back as
+      // application/octet-stream with no name the browser can see, so
+      // save it under a name of our own instead of opening a tab.
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${product.slug}.zip`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    }
   } catch {
     openError.value = { ...openError.value, [product.id]: "Couldn't open this file - try again." }
   } finally {
@@ -117,7 +151,7 @@ async function openStoredFile(product: OwnedProduct) {
               >Open</a
             >
             <button
-              v-else-if="product.storage_path"
+              v-else-if="isDownloadable(product)"
               type="button"
               class="button owned-product-access"
               :disabled="openPending.has(product.id)"
