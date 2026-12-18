@@ -67,253 +67,144 @@ const mentions = computed(() =>
 
 <template>
   <main class="page-content">
-    <section class="press-intro" aria-labelledby="press-title">
-      <p class="eyebrow">News &amp; Commentary</p>
-      <h1 id="press-title">Media</h1>
-      <p class="lede">
-        Official announcements from Ratha Global, together with recent interviews and commentary
-        by Dilip Ratha on remittances, migration, and development finance.
-      </p>
+    <section class="row page-head" aria-labelledby="press-title">
+      <div class="row-inner">
+        <div>
+          <p class="eyebrow">News &amp; Commentary</p>
+          <h1 id="press-title">Media</h1>
+          <p class="lede">
+            Official announcements from Ratha Global, together with recent interviews and commentary
+            by Dilip Ratha on remittances, migration, and development finance.
+          </p>
+        </div>
+      </div>
     </section>
 
-    <section class="press-releases-section band-1" aria-labelledby="releases-title">
-      <h2 id="releases-title">Press Releases</h2>
-      <ul v-if="releases.length">
-        <li v-for="item in releases" :key="item.title + item.displayDate">
-          <component
-            :is="!item.url ? 'div' : item.internal ? RouterLink : 'a'"
-            v-bind="
-              item.url
-                ? item.internal
-                  ? { to: item.url }
-                  : { href: item.url, target: '_blank', rel: 'noopener' }
-                : {}
-            "
-            class="card-link press-entry"
-            :class="{ 'press-entry-plain': !item.url }"
-          >
-            <p class="eyebrow">{{ item.displayDate }}</p>
-            <h3 v-if="item.title" class="press-release-title">{{ item.title }}</h3>
-            <p v-if="item.description" class="press-description">{{ item.description }}</p>
-            <span v-if="item.url" class="press-cta">Read&nbsp;&rarr;</span>
-          </component>
-        </li>
-      </ul>
-      <p v-else class="empty-note">No press releases yet. Check back soon.</p>
+    <section class="row row-stacked band-1" aria-labelledby="releases-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="releases-title" class="row-title">Press releases</h2>
+          <p class="row-sublabel">From Ratha Global</p>
+        </header>
+        <div class="row-body">
+          <ul v-if="releases.length" class="entries">
+            <li v-for="item in releases" :key="item.title + item.displayDate">
+              <component
+                :is="!item.url ? 'div' : item.internal ? RouterLink : 'a'"
+                v-bind="
+                  item.url
+                    ? item.internal
+                      ? { to: item.url }
+                      : { href: item.url, target: '_blank', rel: 'noopener' }
+                    : {}
+                "
+                class="entry"
+              >
+                <p class="eyebrow">{{ item.displayDate }}</p>
+                <h3 v-if="item.title" class="entry-title">{{ item.title }}</h3>
+                <p v-if="item.description" class="entry-text">{{ item.description }}</p>
+                <span v-if="item.url" class="text-link">Read</span>
+              </component>
+            </li>
+          </ul>
+          <p v-else class="entry-text">No press releases yet. Check back soon.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="media-section" aria-labelledby="mentions-title">
-      <h2 id="mentions-title">In the Media</h2>
-      <ul>
-        <li v-for="item in mentions" :key="item.url">
-          <component
-            :is="item.internal ? RouterLink : 'a'"
-            v-bind="
-              item.internal
-                ? { to: item.url }
-                : { href: item.url, target: '_blank', rel: 'noopener' }
-            "
-            class="card-link media-entry"
-            :class="{ 'has-thumbnail': item.thumbnail }"
-          >
-            <img
-              v-if="item.thumbnail"
-              class="media-thumbnail"
-              :src="item.thumbnail"
-              alt=""
-              loading="lazy"
-            >
-            <div class="media-body">
-              <p class="eyebrow">
-                <span class="media-outlet">{{ item.outlet }}</span>
-                <span class="eyebrow-divider">&middot;</span>
-                {{ item.displayDate }}
-              </p>
-              <h3 v-if="item.title" class="media-title">{{ item.title }}</h3>
-              <p v-if="item.description" class="media-description">{{ item.description }}</p>
-              <span class="media-cta">{{ item.cta }}&nbsp;&rarr;</span>
-            </div>
-          </component>
-        </li>
-      </ul>
+    <section class="row row-stacked" aria-labelledby="mentions-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="mentions-title" class="row-title">In the media</h2>
+          <p class="row-sublabel">Interviews, op-eds and coverage</p>
+        </header>
+        <div class="row-body">
+          <ul class="entries">
+            <li v-for="item in mentions" :key="item.url">
+              <component
+                :is="item.internal ? RouterLink : 'a'"
+                v-bind="
+                  item.internal
+                    ? { to: item.url }
+                    : { href: item.url, target: '_blank', rel: 'noopener' }
+                "
+                class="entry media-entry"
+              >
+                <span class="media-thumbnail">
+                  <img v-if="item.thumbnail" :src="item.thumbnail" alt="" loading="lazy" />
+                </span>
+                <span class="media-body">
+                  <p class="eyebrow">
+                    <span class="media-outlet">{{ item.outlet }}</span>
+                    <span class="eyebrow-divider">&middot;</span>
+                    {{ item.displayDate }}
+                  </p>
+                  <h3 v-if="item.title" class="entry-title">{{ item.title }}</h3>
+                  <p v-if="item.description" class="entry-text">{{ item.description }}</p>
+                  <span class="text-link">{{ item.cta }}</span>
+                </span>
+              </component>
+            </li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
 </template>
 
 <style scoped>
-@media (min-width: 641px) {
-  section {
-    padding-left: 10%;
-  }
+.entries {
+  border-top: none;
 }
 
-.press-intro {
-  padding-bottom: 1rem;
+.entries > li:first-child .entry {
+  padding-top: 0;
 }
 
-/* Press releases on a grey band, their cards in paper on it. */
-.press-releases-section {
-  margin-top: 1.5rem;
-  padding-top: 2.75rem;
-  padding-bottom: 3rem;
+.entries > li:last-child {
+  border-bottom: none;
 }
 
-/* Clear space above "In the Media" so it reads as its own section, not a
-   continuation of the press release list (3rem gap with the 0.5rem above). */
-.media-section {
-  padding-top: 3rem;
-}
-
-ul {
-  list-style: none;
-  padding-left: 0;
-  margin: 0;
-}
-
-li {
-  margin-bottom: 0;
-}
-
-li + li {
-  margin-top: 1.25rem;
-}
-
-.empty-note {
-  color: var(--color-moss);
-}
-
-.press-entry {
-  display: block;
-  padding: 1.75rem;
-  background: var(--color-paper);
-  transition: background 0.3s ease;
-}
-
-.press-entry-plain {
-  cursor: default;
-}
-
-a.press-entry:hover,
-a.press-entry:focus-visible {
-  background: #faf8f3;
-}
-
-.press-entry .eyebrow {
-  margin: 0 0 0.6rem;
-}
-
-.press-release-title {
-  display: block;
-  padding-bottom: 0;
-  margin-bottom: 0.4rem;
-  font-size: 1.45rem;
-  line-height: 1.3;
-}
-
-.press-description {
-  margin: 0;
-  color: var(--color-ink);
-}
-
-.press-cta {
-  display: inline-block;
-  margin-top: 1rem;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-a.press-entry:hover .press-cta,
-a.press-entry:focus-visible .press-cta {
-  transform: translateX(6px);
-}
-
+/* Coverage: the outlet's picture beside each entry. */
 .media-entry {
-  display: block;
-  padding: 1.75rem;
-  background: var(--band-1);
-  transition: background 0.3s ease;
-}
-
-.media-entry.has-thumbnail {
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: 1.5rem;
+  align-items: start;
 }
 
 .media-thumbnail {
-  flex-shrink: 0;
-  align-self: stretch;
-  width: 8.5rem;
-  min-height: 8.5rem;
-  max-height: 14rem;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--band-1);
+}
+
+.media-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  background: color-mix(in srgb, var(--band-1), var(--band-2));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.media-entry:hover .media-thumbnail img,
+.media-entry:focus-visible .media-thumbnail img {
+  transform: scale(1.05);
 }
 
 .media-body {
-  min-width: 0;
-}
-
-.media-entry:hover,
-.media-entry:focus-visible {
-  background: var(--band-2);
-}
-
-.media-entry .eyebrow {
-  margin: 0 0 0.6rem;
+  display: block;
 }
 
 .media-outlet {
   color: var(--color-terracotta);
-  font-weight: 700;
-}
-
-.media-title {
-  display: block;
-  padding-bottom: 0;
-  margin-bottom: 0.4rem;
-  font-size: 1.45rem;
-  line-height: 1.3;
-}
-
-.media-description {
-  margin: 0;
-  color: var(--color-ink);
-}
-
-.media-cta {
-  display: inline-block;
-  margin-top: 1rem;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.media-entry:hover .media-cta,
-.media-entry:focus-visible .media-cta {
-  transform: translateX(6px);
 }
 
 @media (max-width: 640px) {
-  .media-section {
-    padding-top: 2rem;
-  }
-
-  .press-entry,
   .media-entry {
-    padding: 1.5rem 1.25rem;
-  }
-
-  .media-entry.has-thumbnail {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     gap: 1rem;
-  }
-
-  .media-thumbnail {
-    width: 5rem;
-    min-height: 5rem;
-    max-height: 9rem;
-  }
-
-  .press-release-title,
-  .media-title {
-    font-size: 1.2rem;
   }
 }
 </style>

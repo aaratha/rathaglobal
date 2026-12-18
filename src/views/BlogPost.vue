@@ -507,7 +507,7 @@ watch(
   font-family: 'Times New Roman', Times, serif;
   font-size: 2.6em;
   line-height: 1;
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   background: var(--color-indigo);
 }
 .prose :deep(a) {
@@ -523,17 +523,17 @@ watch(
   margin: 1.25rem 0;
   padding: 0.75rem 1.1rem;
   border-left: 3px solid var(--color-brass);
-  background: rgba(185, 130, 122, 0.14);
+  background: color-mix(in srgb, var(--color-muted-rose) 14%, transparent);
 }
 
 .prose :deep(code) {
-  background: rgba(23, 33, 31, 0.08);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
   padding: 0.15em 0.4em;
   border-radius: 4px;
 }
 
 .prose :deep(pre) {
-  background: rgba(23, 33, 31, 0.06);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
   padding: 1rem;
   overflow-x: auto;
 }
@@ -560,7 +560,7 @@ watch(
   padding: 0.55rem 0.75rem;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.3);
+  border-bottom: 1px solid var(--rule);
 }
 
 .prose :deep(th) {
@@ -592,7 +592,7 @@ watch(
 
 .prose :deep(.post-figure img) {
   width: 100%;
-  border: 1px solid rgba(168, 137, 88, 0.3);
+  border: 1px solid var(--rule);
 }
 
 .prose :deep(.post-figure figcaption) {

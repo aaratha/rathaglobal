@@ -136,7 +136,7 @@ section {
 
 .auth-form input {
   padding: 0.6rem 0.75rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   border-radius: 0;
   background: var(--color-paper);
   color: var(--color-ink);
@@ -152,14 +152,14 @@ section {
   margin-top: 1.25rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .auth-submit:hover,
 .auth-submit:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .auth-submit:disabled {

@@ -13,7 +13,70 @@ const HERO_BUTTONS = {
 
 // Publications with the Pro report put in the cart (?add=, see
 // PublicationsView) and scrolled to the Professional column.
-const BUY_REPORT_LINK = { path: '/publications', query: { add: 'grr-report' }, hash: '#professional' }
+const BUY_REPORT_LINK = {
+  path: '/publications',
+  query: { add: 'grr-report' },
+  hash: '#professional',
+}
+
+// The page's lists, kept here so the wording is easy to change.
+const SERVICES: { name: string; to?: string }[] = [
+  { name: 'Remittances, Payments, and Fintechs', to: '/solutions/remittances' },
+  { name: 'Diaspora Finances', to: '/solutions/diaspora-finance' },
+  { name: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
+  { name: 'Credit Ratings' },
+  { name: 'Migration, Diasporas & Development' },
+]
+
+const CLIENTS = [
+  'Governments and central banks',
+  'Commercial banks, investment banks, and credit cooperatives',
+  'Remittance and payments industry',
+  'Investors',
+  'Multilateral development banks and financial institutions',
+  'UN agencies and international organizations',
+  'Foundations and philanthropic organizations',
+]
+
+const HELP = [
+  {
+    title: 'Facilitation of remittances and payments',
+    text: 'Data and analytics, Global Remittances Report and databases, supporting the remittances and payments industry.',
+  },
+  {
+    title: 'Capital market access, stronger credit profiles, and credit enhancement',
+    text: 'Diaspora bonds, future-flow securitization and guarantees, blended finance, and co-funding; leveraging predictable cash flows such as remittances; where, when and how to issue, register and list bonds.',
+  },
+  {
+    title: 'Sovereign ratings',
+    text: 'Models to estimate shadow sovereign ratings where none exist or are outdated.',
+  },
+  {
+    title: 'Partnerships',
+    text: 'A global network of central banks, money transfer operators, investors and fintechs.',
+  },
+]
+
+const RESOURCES = [
+  {
+    kind: 'TED Talk',
+    title: 'Remittances and Diaspora Bonds',
+    href: 'https://www.ted.com/talks/dilip_ratha_the_hidden_force_in_global_economics_sending_money_home',
+    image: '/ted_thumb.png',
+  },
+  {
+    kind: 'MIGA',
+    title: 'Market Finance for Development',
+    href: 'https://www.miga.org/sites/default/files/2023-12/MarketFinance_MIGA.pdf',
+    image: '/miga_link.png',
+  },
+  {
+    kind: 'World Bank',
+    title: 'Innovative Financing for Development',
+    href: 'https://documents1.worldbank.org/curated/en/202621468156251840/pdf/456450PUB0978010ONLY10Sept030102008.pdf',
+    image: '/innovative_financing.png',
+  },
+]
 
 const heroEl = ref<HTMLElement | null>(null)
 const heroBgEl = ref<HTMLElement | null>(null)
@@ -181,1014 +244,821 @@ const latestPostDate = latestPostData.date
 
     <section id="highlights" class="highlights-section" aria-label="Highlights">
       <div class="highlights-grid">
-        <GrrSection />
+        <GrrSection class="highlight" />
 
-        <div class="featured-column">
-          <RouterLink
-            :to="`/notes/${latestPostSlug}`"
-            class="card-link latest-post-card"
-            aria-labelledby="latest-post-title"
-            @mouseenter="prefetchRoute(`/notes/${latestPostSlug}`)"
-          >
-            <p class="eyebrow">
-              Press release
-              <span v-if="latestPostDate" class="eyebrow-divider">&middot;</span>
-              {{ latestPostDate }}
-            </p>
-            <h2 id="latest-post-title" data-heading-group="highlights">
-              {{ latestPostData.title }}
-            </h2>
-            <p class="featured-post-description">{{ latestPostData.description }}</p>
-            <p v-if="latestPostData.contributors" class="featured-post-contributors">
-              By {{ latestPostData.contributors }}
-            </p>
-            <span class="featured-post-cta">Read &rarr;</span>
-          </RouterLink>
-
-          <RouterLink
-            :to="`/notes/${featuredPostSlug}`"
-            class="card-link featured-post-card"
-            aria-labelledby="featured-post-title"
-            @mouseenter="prefetchRoute(`/notes/${featuredPostSlug}`)"
-          >
-            <p class="eyebrow">
-              Featured
-              <span v-if="featuredPostDate" class="eyebrow-divider">&middot;</span>
-              {{ featuredPostDate }}
-            </p>
-            <h2 id="featured-post-title" data-heading-group="highlights">
-              {{ featuredPostData.title }}
-            </h2>
-            <p v-if="featuredPostData.contributors" class="featured-post-contributors">
-              By {{ featuredPostData.contributors }}
-            </p>
-            <span class="featured-post-cta">Read &rarr;</span>
-          </RouterLink>
-        </div>
-      </div>
-    </section>
-
-    <!-- Partnered-with section: holding off until there are more confirmed
-         partners to show.
-    <section class="partners-section" aria-label="Partnered with">
-      <div class="partners-panel">
-        <div class="partners-row">
-          <p class="partners-label">Partnered with</p>
-          <a
-            class="partner-link"
-            href="https://crosstechpayments.com"
-            target="_blank"
-            rel="noopener"
-          >
-            <img class="partner-logo" src="/crosstech-logo.png" alt="CrossTech" />
-          </a>
-          <a
-            class="partner-link partner-link-wordmark"
-            href="https://nexteraglobal.io"
-            target="_blank"
-            rel="noopener"
-            >NEXTERA</a
-          >
-        </div>
-      </div>
-    </section>
-    -->
-
-    <section id="services" class="split-section">
-      <div class="split-column">
-        <h2>SERVICES</h2>
-        <p>Strategic, advisory, analytic, growth and partnership services on:</p>
-        <ul>
-          <li>
-            <RouterLink to="/solutions/remittances" @mouseenter="prefetchRoute('/solutions/remittances')">
-              Remittances, Payments, and Fintechs
-              <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink
-              to="/solutions/diaspora-finance"
-              @mouseenter="prefetchRoute('/solutions/diaspora-finance')"
-            >
-              Diaspora Finances
-              <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink
-              to="/solutions/structured-finance"
-              @mouseenter="prefetchRoute('/solutions/structured-finance')"
-            >
-              Structured Finance & Guarantees
-              <span class="split-link-arrow" aria-hidden="true">&rarr;</span>
-            </RouterLink>
-          </li>
-          <li>Credit Ratings</li>
-          <li>Migration, Diasporas & Development</li>
-        </ul>
-      </div>
-
-      <div class="split-column">
-        <h2>CLIENTS</h2>
-        <ul>
-          <li>Governments and central banks</li>
-          <li>Commercial banks, investment banks, and credit cooperatives</li>
-          <li>Remittance and payments industry</li>
-          <li>Investors</li>
-          <li>Multilateral development banks and financial institutions</li>
-          <li>UN agencies and international organizations</li>
-          <li>Foundations and philanthropic organizations</li>
-        </ul>
-      </div>
-    </section>
-
-    <section>
-      <h2>HOW WE CAN HELP</h2>
-      <div class="help-layout">
-        <ul class="help-bullets">
-          <li>
-            <strong>Facilitation of remittances and payments:</strong> data and analytics, Global
-            Remittances Report and databases, supporting the remittances and payments industry
-          </li>
-          <li>
-            <strong
-              >Capital market access, stronger credit profiles, and credit enhancement:</strong
-            >
-            diaspora bonds, future-flow securitization and guarantees, blended finance, and
-            co-funding; leveraging predictable cash flows such as remittances; where, when and how
-            to issue, register and list bonds
-          </li>
-          <li>
-            <strong>Sovereign ratings:</strong> models to estimate shadow sovereign ratings where
-            none exist or are outdated
-          </li>
-          <li>
-            <strong>Partnerships:</strong> a global network of central banks, money transfer
-            operators, investors and fintechs
-          </li>
-        </ul>
-        <div class="help-featured">
-          <h3>Data and analytics</h3>
-          <p>
-            We provide authoritative datasets on remittance flows and diaspora savings, including
-            time-series and bilateral data for 200 countries. We also produce Global Finance
-            Factsheets for all countries, and prepare reports, projections, and policy briefs
-            tailored to clients&rsquo; needs.
-          </p>
-          <img class="help-featured-graph" src="/rg_graph.png" alt="" />
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>WHO WE ARE</h2>
-      <div class="who-we-are-layout">
-        <div class="who-we-are-text">
-          <p>
-            <!-- Ratha Global is a global development finance advisory and research firm dedicated to mobilizing finance for emerging and developing economies. We combine original research, authoritative global data, deep market experience, and a worldwide network to develop innovative financing solutions and partnerships for governments, financial institutions, development agencies, investors, and fintech companies. -->
-            Ratha Global is an advisory and research firm dedicated to mobilizing financing for
-            emerging and developing economies. We combine original research, authoritative data,
-            deep market experience and a worldwide network to design innovative financing solutions
-            and build effective partnerships.
-          </p>
-
-          <p>
-            Ratha Global builds on the pioneering work of its founder,
-            <a
-              target="_blank"
-              rel="noopener noreferrer"
-              href="https://www.linkedin.com/in/dilipratha/"
-              >Dilip Ratha</a
-            >, whose career spans more than three decades in the World Bank, MIGA, investment
-            banking, and academia. He helped mainstream remittances in the global development
-            agenda. He pioneered the implementation of diaspora bonds and advocated future-flow
-            securitization as a market-based approach to mobilizing capital when conventional market
-            access is constrained, and was among the first to systematically estimate South-South
-            flows of foreign direct investment, remittances, and migration. Recognizing the role
-            credit ratings play in capital market access, he has also built models to predict
-            sovereign ratings for countries that lack them or have outdated ones. He draws on his
-            extensive research on bond spreads to guide issuers where, when, and how to issue,
-            register and list bonds.
-          </p>
-
-          <p>
-            Building on this foundation, Ratha Global advises clients on remittances, diaspora
-            bonds, structured finance, and guarantees. The firm maintains authoritative datasets on
-            remittance flows and diaspora savings, including time-series and bilateral remittance
-            data covering some 200 countries, helping clients leverage predictable cash flows,
-            strengthen credit profiles, mitigate risk, and connect development priorities with the
-            requirements of international capital markets.
-          </p>
-
-          <p>
-            Ratha Global draws on an extensive global network of policymakers, central banks, money
-            transfer operators, investment bankers, investors, development practitioners, and
-            fintech innovators to bridge development policy and private finance, turning knowledge
-            and innovative ideas into actionable financing and development solutions and
-            international partnerships.
-          </p>
-        </div>
-
-        <aside class="who-we-are-sidebar">
-          <div class="who-we-are-portrait-wrap">
-            <span class="who-we-are-portrait-caption">Founder & CEO Dilip Ratha</span>
-            <img class="who-we-are-portrait" src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
-          </div>
-          <a
-            class="who-we-are-press"
-            href="https://www.nytimes.com/2008/03/17/world/asia/17remit.html"
-            target="_blank"
-            rel="noopener"
-          >
-            <span class="who-we-are-press-header">
-              <img class="who-we-are-press-logo" src="/nyt_logo.png" alt="The New York Times" />
-              <span class="who-we-are-press-title">World Banker and His Cash Return Home</span>
-            </span>
-            <span class="who-we-are-press-desc">
-              Jason DeParle's March 2008 profile on his work bringing remittances into the global
-              development agenda.
-            </span>
-          </a>
-        </aside>
-      </div>
-    </section>
-
-    <section>
-      <h2>RESOURCES</h2>
-      <div class="link-buttons">
-        <a
-          class="link-button"
-          href="https://www.ted.com/talks/dilip_ratha_the_hidden_force_in_global_economics_sending_money_home"
-          target="_blank"
-          rel="noopener"
+        <RouterLink
+          :to="`/notes/${latestPostSlug}`"
+          class="card-link highlight highlight-post"
+          aria-labelledby="latest-post-title"
+          @mouseenter="prefetchRoute(`/notes/${latestPostSlug}`)"
         >
-          <img class="link-button-thumb" src="/ted_thumb.png" alt="TED" />
-          <span>TED Talk on Remittances and Diaspora Bonds</span>
-        </a>
-        <a
-          class="link-button"
-          href="https://www.miga.org/sites/default/files/2023-12/MarketFinance_MIGA.pdf"
-          target="_blank"
-          rel="noopener"
+          <p class="eyebrow">
+            Press release
+            <span v-if="latestPostDate" class="eyebrow-divider">&middot;</span>
+            {{ latestPostDate }}
+          </p>
+          <h2 id="latest-post-title" class="highlight-title">{{ latestPostData.title }}</h2>
+          <p class="highlight-text">{{ latestPostData.description }}</p>
+          <p v-if="latestPostData.contributors" class="highlight-byline">
+            By {{ latestPostData.contributors }}
+          </p>
+          <span class="text-link highlight-cta">Read</span>
+        </RouterLink>
+
+        <RouterLink
+          :to="`/notes/${featuredPostSlug}`"
+          class="card-link highlight highlight-post"
+          aria-labelledby="featured-post-title"
+          @mouseenter="prefetchRoute(`/notes/${featuredPostSlug}`)"
         >
-          <img class="link-button-thumb" src="/miga_link.png" alt="MIGA" />
-          <span>Market Finance for Development</span>
-        </a>
-        <a
-          class="link-button"
-          href="https://documents1.worldbank.org/curated/en/202621468156251840/pdf/456450PUB0978010ONLY10Sept030102008.pdf"
-          target="_blank"
-          rel="noopener"
-        >
-          <img class="link-button-thumb" src="/innovative_financing.png" alt="" />
-          <span>Innovative Financing for Development</span>
-        </a>
-      </div>
-      <div class="resources-more-link">
-        <a
-          class="resources-more-cta"
-          href="https://scholar.google.com/citations?user=9Y4tm18AAAAJ&hl=en"
-          target="_blank"
-          rel="noopener"
-        >
-          <img class="resources-more-icon" src="/scholar_thumb.png" alt="" />
-          Research and Policy Resources
-        </a>
-        <RouterLink class="resources-more-cta" to="/notes" @mouseenter="prefetchRoute('/notes')">
-          <img class="resources-more-icon" src="/ratha_global_new_no_border.png" alt="" />
-          Notes
+          <p class="eyebrow">
+            Featured
+            <span v-if="featuredPostDate" class="eyebrow-divider">&middot;</span>
+            {{ featuredPostDate }}
+          </p>
+          <h2 id="featured-post-title" class="highlight-title">{{ featuredPostData.title }}</h2>
+          <p v-if="featuredPostData.contributors" class="highlight-byline">
+            By {{ featuredPostData.contributors }}
+          </p>
+          <span class="text-link highlight-cta">Read</span>
         </RouterLink>
       </div>
     </section>
 
-    <section id="contact">
-      <h2>CONTACT</h2>
-      <div class="contact-columns">
-        <div class="contact-column">
-          <h3>
-            <RouterLink to="/publications">Subscribe to data & reports</RouterLink>
-          </h3>
-          <p>
-            Regular and customized data, reports, analysis, projections and strategic briefs from
-            Ratha Global.
-          </p>
-        </div>
+    <!-- Partnered-with section: holding off until there are more confirmed
+         partners to show (CrossTech, crosstechpayments.com, /crosstech-logo.png;
+         Nextera, nexteraglobal.io). -->
 
-        <div class="contact-column">
-          <h3>Book a consultation</h3>
-          <p>
-            Reach out for advisory work on remittances, diaspora bonds, structured finance, and
-            guarantees.
-          </p>
-        </div>
-
-        <div class="contact-column">
-          <h3>Media and Speaking requests</h3>
-          <p>Contact Dilip Ratha for keynote presentations or media interviews.</p>
+    <section id="services" class="row row-stacked" aria-labelledby="services-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="services-title" class="row-title">Services</h2>
+          <p class="row-sublabel">Advisory &middot; Research &middot; Data</p>
+        </header>
+        <div class="row-body row-body-split">
+          <div>
+            <p class="lede">Strategic, advisory, analytic, growth and partnership services on:</p>
+            <ul class="service-list">
+              <li v-for="service in SERVICES" :key="service.name">
+                <RouterLink
+                  v-if="service.to"
+                  :to="service.to"
+                  class="service-link"
+                  @mouseenter="prefetchRoute(service.to)"
+                >
+                  {{ service.name }}
+                  <span class="service-arrow" aria-hidden="true">&rarr;</span>
+                </RouterLink>
+                <span v-else class="service-name">{{ service.name }}</span>
+              </li>
+            </ul>
+          </div>
+          <aside class="side-column" aria-labelledby="clients-title">
+            <p id="clients-title" class="side-label">Clients</p>
+            <ul class="side-list">
+              <li v-for="client in CLIENTS" :key="client">{{ client }}</li>
+            </ul>
+          </aside>
         </div>
       </div>
+    </section>
 
-      <p>
-        For all of the above, email
-        <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>.
-      </p>
+    <section class="row row-stacked band-1" aria-labelledby="help-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="help-title" class="row-title">How we can help</h2>
+          <p class="row-sublabel">For governments, markets and the industry</p>
+        </header>
+        <div class="row-body row-body-full">
+          <ul class="help-grid">
+            <li v-for="item in HELP" :key="item.title">
+              <h3 class="help-title">{{ item.title }}</h3>
+              <p>{{ item.text }}</p>
+            </li>
+          </ul>
+          <div class="data-feature">
+            <div class="data-feature-text">
+              <p class="eyebrow">Data and analytics</p>
+              <h3 class="data-feature-title">
+                Authoritative data on remittance flows and diaspora savings
+              </h3>
+              <p>
+                Time-series and bilateral data for 200 countries, Global Finance Factsheets for
+                every country, and reports, projections and policy briefs tailored to clients&rsquo;
+                needs.
+              </p>
+              <RouterLink
+                to="/publications"
+                class="text-link"
+                @mouseenter="prefetchRoute('/publications')"
+                >See the report and databases</RouterLink
+              >
+            </div>
+            <figure class="data-feature-figure">
+              <RouterLink to="/publications" class="data-feature-clip" tabindex="-1">
+                <img
+                  src="/images/home/grr-figure-1-1.jpg"
+                  width="832"
+                  height="572"
+                  alt="Figure 1.1 from the Global Remittances Report: remittances to low- and middle-income countries, at $949 billion in 2027, are larger than foreign direct investment and official development assistance combined"
+                  loading="lazy"
+                />
+              </RouterLink>
+              <figcaption>From the Global Remittances Report No. 1, December 2026</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row row-stacked" aria-labelledby="who-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="who-title" class="row-title">Who we are</h2>
+          <p class="row-sublabel">Founded by Dilip Ratha</p>
+        </header>
+        <div class="row-body row-body-split">
+          <div class="who-text">
+            <!-- Ratha Global is a global development finance advisory and research firm dedicated to mobilizing finance for emerging and developing economies. We combine original research, authoritative global data, deep market experience, and a worldwide network to develop innovative financing solutions and partnerships for governments, financial institutions, development agencies, investors, and fintech companies. -->
+            <p class="lede">
+              Ratha Global is an advisory and research firm dedicated to mobilizing financing for
+              emerging and developing economies. We combine original research, authoritative data,
+              deep market experience and a worldwide network to design innovative financing
+              solutions and build effective partnerships.
+            </p>
+
+            <p>
+              Ratha Global builds on the pioneering work of its founder,
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://www.linkedin.com/in/dilipratha/"
+                >Dilip Ratha</a
+              >, whose career spans more than three decades in the World Bank, MIGA, investment
+              banking, and academia. He helped mainstream remittances in the global development
+              agenda. He pioneered the implementation of diaspora bonds and advocated future-flow
+              securitization as a market-based approach to mobilizing capital when conventional
+              market access is constrained, and was among the first to systematically estimate
+              South-South flows of foreign direct investment, remittances, and migration.
+              Recognizing the role credit ratings play in capital market access, he has also built
+              models to predict sovereign ratings for countries that lack them or have outdated
+              ones. He draws on his extensive research on bond spreads to guide issuers where, when,
+              and how to issue, register and list bonds.
+            </p>
+
+            <p>
+              Building on this foundation, Ratha Global advises clients on remittances, diaspora
+              bonds, structured finance, and guarantees. The firm maintains authoritative datasets
+              on remittance flows and diaspora savings, including time-series and bilateral
+              remittance data covering some 200 countries, helping clients leverage predictable cash
+              flows, strengthen credit profiles, mitigate risk, and connect development priorities
+              with the requirements of international capital markets.
+            </p>
+
+            <p>
+              Ratha Global draws on an extensive global network of policymakers, central banks,
+              money transfer operators, investment bankers, investors, development practitioners,
+              and fintech innovators to bridge development policy and private finance, turning
+              knowledge and innovative ideas into actionable financing and development solutions and
+              international partnerships.
+            </p>
+          </div>
+
+          <aside class="who-sidebar">
+            <figure class="who-portrait">
+              <img src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
+              <figcaption>Dilip Ratha, Founder &amp; CEO</figcaption>
+            </figure>
+            <a
+              class="who-press"
+              href="https://www.nytimes.com/2008/03/17/world/asia/17remit.html"
+              target="_blank"
+              rel="noopener"
+            >
+              <span class="who-press-header">
+                <img class="who-press-logo" src="/nyt_logo.png" alt="The New York Times" />
+                <span class="who-press-title">World Banker and His Cash Return Home</span>
+              </span>
+              <span class="who-press-desc">
+                Jason DeParle's March 2008 profile on his work bringing remittances into the global
+                development agenda.
+              </span>
+            </a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="row row-stacked band-1" aria-labelledby="resources-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="resources-title" class="row-title">Resources</h2>
+          <p class="row-sublabel">Talks, books and research</p>
+        </header>
+        <div class="row-body row-body-full">
+          <div class="resource-grid">
+            <a
+              v-for="resource in RESOURCES"
+              :key="resource.title"
+              class="resource"
+              :href="resource.href"
+              target="_blank"
+              rel="noopener"
+            >
+              <span class="resource-thumb">
+                <img :src="resource.image" alt="" loading="lazy" />
+              </span>
+              <span class="resource-kind">{{ resource.kind }}</span>
+              <span class="resource-title">{{ resource.title }}</span>
+            </a>
+          </div>
+          <p class="resource-more">
+            <a
+              class="text-link"
+              href="https://scholar.google.com/citations?user=9Y4tm18AAAAJ&hl=en"
+              target="_blank"
+              rel="noopener"
+              >Research and policy resources</a
+            >
+            <RouterLink class="text-link" to="/notes" @mouseenter="prefetchRoute('/notes')"
+              >Notes</RouterLink
+            >
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="row row-stacked" aria-labelledby="contact-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="contact-title" class="row-title">Contact</h2>
+          <p class="row-sublabel">contact@rathaglobal.com</p>
+        </header>
+        <div class="row-body row-body-full">
+          <ul class="contact-grid">
+            <li>
+              <h3 class="help-title">
+                <RouterLink to="/publications">Subscribe to data &amp; reports</RouterLink>
+              </h3>
+              <p>
+                Regular and customized data, reports, analysis, projections and strategic briefs
+                from Ratha Global.
+              </p>
+            </li>
+            <li>
+              <h3 class="help-title">Book a consultation</h3>
+              <p>
+                Reach out for advisory work on remittances, diaspora bonds, structured finance, and
+                guarantees.
+              </p>
+            </li>
+            <li>
+              <h3 class="help-title">Media and speaking requests</h3>
+              <p>Contact Dilip Ratha for keynote presentations or media interviews.</p>
+            </li>
+          </ul>
+          <p class="contact-email">
+            For all of the above, email
+            <a class="text-link" href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a>
+          </p>
+        </div>
+      </div>
     </section>
   </main>
 </template>
 
 <style scoped>
+/* The three highlights, on the first band under the banner: the report,
+   the latest press release, a featured note. Opaque, so the vine passes
+   behind it. */
 .highlights-section {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100vw;
   max-width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: 0;
-  /* Opaque (not the usual translucent indigo wash) so it fully covers the
-     growth vine passing behind it, instead of just tinting it - letting the
-     section use the space the vine would otherwise need as a gutter. */
   background: var(--band-1);
-  border-bottom: 2px solid var(--color-moss);
-  /* The side inset for both cards, used on both their left and right edges
-     so each card's content is evenly spaced. Padding lives on
-     the cards themselves, not this grid, so each card's own box - and so
-     its hover highlight and divider border - reaches the section's true
-     edges instead of stopping at an outer wrapper's padding. Only one step
-     up from here (at 1440px) so the value changes monotonically with width
-     instead of dipping in between two separate breakpoints. */
-  --highlights-inset: 5vw;
-}
-
-@media (min-width: 1440px) {
-  .highlights-section {
-    --highlights-inset: 6vw;
-  }
+  border-bottom: 1px solid var(--rule);
 }
 
 .highlights-grid {
   display: grid;
-  /* highlights-section spans the full 100vw, so this ratio is directly
-     the two columns' share of the site's width: 1/2 : 1/2. */
-  grid-template-columns: 1fr 1fr;
-  align-items: stretch;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  max-width: 96rem;
+  margin: 0 auto;
 }
 
-.highlights-grid :deep(.grr-card) {
-  order: 1;
-  padding: 2.5rem calc(var(--highlights-inset) + 1.75rem);
-}
-
-.featured-column {
+.highlight {
   display: flex;
   flex-direction: column;
-  order: 2;
+  padding: 3rem max(2rem, 3.5vw) 3.25rem;
+  transition: background 0.3s ease;
 }
 
-/* Both halves carry the full padding themselves (same as the single
-   featured card did before the split) - the column adds none of its
-   own, so the two never stack their padding on top of each other. Top
-   and bottom padding match each other on each card (and between the
-   two cards), rather than the outer edges and the shared inner edge
-   using different values. */
-.latest-post-card,
-.featured-post-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 1.75rem calc(var(--highlights-inset) + 1.75rem);
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-  transition:
-    background 0.3s ease,
-    box-shadow 0.3s ease;
+.highlight + .highlight {
+  border-left: 1px solid var(--rule);
 }
 
-/* Each card now sizes to its own content (the featured card has much
-   less of it - no description or contributor line - so it naturally
-   comes out shorter) rather than being forced into an exact 3:2 split.
-   The flex-grow values only come into play if the column's stretched
-   height leaves extra room beyond what the two cards' content needs,
-   in which case that leftover is still shared 3:2 between them. */
-.latest-post-card {
-  flex: 3 1 auto;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
-}
-
-.featured-post-card {
-  flex: 2 1 auto;
-}
-
-@media (min-width: 1025px) {
-  /* No narrower padding on the shared inner edge here: each card keeps the
-     same inset on both sides, so its content sits evenly inside its own
-     box (and its hover highlight) instead of hugging the divider. */
-  .featured-column {
-    /* Pulled 1px into the GRR card (instead of just abutting it) so a
-       sub-pixel rounding gap between the two auto-sized grid items can
-       never leave a hairline sliver of undarkened background showing when
-       GRR, not this column, is the one being hovered. */
-    margin-left: -1px;
-    border-left: 1px solid rgba(168, 137, 88, 0.35);
-  }
-}
-
-.latest-post-card:hover,
-.latest-post-card:focus-visible,
-.featured-post-card:hover,
-.featured-post-card:focus-visible {
-  z-index: 2;
+.highlight-post:hover,
+.highlight-post:focus-visible {
   background: var(--band-2);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.04),
-    0 3px 8px rgba(0, 0, 0, 0.07),
-    0 10px 20px rgba(0, 0, 0, 0.09);
+  color: inherit;
 }
 
-.latest-post-card h2,
-.featured-post-card h2 {
-  align-self: flex-start;
-  margin-bottom: 0.4rem;
+.highlight :deep(.eyebrow) {
+  margin: 0 0 0.75rem;
 }
 
-.featured-post-description {
-  margin-top: 0.4rem;
-  margin-bottom: 0;
-  color: var(--color-ink);
+.highlight-title {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
-.featured-post-contributors {
-  margin-top: 0.4rem;
-  margin-bottom: 0;
+section .highlight-title::after {
+  display: none;
+}
+
+.highlight-text {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-soft);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.highlight-byline {
+  margin: 0.6rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.9rem;
   font-style: italic;
 }
 
-.featured-post-cta {
-  /* A fixed gap below the content, rather than margin-top: auto pushing
-     it all the way to the bottom of each card's allotted flex space -
-     that stretch was both over-widening the heading-to-button gap and
-     leaving the top card's button sitting flush against its bottom
-     edge. Any leftover vertical space now falls below the button. */
-  display: inline-block;
-  margin-top: 0.85rem;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+.highlight-cta {
+  margin-top: auto;
+  padding-top: 1.25rem;
 }
 
-.latest-post-card:hover .featured-post-cta,
-.latest-post-card:focus-visible .featured-post-cta,
-.featured-post-card:hover .featured-post-cta,
-.featured-post-card:focus-visible .featured-post-cta {
-  transform: translateX(6px);
+.highlight-post:hover .highlight-cta::after,
+.highlight-post:focus-visible .highlight-cta::after {
+  transform: translateX(4px);
 }
 
 @media (max-width: 1024px) {
   .highlights-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .featured-column {
-    /* See the matching comment on the desktop border-left: pulls the
-       divider up into GRR's box so no sub-pixel gap can show through. */
-    margin-top: -1px;
-    border-top: 1px solid rgba(168, 137, 88, 0.35);
+  .highlights-grid > :first-child {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--rule);
   }
 
-  .latest-post-card {
-    padding-top: 1rem;
+  .highlights-grid > :nth-child(2) {
+    border-left: none;
   }
-}
-
-.help-layout {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 2.5rem;
-  align-items: stretch;
-}
-
-.help-bullets {
-  margin: 0;
-}
-
-.help-bullets li {
-  margin-bottom: 1.1rem;
-  line-height: 1.6;
-  color: var(--color-ink);
-}
-
-.help-bullets strong {
-  color: var(--color-indigo);
-}
-
-.help-featured {
-  padding: 1.75rem 2rem;
-  background: var(--band-1);
-}
-
-.help-featured h3 {
-  margin: 0 0 0.5rem;
-}
-
-.help-featured p {
-  margin: 0;
-  color: var(--color-ink);
-  line-height: 1.6;
-}
-
-.help-featured-graph {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 1.5rem;
 }
 
 @media (max-width: 640px) {
-  .help-layout {
+  .highlights-grid {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+  }
+
+  .highlight {
+    padding: 2rem 1.5rem;
+  }
+
+  .highlight + .highlight {
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
+
+  .highlights-grid > :first-child {
+    border-bottom: none;
   }
 }
 
-.who-we-are-layout {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.75rem;
+/* On the home page the rows' text keeps clear of the vine, which runs
+   down the page at 10% of its width. */
+@media (min-width: 641px) {
+  .row-inner {
+    max-width: none;
+    padding-left: calc(min(100vw, 90rem) * 0.1 + 3rem);
+    padding-right: max(2rem, 6vw);
+  }
 }
 
-.who-we-are-text {
-  flex: 1 1 auto;
-  min-width: 0;
+/* The intro and list beside a narrower side column, as Publications'
+   intro and Audience. */
+.row-body-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  gap: 2rem 4rem;
+  max-width: none;
 }
 
-.who-we-are-sidebar {
-  position: sticky;
-  top: 6rem;
-  flex: 0 0 auto;
-  width: 220px;
+.row-body-full {
+  max-width: none;
+}
+
+.row-body .lede {
+  margin-top: 0;
+}
+
+@media (max-width: 1100px) {
+  .row-body-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.service-list {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.service-list li {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.service-link,
+.service-name {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 2.5rem;
+  padding: 0.85rem 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--color-indigo);
+  text-decoration: none;
 }
 
-.who-we-are-portrait {
+.service-name {
+  color: var(--color-text-soft);
+}
+
+.service-arrow {
+  color: var(--color-terracotta);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-link:hover,
+.service-link:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.service-link:hover .service-arrow,
+.service-link:focus-visible .service-arrow {
+  transform: translateX(4px);
+}
+
+/* Clients: a quiet list beside the services, behind a thin rule. */
+.side-column {
+  padding-left: 2rem;
+  border-left: 1px solid var(--rule);
+}
+
+.side-label {
+  margin: 0 0 0.75rem;
+  color: var(--color-moss);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-body .side-list li {
+  margin: 0 0 0.6rem;
+  color: var(--color-ink);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 1100px) {
+  .side-column {
+    padding: 1.5rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+/* How we can help, and Contact: short items in a grid, each under a
+   rule. */
+.help-grid,
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem 3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.help-grid li,
+.contact-grid li {
+  margin: 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.help-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.12rem;
+  line-height: 1.3;
+}
+
+.help-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.help-title a:hover,
+.help-title a:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.help-grid p,
+.contact-grid p {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .help-grid,
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
+
+/* Data and analytics: a short statement beside a figure clipped from
+   the report, set like a page on Publications (on its own paper, a fine
+   rule and a soft shadow), under a rule that closes the grid above. */
+.data-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 2.5rem 4rem;
+  margin-top: 3.5rem;
+  padding-top: 3rem;
+  border-top: 1px solid var(--rule);
+}
+
+.data-feature-text .eyebrow {
+  margin: 0 0 0.75rem;
+}
+
+.data-feature-title {
+  margin: 0 0 0.9rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.data-feature-text p:not(.eyebrow) {
+  margin: 0 0 1.1rem;
+}
+
+.data-feature-figure {
+  margin: 0;
+}
+
+.data-feature-clip {
+  display: block;
+  overflow: hidden;
+  padding: 1.25rem 1.25rem 0.75rem;
+  border: 1px solid var(--rule);
+  /* The report page's own paper, so the crop has no visible edge. */
+  background: #f7f4ec;
+  box-shadow: 0 6px 18px rgba(23, 33, 31, 0.08);
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+.data-feature-clip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(23, 33, 31, 0.12);
+}
+
+.data-feature-clip img {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  height: auto;
 }
 
-.who-we-are-portrait-caption {
-  display: block;
-  margin-bottom: 0.2rem;
+.data-feature-figure figcaption {
+  margin-top: 0.7rem;
   color: var(--color-moss);
-  font-size: 0.82rem;
-  text-align: right;
+  font-size: 0.8rem;
 }
 
-.who-we-are-press {
+@media (max-width: 900px) {
+  .data-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.who-text {
+  max-width: 46rem;
+}
+
+.who-text p {
+  margin: 0 0 1rem;
+}
+
+.who-sidebar {
+  position: sticky;
+  top: 2rem;
+  align-self: start;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.who-portrait {
+  margin: 0;
+}
+
+.who-portrait img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.who-portrait figcaption {
+  margin-top: 0.6rem;
+  color: var(--color-moss);
+  font-size: 0.8rem;
+}
+
+.who-press {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
   text-decoration: none;
   line-height: 1.4;
 }
 
-.who-we-are-press-header {
+.who-press-header {
   display: flex;
   align-items: center;
   gap: 0.6rem;
 }
 
-.who-we-are-press-logo {
-  height: 32px;
-  width: auto;
+.who-press-logo {
   flex-shrink: 0;
+  width: auto;
+  height: 28px;
   opacity: 0.82;
 }
 
-.who-we-are-press-title {
+:global(html[data-theme-mode='dark'] .who-press-logo) {
+  filter: invert(1);
+}
+
+.who-press-title {
   font-family: var(--font-serif);
-  font-weight: 700;
   font-size: 1rem;
   color: var(--color-indigo);
   transition: color 0.2s ease;
 }
 
-.who-we-are-press-desc {
+.who-press-desc {
   color: var(--color-moss);
   font-size: 0.82rem;
 }
 
-.who-we-are-press:hover .who-we-are-press-title,
-.who-we-are-press:focus-visible .who-we-are-press-title {
+.who-press:hover .who-press-title,
+.who-press:focus-visible .who-press-title {
   color: var(--color-terracotta);
 }
 
-@media (max-width: 640px) {
-  .who-we-are-layout {
-    flex-direction: column;
-    align-items: center;
-    gap: 1.25rem;
-  }
-
-  .who-we-are-sidebar {
+@media (max-width: 1100px) {
+  .who-sidebar {
     position: static;
-    width: 100%;
-    max-width: 260px;
-    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: start;
   }
-}
 
-.partners-section {
-  padding-top: 4.5rem;
-  padding-bottom: 1rem;
-}
-
-.partners-panel {
-  padding: 1.75rem 2rem;
-  background: var(--band-1);
-}
-
-.partners-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.5rem 2.5rem;
-}
-
-.partners-label {
-  margin: 0;
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.partner-link {
-  display: inline-flex;
-  align-items: center;
-  filter: grayscale(1);
-  opacity: 0.72;
-  transition:
-    filter 0.25s ease,
-    opacity 0.25s ease,
-    color 0.25s ease;
-}
-
-.partner-link:hover,
-.partner-link:focus-visible {
-  filter: grayscale(0);
-  opacity: 1;
-}
-
-.partner-logo {
-  display: block;
-  height: 2.2rem;
-  width: auto;
-}
-
-.partner-link-wordmark {
-  font-family: var(--font-serif);
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--color-indigo);
-  text-decoration: none;
-}
-
-.partner-link-wordmark:hover,
-.partner-link-wordmark:focus-visible {
-  color: var(--color-terracotta);
-}
-
-.split-section {
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
-  flex-wrap: wrap;
-  padding-top: 7rem;
-}
-
-.split-column {
-  flex: 0 1 auto;
-  max-width: 46%;
-  min-width: 220px;
-}
-
-/* A bare bullet list was the flattest spot on the page - a small solid dot
-   in a single accent color gives it rhythm without competing with the text
-   the way the rotating numbered badges did. */
-.split-column ul {
-  list-style: none;
-  padding-left: 0;
-}
-
-.split-column li {
-  display: flex;
-  align-items: baseline;
-  gap: 0.9rem;
-}
-
-.split-column li::before {
-  content: '';
-  flex: 0 0 auto;
-  align-self: center;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--color-terracotta);
-}
-
-/* The three linked services get a quieter, editorial treatment - no
-   always-on browser underline, just a color shift and an underline that
-   grows in on hover, echoing the terracotta bullet dot beside them. */
-.split-column li a {
-  color: var(--color-indigo);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.split-column li a:hover,
-.split-column li a:focus-visible {
-  color: var(--color-terracotta);
-  border-bottom-color: var(--color-terracotta);
-}
-
-.split-link-arrow {
-  display: inline-block;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.split-column li a:hover .split-link-arrow,
-.split-column li a:focus-visible .split-link-arrow {
-  transform: translateX(4px);
+  .who-press {
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 @media (max-width: 640px) {
-  .split-section {
-    flex-direction: column;
-    gap: 2.5rem;
+  .who-sidebar {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .split-column {
-    max-width: none;
+  .who-portrait {
+    max-width: 16rem;
   }
 }
 
-.link-buttons {
+/* Resources: three pictures, the kind and title under each. */
+.resource-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
-  margin-top: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
 }
 
-/* A 2-column grid (matching .link-buttons' approach above) rather than an
-   unstretched flex row - flex row with a capped basis left these two tiles
-   small and adrift in mostly-empty space, reading as an afterthought next
-   to the full-width card grid above instead of its natural continuation. */
-.resources-more-link {
+.resource {
   display: flex;
-  gap: 1.5rem;
-  margin-top: 1.75rem;
-}
-
-.resources-more-cta {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 1.1rem 1.5rem;
-  color: var(--color-indigo);
+  flex-direction: column;
+  gap: 0.3rem;
   text-decoration: none;
-  background: var(--band-1);
-  transition:
-    background 0.3s ease,
-    color 0.2s ease;
 }
 
-.resources-more-icon {
-  height: 1.5rem;
-  width: auto;
-}
-
-.resources-more-cta:hover,
-.resources-more-cta:focus-visible {
-  background: var(--band-2);
-  color: var(--color-terracotta);
-}
-
-.resources-more-cta::after {
-  content: '\2192';
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.resources-more-cta:hover::after,
-.resources-more-cta:focus-visible::after {
-  transform: translateX(4px);
-}
-
-.link-button {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+.resource-thumb {
+  display: block;
   overflow: hidden;
-  aspect-ratio: 1;
-  padding: 1.5rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
-  border-radius: 0;
-  color: #fff;
-  text-decoration: none;
-  text-align: center;
-  font-weight: 400;
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  aspect-ratio: 4 / 3;
+  margin-bottom: 0.75rem;
 }
 
-.link-button::before,
-.link-button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.link-button::before {
-  background: linear-gradient(
-    135deg,
-    rgba(36, 59, 83, 0.4) 0%,
-    rgba(23, 41, 52, 0.44) 25%,
-    rgba(17, 23, 22, 0.52) 55%,
-    rgba(17, 23, 22, 0.6) 80%,
-    rgba(17, 23, 22, 0.68) 100%
-  );
-  backdrop-filter: saturate(150%);
-  -webkit-backdrop-filter: saturate(150%);
-}
-
-.link-button::after {
-  background: linear-gradient(
-    135deg,
-    rgba(36, 59, 83, 0.35) 0%,
-    rgba(23, 41, 52, 0.4) 25%,
-    rgba(17, 23, 22, 0.55) 55%,
-    rgba(17, 23, 22, 0.68) 80%,
-    rgba(17, 23, 22, 0.8) 100%
-  );
-  backdrop-filter: blur(0.5px) saturate(70%);
-  -webkit-backdrop-filter: blur(0.5px) saturate(70%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.link-button span {
-  position: relative;
-  z-index: 2;
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.link-button:focus-visible {
-  transform: translateY(-4px);
-}
-
-.link-button:focus-visible::after {
-  opacity: 1;
-}
-
-.link-button:focus-visible span {
-  transform: translateY(-2px);
-  color: color-mix(in srgb, var(--color-saffron) 55%, white);
-}
-
-.link-button:focus-visible .link-button-thumb {
-  transform: scale(1.06);
-}
-
-@media (hover: hover) {
-  .link-button:hover {
-    transform: translateY(-4px);
-  }
-
-  .link-button:hover::after {
-    opacity: 1;
-  }
-
-  .link-button:hover span {
-    transform: translateY(-2px);
-    color: color-mix(in srgb, var(--color-saffron) 55%, white);
-  }
-
-  .link-button:hover .link-button-thumb {
-    transform: scale(1.06);
-  }
-}
-
-.link-button-thumb {
-  position: absolute;
-  inset: 0;
+.resource-thumb img {
+  display: block;
   width: 100%;
   height: 100%;
-  border-radius: 0;
   object-fit: cover;
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.link-button-thumb-books {
-  object-position: center 30%;
+.resource-kind {
+  color: var(--color-moss);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.contact-columns {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-bottom: 3rem;
-}
-
-#contact > p {
-  text-align: center;
-}
-
-.contact-column {
-  padding: 0 2rem;
-}
-
-.contact-column h3 {
-  margin-bottom: 0.35rem;
-}
-
-.contact-column h3 a {
+.resource-title {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
   color: var(--color-indigo);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
+  transition: color 0.2s ease;
 }
 
-.contact-column h3 a:hover,
-.contact-column h3 a:focus-visible {
+.resource:hover .resource-thumb img,
+.resource:focus-visible .resource-thumb img {
+  transform: scale(1.04);
+}
+
+.resource:hover .resource-title,
+.resource:focus-visible .resource-title {
   color: var(--color-terracotta);
-  border-bottom-color: var(--color-terracotta);
 }
 
-.contact-column:first-child {
-  padding-left: 0;
-}
-
-.contact-column:last-child {
-  padding-right: 0;
-}
-
-.contact-column + .contact-column {
-  border-left: 1px solid rgba(168, 137, 88, 0.35);
+.resource-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  margin: 2.5rem 0 0;
 }
 
 @media (max-width: 900px) {
-  .link-buttons {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
+  .resource-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
   }
 
-  .resources-more-link {
-    flex-direction: column;
-    gap: 0.75rem;
+  .resource-thumb {
+    aspect-ratio: 16 / 7;
   }
+}
 
-  .link-button {
-    aspect-ratio: auto;
-    height: 110px;
-    width: 100%;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 1rem;
-    text-align: center;
-  }
+.contact-email {
+  margin: 2.5rem 0 0;
+}
 
-  .contact-columns {
-    grid-template-columns: 1fr;
-  }
-
-  .contact-column {
-    padding: 1.5rem 0 0;
-  }
-
-  .contact-column:first-child {
-    padding-top: 0;
-  }
-
-  .contact-column + .contact-column {
-    border-left: none;
-    border-top: 1px solid rgba(168, 137, 88, 0.35);
-  }
+#contact,
+#services {
+  scroll-margin-top: 2rem;
 }
 
 .hero {
   position: relative;
+  z-index: 2;
   overflow: hidden;
   width: 100vw;
   max-width: 100vw;
@@ -1199,7 +1069,7 @@ const latestPostDate = latestPostData.date
      sideways is only ~390px tall). */
   min-height: calc(max(62vh, 20rem) + 1rem + var(--frontmatter-height, 0px));
   padding: 0;
-  color: var(--color-paper);
+  color: var(--color-on-photo);
   --hero-left-inset: 2.5rem;
 }
 
@@ -1268,7 +1138,7 @@ const latestPostDate = latestPostData.date
 
 .hero h1,
 .hero p {
-  color: var(--color-paper);
+  color: var(--color-on-photo);
 }
 
 .hero-box {
@@ -1329,17 +1199,17 @@ const latestPostDate = latestPostData.date
 /* Paper-on-dark outline button; the first is filled terracotta, like the
    site's other primary buttons. */
 .hero-action {
-  border-color: var(--color-paper);
+  border-color: var(--color-on-photo);
   /* Without backdrop-filter, a darker tint keeps the text readable over
      the photo. */
   background: rgba(23, 33, 31, 0.45);
-  color: var(--color-paper);
+  color: var(--color-on-photo);
   font-weight: 700;
 }
 
 .hero-action:hover,
 .hero-action:focus-visible {
-  color: var(--color-paper);
+  color: var(--color-on-photo);
   background: rgba(23, 33, 31, 0.6);
 }
 
@@ -1357,14 +1227,18 @@ const latestPostDate = latestPostData.date
   }
 }
 
-.hero-action-primary {
+.hero-action-primary,
+.hero-action-primary:hover,
+.hero-action-primary:focus-visible {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
+  color: var(--color-on-accent);
 }
 
 .hero-action-primary:hover,
 .hero-action-primary:focus-visible {
-  background: #a24e38;
+  border-color: var(--color-terracotta-deep);
+  background: var(--color-terracotta-deep);
 }
 
 @media (min-width: 1440px) {
@@ -1415,5 +1289,4 @@ const latestPostDate = latestPostData.date
     margin-top: 1rem;
   }
 }
-
 </style>

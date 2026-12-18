@@ -320,7 +320,7 @@ section {
   flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
-  border: 2px solid rgba(168, 137, 88, 0.35);
+  border: 2px solid var(--rule);
   border-top-color: var(--color-terracotta);
   border-radius: 50%;
   animation: checkout-spin 0.9s linear infinite;
@@ -351,7 +351,7 @@ section {
   justify-content: space-between;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   background: var(--color-paper);
 }
 
@@ -380,14 +380,14 @@ section {
 .checkout-primary {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .checkout-primary:hover,
 .checkout-primary:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .checkout-primary:disabled {
@@ -429,7 +429,7 @@ section {
 
 .checkout-receipt-link:hover,
 .checkout-receipt-link:focus-visible {
-  color: #a24e38;
+  color: var(--color-terracotta-deep);
 }
 
 .checkout-receipt-link:disabled {

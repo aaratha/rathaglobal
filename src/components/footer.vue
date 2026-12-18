@@ -40,7 +40,7 @@ const year = new Date().getFullYear()
 
 <style scoped>
 footer {
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
   padding: 3rem 3rem 1.75rem;
 }
 

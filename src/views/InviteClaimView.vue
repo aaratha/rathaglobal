@@ -160,14 +160,14 @@ section {
   margin-top: 1.5rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .product-cta:hover,
 .product-cta:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .product-cta:disabled {

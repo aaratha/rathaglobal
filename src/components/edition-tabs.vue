@@ -64,7 +64,7 @@ function isSelected(value: string[]) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.1rem;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+  border-bottom: 1px solid var(--rule);
 }
 
 .edition-tab {

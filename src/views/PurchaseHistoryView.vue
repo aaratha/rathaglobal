@@ -160,7 +160,7 @@ section {
 
 .purchase-list li {
   padding: 0.9rem 0;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+  border-bottom: 1px solid var(--rule);
 }
 
 /* Line 1 is always the product name with the date on the right. Line 2

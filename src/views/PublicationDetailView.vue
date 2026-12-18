@@ -181,7 +181,7 @@ section {
   justify-content: center;
   min-height: 32rem;
   margin-top: 1rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   background: var(--color-paper);
 }
 
@@ -214,14 +214,14 @@ section {
 .product-cta {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .product-cta:hover,
 .product-cta:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .product-secondary-cta {

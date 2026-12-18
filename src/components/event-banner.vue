@@ -20,12 +20,10 @@ import { RouterLink } from 'vue-router'
   gap: 0.5rem 1.25rem;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--color-terracotta);
-  /* Solid, not rgba(184, 92, 69, 0.08) over var(--color-paper) - that tint
-     was only ever 8% opaque, so even once z-index put this in front of
-     the vine (below), the vine still showed straight through it. This is
-     that same blended color pre-computed as an opaque hex, so it looks
-     identical over plain paper while still fully covering the vine. */
-  background: #eee3d9;
+  /* Solid, not a translucent tint: the vine has to stay hidden behind it.
+     8% of the accent mixed into the page colour, so it follows the theme
+     (on the default palette, #eee3d9). */
+  background: color-mix(in srgb, var(--color-terracotta) 8%, var(--color-paper));
   /* Same full-bleed trick as HomeView's .hero - breaks out of whatever
      width-constrained ancestor this renders inside (on the homepage,
      that's .growth-track, which is also where the vine graphic sits) so
@@ -50,7 +48,7 @@ import { RouterLink } from 'vue-router'
 .event-banner:hover,
 .event-banner:focus-visible {
   color: var(--color-terracotta);
-  background: #e9dcd0;
+  background: color-mix(in srgb, var(--color-terracotta) 12%, var(--color-paper));
 }
 
 .event-banner-label {

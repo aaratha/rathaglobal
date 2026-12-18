@@ -455,7 +455,7 @@ section {
 .cart-section {
   margin-top: 1.5rem;
   padding: 1.75rem 0 0;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .cart-section-title {
@@ -486,7 +486,7 @@ section {
   align-items: flex-start;
   gap: 0.5rem 1.25rem;
   padding: 1rem 0;
-  border-top: 1px solid rgba(168, 137, 88, 0.2);
+  border-top: 1px solid var(--rule-soft);
 }
 
 .cart-row:first-child {
@@ -568,7 +568,7 @@ section {
   gap: 0.75rem 1.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .cart-subtotal {
@@ -590,14 +590,14 @@ section {
 .cart-cta {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .cart-cta:hover,
 .cart-cta:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .cart-cta:disabled {
@@ -636,8 +636,8 @@ section {
 .cart-request-form input,
 .cart-request-form textarea {
   padding: 0.5rem 0.6rem;
-  border: 1px solid rgba(168, 137, 88, 0.5);
-  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--rule-strong);
+  background: var(--color-surface);
   color: var(--color-ink);
   font: inherit;
 }

@@ -181,7 +181,7 @@ section {
   flex-direction: column;
   gap: 0.25rem;
   padding: 1rem 1.25rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.2s ease;
@@ -209,7 +209,7 @@ section {
 .account-delete {
   margin-top: 3rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.2);
+  border-top: 1px solid var(--rule-soft);
 }
 
 .account-delete-link {
@@ -263,7 +263,7 @@ section {
 .account-delete-input {
   max-width: 14rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid rgba(168, 137, 88, 0.5);
+  border: 1px solid var(--rule-strong);
   border-radius: 0;
   background: var(--color-paper);
   color: var(--color-ink);

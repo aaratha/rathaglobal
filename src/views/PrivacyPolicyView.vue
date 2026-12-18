@@ -179,8 +179,8 @@
 
 <style scoped>
 section {
-  padding-top: 1.1rem;
-  padding-bottom: 1.1rem;
+  padding-top: 3.5rem;
+  padding-bottom: 4rem;
 }
 
 @media (min-width: 641px) {
@@ -191,7 +191,7 @@ section {
 }
 
 .content-container {
-  max-width: 44rem;
+  max-width: 46rem;
   margin: 0 auto;
 }
 
@@ -224,7 +224,7 @@ section {
 }
 
 .privacy-table tbody tr {
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .privacy-table tbody td:first-child {
@@ -234,5 +234,34 @@ section {
 
 .privacy-use-list li {
   margin-bottom: 0.5rem;
+}
+/* Section headings in the rows' style: a small serif title under a rule,
+   without the home page's underline bar. */
+.content-container h2 {
+  display: block;
+  margin: 2.75rem 0 0.75rem;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--rule);
+  font-size: 1.3rem;
+  letter-spacing: 0;
+}
+
+.content-container h2::after {
+  display: none;
+}
+
+.content-container p,
+.content-container li {
+  color: var(--color-text-soft);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.content-container h1 + .last-updated {
+  margin-top: 0.75rem;
+}
+
+.content-container .last-updated {
+  margin-bottom: 2rem;
 }
 </style>

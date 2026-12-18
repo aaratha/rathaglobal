@@ -1117,7 +1117,7 @@ section {
 .publications-audience {
   align-self: start;
   padding-left: 1.75rem;
-  border-left: 1px solid rgba(168, 137, 88, 0.35);
+  border-left: 1px solid var(--rule);
 }
 
 @media (max-width: 1000px) {
@@ -1125,7 +1125,7 @@ section {
     max-width: 48rem;
     padding: 1.5rem 0 0;
     border-left: 0;
-    border-top: 1px solid rgba(168, 137, 88, 0.35);
+    border-top: 1px solid var(--rule);
   }
 }
 
@@ -1148,7 +1148,7 @@ section {
 
 .publications-audience-intro {
   margin: 0 0 0.85rem;
-  color: #4a5551;
+  color: var(--color-text-soft);
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -1161,7 +1161,7 @@ section {
 
 .publications-audience-list li {
   margin: 0 0 0.6rem;
-  color: #4a5551;
+  color: var(--color-text-soft);
   font-size: 0.88rem;
   line-height: 1.5;
 }
@@ -1180,7 +1180,7 @@ section {
 
 .publications-intro p {
   margin: 0 0 1rem;
-  color: #4a5551;
+  color: var(--color-text-soft);
   font-size: 1rem;
   line-height: 1.7;
 }
@@ -1196,7 +1196,7 @@ section {
   margin-top: 1.5rem;
   margin-bottom: 0;
   padding-top: 1rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
   color: var(--color-moss);
   font-size: 0.88rem;
   line-height: 1.55;
@@ -1207,7 +1207,7 @@ section {
 .publications-notes {
   padding-top: 4rem;
   padding-bottom: 3rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .publications-notes-heading {
@@ -1251,7 +1251,7 @@ section {
 
 .publications-custom-text {
   margin: 0 0 0.6rem;
-  color: #4a5551;
+  color: var(--color-text-soft);
   font-size: 0.98rem;
   line-height: 1.6;
 }
@@ -1259,7 +1259,7 @@ section {
 .publications-smallprint {
   margin-top: 2.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .publications-smallprint p {
@@ -1310,7 +1310,7 @@ section {
   margin-top: 0;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  border-top: 1px solid rgba(168, 137, 88, 0.35);
+  border-top: 1px solid var(--rule);
 }
 
 .product-board-track > .product-board-wrap {
@@ -1408,8 +1408,8 @@ section {
   height: auto;
   max-height: 100%;
   object-fit: contain;
-  border: 1px solid rgba(168, 137, 88, 0.3);
-  box-shadow: 0 6px 18px rgba(23, 33, 31, 0.08);
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
 /* The open tier fills the window (see measureDeck); its items sit in the
@@ -1545,7 +1545,7 @@ section {
   flex-direction: column;
   margin-top: 1.25rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(168, 137, 88, 0.2);
+  border-top: 1px solid var(--rule-soft);
   color: var(--color-moss);
   font-size: 0.85rem;
   line-height: 1.5;
@@ -1586,7 +1586,7 @@ section {
 .product-column-list-featured > .product-item {
   grid-column: 2;
   padding-top: 1rem;
-  border-top: 1px solid rgba(23, 33, 31, 0.18);
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
 }
 
 .product-column-list-featured > .product-item-exclusive {
@@ -1693,7 +1693,7 @@ section {
 
 .product-description {
   margin: 0;
-  color: #4a5551;
+  color: var(--color-text-soft);
   font-size: 0.92rem;
   line-height: 1.55;
 }
@@ -1745,7 +1745,7 @@ section {
   padding: 0.6rem 1.1rem;
   border: 0;
   background: var(--color-indigo);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
@@ -1758,8 +1758,8 @@ section {
 .product-item-cta.product-buy-now:hover,
 .product-item-cta.product-buy-now:focus-visible {
   border: 0;
-  background: #1a2d40;
-  color: var(--color-paper);
+  background: var(--color-indigo-deep);
+  color: var(--color-on-accent);
 }
 
 /* Not sold online: the same slot as a price, but quieter. */
@@ -1779,15 +1779,15 @@ section {
   margin-top: 0.3rem;
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
   text-align: center;
 }
 
 .product-cta:hover,
 .product-cta:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 /* Per-item actions (Buy now / Preview & download) - plain .button

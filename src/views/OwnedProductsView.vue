@@ -348,7 +348,7 @@ section {
   gap: 0.25rem 1rem;
   padding-bottom: 0.5rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid rgba(168, 137, 88, 0.35);
+  border-bottom: 1px solid var(--rule);
 }
 
 .owned-group-title {
@@ -384,7 +384,7 @@ section {
   display: flex;
   flex-direction: column;
   padding: 1.35rem 1.5rem 1.5rem;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   background: var(--color-paper);
   transition:
     transform 0.25s ease,
@@ -447,14 +447,14 @@ section {
 .owned-product-access {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
 .owned-product-access:hover,
 .owned-product-access:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 
 .owned-product-access:disabled {

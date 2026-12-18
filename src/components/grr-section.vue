@@ -15,11 +15,11 @@ function onCardClick(event: MouseEvent) {
 <template>
   <div id="grr" class="grr-card" aria-labelledby="grr-title" @click="onCardClick">
     <p class="eyebrow grr-eyebrow">
-      New!
+      <span class="grr-eyebrow-new">New</span>
       <span class="eyebrow-divider">&middot;</span>
-      First edition
+      First edition, December 2026
     </p>
-    <h2 id="grr-title" data-heading-group="highlights">Global Remittances Report &amp; Database</h2>
+    <h2 id="grr-title" class="grr-title">Global Remittances Report &amp; Database</h2>
     <p class="grr-lede">
       An independent, authoritative account of remittance flows worldwide, published every June and
       December: the latest estimates for 218 economies, an estimate for 2026 and a forecast for
@@ -31,112 +31,63 @@ function onCardClick(event: MouseEvent) {
     </p>
 
     <div class="grr-actions">
-      <RouterLink class="button grr-button" to="/publications">
+      <RouterLink class="button button-primary grr-button" to="/publications">
         Learn more and download
-        <span class="grr-button-arrow" aria-hidden="true">&rarr;</span>
       </RouterLink>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The report, first of the home page's highlights: the one filled button
+   on that band. */
 .grr-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  /* On the home page this card is stretched to the height of the two post
-     cards beside it - center its content in that height rather than
-     leaving the extra space as a gap above the button. */
-  justify-content: center;
   cursor: pointer;
-  padding: 2rem 1.75rem;
-  background: transparent;
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-  transition:
-    background 0.3s ease,
-    box-shadow 0.3s ease;
-}
-
-.grr-card:hover,
-.grr-card:focus-within {
-  z-index: 2;
-  background: var(--band-2);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.04),
-    0 3px 8px rgba(0, 0, 0, 0.07),
-    0 10px 20px rgba(0, 0, 0, 0.09);
-}
-
-/* Flex items stretch to the container's full width by default; without this
-   the underline's active width:100% (see App.vue) would match that
-   stretched box instead of the heading's own text. */
-.grr-card h2 {
-  align-self: flex-start;
 }
 
 .grr-eyebrow {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.75rem;
+}
+
+.grr-eyebrow-new {
   color: var(--color-terracotta);
-  font-weight: 700;
+}
+
+.grr-title {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+section .grr-title::after {
+  display: none;
 }
 
 .grr-lede {
-  margin: 0.4rem 0 0;
+  margin: 0.85rem 0 0;
+  color: var(--color-ink);
+  font-size: 1.02rem;
+  line-height: 1.6;
 }
 
 .grr-author {
-  margin: 0.4rem 0 0;
-  font-size: 1rem;
+  margin: 0.6rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.9rem;
   font-style: italic;
-  color: var(--color-ink);
+  line-height: 1.5;
 }
 
 .grr-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 1.5rem;
-  padding-top: 1.25rem;
-}
-
-.grr-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-color: var(--color-terracotta);
-  background: var(--color-terracotta);
-  color: var(--color-paper);
-  font-weight: 700;
-}
-
-.grr-button-arrow {
-  transition: transform 0.2s ease;
+  margin-top: auto;
+  padding-top: 1.5rem;
 }
 
 .grr-button:hover,
 .grr-button:focus-visible,
-.grr-card:hover .grr-button,
-.grr-card:focus-within .grr-button {
-  color: var(--color-paper);
-  background: #a24e38;
-  transform: scale(1.05);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.02),
-    0 3px 8px rgba(0, 0, 0, 0.04),
-    0 10px 20px rgba(0, 0, 0, 0.05);
-}
-
-.grr-button:hover .grr-button-arrow,
-.grr-button:focus-visible .grr-button-arrow,
-.grr-card:hover .grr-button-arrow,
-.grr-card:focus-within .grr-button-arrow {
-  transform: translateX(3px);
-}
-
-.grr-disclaimer {
-  margin: 1rem 0 0;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--color-brass);
+.grr-card:hover .grr-button {
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
 }
 </style>

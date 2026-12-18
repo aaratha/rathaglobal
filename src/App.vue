@@ -330,25 +330,40 @@ onUnmounted(() => {
 
 <style>
 :root {
+  /* The palette. Every colour on the site comes from these, so the dev-only
+     theme picker (components/dev-theme-picker.vue) can swap all of them.
+     The names are the default palette's; the roles are what matter:
+
+     Surfaces: the page, a raised surface (inputs, cards), and two section
+     bands. The bands are the tone the home page's news cards had as a navy
+     wash over the paper (5%, and about 10% on hover), as solid colours. */
   --color-paper: #f3efe6;
+  --color-surface: #faf8f3;
+  --band-1: #e9e6df;
+  --band-2: #dedcd5;
+  /* Text: body ink, softer body text, and the muted label colour. */
   --color-ink: #17211f;
-  --color-indigo: #243b53;
-  --color-terracotta: #b85c45;
-  --color-saffron: #d39a3a;
+  --color-text-soft: #4a5551;
   --color-moss: #66735a;
+  /* Three primaries, each with a deeper step for hover and pressed states:
+     indigo for headings and quiet buttons, terracotta for links and the
+     main actions, saffron for small highlights. */
+  --color-indigo: #243b53;
+  --color-indigo-deep: #1a2d40;
+  --color-terracotta: #b85c45;
+  --color-terracotta-deep: #a24e38;
+  --color-saffron: #d39a3a;
+  /* Text on a filled indigo or terracotta button, and on the home banner's
+     photo (always light, whatever the theme). */
+  --color-on-accent: #f3efe6;
+  --color-on-photo: #f3efe6;
+  /* Secondary tones, and the thin rules between rows, mixed from brass. */
   --color-muted-rose: #b9827a;
   --color-brass: #a88958;
-  /* The site's section tints: the warm blush of the news banner across the
-     top of the page (event-banner.vue), and a deeper step of the same hue,
-     for bands and panels. The dev-only theme picker
-     (components/dev-theme-picker.vue) swaps these to preview other
-     palettes. */
-  --band-1: #eee3d9;
-  --band-2: #e5d4c6;
-  /* The thin brass rule between rows, and the softer body text used for
-     descriptions beside ink lead-ins. */
-  --rule: rgba(168, 137, 88, 0.35);
-  --color-text-soft: #4a5551;
+  --rule-base: #a88958;
+  --rule: color-mix(in srgb, var(--rule-base) 35%, transparent);
+  --rule-soft: color-mix(in srgb, var(--rule-base) 20%, transparent);
+  --rule-strong: color-mix(in srgb, var(--rule-base) 50%, transparent);
   --font-serif: 'Asul', Georgia, 'Times New Roman', serif;
 }
 
@@ -435,9 +450,327 @@ a:focus-visible {
   --band-bg: var(--band-2);
 }
 
+/* Dark themes (dev theme picker): the black logo drawn light. */
+html[data-theme-mode='dark'] img[src*='ratha_global_new_no_border'] {
+  filter: invert(1);
+}
+
+/* ------------------------------------------------------------------
+   Page rows, the layout Publications set: each section a full-width
+   row, alternating paper and a band, with a small serif heading and a
+   caps sublabel in a narrow column on the left and the content beside it
+   at reading width. Rows on the same colour are divided by a thin rule.
+
+   <section class="row [band-1]">
+     <div class="row-inner">
+       <header class="row-head"><h2 class="row-title">..</h2>
+         <p class="row-sublabel">..</p></header>
+       <div class="row-body">..</div>
+     </div>
+   </section>
+   ------------------------------------------------------------------ */
+section.row {
+  --row-inset: max(2rem, 5vw);
+  --row-label: clamp(11rem, 17vw, 16rem);
+  padding: 4.5rem 0;
+}
+
+.row:not(.band-1, .band-2) + .row:not(.band-1, .band-2) {
+  border-top: 1px solid var(--rule);
+}
+
+.row-inner {
+  display: grid;
+  grid-template-columns: var(--row-label) minmax(0, 1fr);
+  gap: 1.5rem 4rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 var(--row-inset);
+}
+
+.row-head {
+  min-width: 0;
+}
+
+section .row-title,
+.row-title {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+section .row-title::after {
+  display: none;
+}
+
+.row-sublabel {
+  margin: 0.55rem 0 0;
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.row-body {
+  min-width: 0;
+  max-width: 52rem;
+}
+
+.row-body p,
+.row-body li {
+  color: var(--color-text-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.row-body .lede {
+  color: var(--color-ink);
+  font-size: 1.12rem;
+}
+
+.row-body .eyebrow {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+/* A row whose content runs the full width instead of beside a label. */
+.row-wide .row-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row-wide .row-body {
+  max-width: none;
+}
+
+/* The serif text link with an arrow used across Publications. */
+.text-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  color: var(--color-terracotta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.text-link::after {
+  content: '\2192';
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.text-link:hover,
+.text-link:focus-visible {
+  color: var(--color-terracotta-deep);
+}
+
+.text-link:hover::after,
+.text-link:focus-visible::after {
+  transform: translateX(4px);
+}
+
+/* The one loud button on a row. */
+.button.button-primary {
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+.button.button-primary:hover,
+.button.button-primary:focus-visible {
+  color: var(--color-on-accent);
+  background: var(--color-terracotta-deep);
+}
+
+/* A row with its heading above the content instead of beside it: the
+   title and its sublabel on one line, as Publications' tier headings. */
+.row-stacked .row-inner {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.row-stacked .row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  margin-bottom: 2.25rem;
+}
+
+.row-stacked .row-sublabel {
+  margin: 0;
+}
+
+/* A page's own header, as Publications': eyebrow, title and a lede at
+   reading width, on the rows' left edge. */
+section.row.page-head {
+  padding: 3.5rem 0 3rem;
+}
+
+.page-head .row-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page-head .eyebrow {
+  margin: 0 0 0.75rem;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+.page-head .lede {
+  max-width: 48rem;
+  margin: 1.25rem 0 0;
+}
+
+.page-head .lede + p {
+  max-width: 48rem;
+  margin: 0.9rem 0 0;
+  color: var(--color-text-soft);
+  line-height: 1.65;
+}
+
+/* A list of entries (notes, press releases, coverage): each a link with an
+   eyebrow, a serif title, a line of text and a "Read" link, divided by
+   rules. */
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.entries > li {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.entry {
+  display: block;
+  padding: 1.75rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.entry .eyebrow {
+  margin: 0 0 0.5rem;
+}
+
+section .entry-title,
+.entry-title {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  transition: color 0.2s ease;
+}
+
+section .entry-title::after {
+  display: none;
+}
+
+.row-body .entry-text,
+.entry-text {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-soft);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.row-body .entry-byline,
+.entry-byline {
+  margin: 0.4rem 0 0;
+  color: var(--color-moss);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.entry .text-link {
+  margin-top: 0.9rem;
+}
+
+.entry:hover,
+.entry:focus-visible {
+  color: inherit;
+}
+
+.entry:hover .entry-title,
+.entry:focus-visible .entry-title {
+  color: var(--color-terracotta);
+}
+
+.entry:hover .text-link::after,
+.entry:focus-visible .text-link::after {
+  transform: translateX(4px);
+}
+
+/* A plain list of links, one per line between rules, with an arrow. */
+.link-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.link-rows > li {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.link-rows a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.9rem 0;
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.link-rows a::after {
+  content: '\2192';
+  flex-shrink: 0;
+  color: var(--color-terracotta);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.link-rows a:hover,
+.link-rows a:focus-visible {
+  color: var(--color-terracotta);
+}
+
+.link-rows a:hover::after,
+.link-rows a:focus-visible::after {
+  transform: translateX(4px);
+}
+
+@media (max-width: 900px) {
+  .row-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  section.row {
+    --row-inset: 1.5rem;
+    padding: 3rem 0;
+  }
+}
+
 .eyebrow-divider {
   margin: 0 0.4em;
-  color: rgba(102, 115, 90, 0.4);
+  color: color-mix(in srgb, var(--color-moss) 40%, transparent);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-weight: 400;
   text-transform: none;
@@ -458,7 +791,7 @@ a:focus-visible {
   display: inline-block;
   padding: 0.6rem 1.25rem;
   margin: 0;
-  border: 1px solid rgba(168, 137, 88, 0.35);
+  border: 1px solid var(--rule);
   border-radius: 0;
   background: var(--color-paper);
   color: var(--color-indigo);
@@ -518,7 +851,7 @@ a:focus-visible {
   left: 10%;
   width: 2px;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   background: var(--color-moss);
   transition: height 0.15s linear;
   will-change: height;
@@ -534,7 +867,7 @@ a:focus-visible {
     opacity 0.15s linear,
     transform 0.15s linear;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 
 .growth-sprout-right {

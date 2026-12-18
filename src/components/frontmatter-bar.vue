@@ -149,7 +149,7 @@ const featuredPostTitle = parseFrontmatter(
   font-family: var(--font-serif);
   font-size: 2.8rem;
   line-height: 1;
-  color: #000;
+  color: var(--color-ink);
   text-decoration: none;
 }
 

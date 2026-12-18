@@ -200,7 +200,7 @@ header {
   padding: 0 0.3rem;
   border-radius: 999px;
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.68rem;
   font-weight: 700;
@@ -282,7 +282,7 @@ header {
 
 .nav-subscribe.nav-subscribe-cta:hover,
 .nav-subscribe.nav-subscribe-cta:focus-visible {
-  color: #a24e38;
+  color: var(--color-terracotta-deep);
 }
 
 .nav-subscribe.nav-subscribe-cta:hover .nav-subscribe-label::after,
@@ -488,14 +488,14 @@ header {
     margin-top: 0.25rem;
     padding: 0.9rem 1.25rem 0.9rem 2rem;
     background: var(--color-terracotta);
-    color: var(--color-paper);
+    color: var(--color-on-accent);
     font-weight: 700;
   }
 
   .nav-drawer a.nav-drawer-subscribe:hover,
   .nav-drawer a.nav-drawer-subscribe:focus-visible {
-    color: var(--color-paper);
-    background: #a24e38;
+    color: var(--color-on-accent);
+    background: var(--color-terracotta-deep);
   }
 }
 </style>

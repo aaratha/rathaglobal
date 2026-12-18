@@ -116,7 +116,7 @@ onBeforeUnmount(onClose)
 .product-info-button:hover .product-info-icon,
 .product-info-button:focus-visible .product-info-icon {
   background: var(--color-terracotta);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   border-color: var(--color-terracotta);
 }
 
@@ -125,10 +125,10 @@ onBeforeUnmount(onClose)
   max-height: min(85vh, 48rem);
   padding: 0;
   border: 0;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid color-mix(in srgb, var(--color-surface) 55%, transparent);
   border-top: 3px solid var(--color-terracotta);
   /* Frosted glass: paper, a little see-through, over a blur of the page. */
-  background: rgba(243, 239, 230, 0.74);
+  background: color-mix(in srgb, var(--color-paper) 74%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.15);
   backdrop-filter: blur(18px) saturate(1.15);
   color: var(--color-ink);
@@ -204,7 +204,7 @@ onBeforeUnmount(onClose)
 
 .product-info-close:hover,
 .product-info-close:focus-visible {
-  background: rgba(36, 59, 83, 0.08);
+  background: color-mix(in srgb, var(--color-indigo) 8%, transparent);
   color: var(--color-indigo);
 }
 

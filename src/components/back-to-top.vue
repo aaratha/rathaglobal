@@ -67,7 +67,7 @@ onUnmounted(() => {
   width: 2.9rem;
   height: 2.9rem;
   padding: 0;
-  border: 1px solid rgba(168, 137, 88, 0.45);
+  border: 1px solid var(--rule);
   border-radius: 50%;
   background: var(--color-paper);
   color: var(--color-indigo);
@@ -92,7 +92,7 @@ onUnmounted(() => {
 .back-to-top:hover,
 .back-to-top:focus-visible {
   background: var(--color-indigo);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
 }
 
 .back-to-top:focus-visible {
