@@ -1330,7 +1330,9 @@ const latestPostDate = latestPostData.date
    site's other primary buttons. */
 .hero-action {
   border-color: var(--color-paper);
-  background: transparent;
+  /* Without backdrop-filter, a darker tint keeps the text readable over
+     the photo. */
+  background: rgba(23, 33, 31, 0.45);
   color: var(--color-paper);
   font-weight: 700;
 }
@@ -1338,7 +1340,21 @@ const latestPostDate = latestPostData.date
 .hero-action:hover,
 .hero-action:focus-visible {
   color: var(--color-paper);
-  background: rgba(243, 239, 230, 0.12);
+  background: rgba(23, 33, 31, 0.6);
+}
+
+/* Frosted glass: a light tint over the blurred banner behind it. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-action {
+    background: rgba(243, 239, 230, 0.16);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+
+  .hero-action:hover,
+  .hero-action:focus-visible {
+    background: rgba(243, 239, 230, 0.26);
+  }
 }
 
 .hero-action-primary {
