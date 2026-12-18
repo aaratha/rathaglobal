@@ -75,9 +75,21 @@ async function onOAuth(provider: OAuthProvider) {
 
         <p class="auth-divider"><span>or</span></p>
 
-        <template v-if="magicLinkSent">
-          <p>Check <strong>{{ email }}</strong> for a link to log in.</p>
-        </template>
+        <div v-if="magicLinkSent" class="link-sent" role="status">
+          <p class="link-sent-title">Check your email</p>
+          <p>
+            We sent a sign-in link to <strong>{{ email }}</strong>. Open it to log in. The link
+            works once and expires soon.
+          </p>
+          <p class="link-sent-hint">
+            It comes from Ratha Global &lt;noreply@rathaglobal.com&gt;. If it isn't in your inbox
+            after a minute, look in Junk or Spam, and mark it as not junk so future links arrive
+            normally.
+          </p>
+          <button type="button" class="link-sent-retry" @click="magicLinkSent = false">
+            Use a different email
+          </button>
+        </div>
         <form v-else class="auth-form" @submit.prevent="onSubmit">
           <label for="login-email">Email</label>
           <input id="login-email" v-model="email" type="email" required autocomplete="email" />
@@ -213,5 +225,46 @@ section {
 .auth-switch {
   margin-top: 1.5rem;
   font-size: 0.9rem;
+}
+
+/* The "link sent" confirmation: a quiet panel in the site's paper and
+   terracotta palette (matching the sign-in email itself) instead of one bare
+   line of text, so it reads as a clear next step. */
+.link-sent {
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid rgba(168, 137, 88, 0.35);
+  border-left: 4px solid var(--color-terracotta);
+  background: #ebe4d5;
+}
+
+.link-sent p {
+  margin: 0 0 0.75rem;
+}
+
+.link-sent-title {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  color: var(--color-indigo);
+}
+
+.link-sent-hint {
+  font-size: 0.9rem;
+  color: var(--color-moss);
+}
+
+.link-sent-retry {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-terracotta);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-sent-retry:hover,
+.link-sent-retry:focus-visible {
+  color: #a24e38;
 }
 </style>
