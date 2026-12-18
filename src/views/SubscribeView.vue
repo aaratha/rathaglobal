@@ -21,14 +21,14 @@ const columns: Column[] = [
   {
     name: 'Professional',
     audience: '1 named user · December edition',
-    features: ['Global Remittances Report Pro', '2000–2026', '—'],
+    features: ['Global Remittances Report Pro', 'Country time series Pro (2000–2026)', '—'],
   },
   {
     name: 'Enterprise',
     audience: 'Up to 10 users · December and June editions',
     features: [
       'Global Remittances Report Pro',
-      '2000–2026, 2027 forecast',
+      'Country time series Enterprise (2000–2026, 2027 forecast)',
       'About 9,400 corridors',
     ],
   },

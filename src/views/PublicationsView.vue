@@ -19,9 +19,10 @@ interface Product {
 }
 
 // Editions per tier match the comparison chart on SubscribeView.vue.
-// bundleNote covers what the auto-generated "Also includes" line can't say
-// from product names alone (the Enterprise time series carries a forecast
-// the Professional one doesn't).
+// bundleNote is for anything the auto-generated "Also includes" line can't
+// say from product names alone. (Items whose content differs by tier, like
+// the country time series, are separate products named Pro or Enterprise,
+// so their names already say it.)
 const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: string }[] = [
   { tier: 'open', label: 'Open Access', sublabel: 'Free for everyone · December 2026 edition' },
   { tier: 'professional', label: 'Professional', sublabel: '1 named user · December 2026 edition' },
@@ -29,15 +30,20 @@ const TIER_COLUMNS: { tier: Tier; label: string; sublabel: string; bundleNote?: 
     tier: 'enterprise',
     label: 'Enterprise',
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
-    bundleNote: 'The Enterprise country time series also includes a 2027 forecast.',
   },
 ]
 
 // Items listed here come first in their column, in this order; anything
 // else follows alphabetically by name (the products query's own order).
-// Without this the Professional column would list the country time series
-// ahead of the report, since "Country..." sorts before "Global...".
-const DISPLAY_ORDER = ['grr-report', 'country-time-series']
+// Without this the Professional and Enterprise columns would list the
+// country time series ahead of the report, since "Country..." sorts before
+// "Global...". The bilateral matrix follows the time series.
+const DISPLAY_ORDER = [
+  'grr-report',
+  'country-time-series',
+  'country-time-series-enterprise',
+  'bilateral-remittance-matrix',
+]
 
 function displayRank(product: Pick<Product, 'slug'>) {
   const index = DISPLAY_ORDER.indexOf(product.slug)
@@ -61,8 +67,8 @@ const products = ref<Product[]>([])
 // bundle_product_id -> the item products it unlocks (schema.sql's
 // bundle_items) - fetched so a bundle's column can say what it includes
 // even when an item's own tier puts its full card in a different column
-// (enterprise-bundle's items are mostly tier='professional' rows, reused
-// rather than duplicated - see CLAUDE.local.md section 3).
+// (enterprise-bundle reuses the tier='professional' Report Pro row, whose
+// content is the same in both tiers - see CLAUDE.local.md section 3).
 const bundleItemsByBundleId = ref<Map<string, Product[]>>(new Map())
 const ownedIds = ref<Set<string>>(new Set())
 // Keyed by slug - fetched live from Stripe (product-price Edge Function)
@@ -216,8 +222,8 @@ const columns = computed(() =>
     // The bundle isn't a product row of its own - whatever it includes
     // that's already listed below (same tier) doesn't need repeating; a
     // bundle can also reach into a lower tier's products though
-    // (enterprise-bundle reuses the Professional-tier Report and country
-    // time series rows rather than duplicating them) - those don't have
+    // (enterprise-bundle reuses the Professional-tier Report Pro row,
+    // since its content is the same in both tiers) - those don't have
     // a card anywhere in this column, so they're called out by name
     // instead of silently dropped.
     const bundle = tierProducts.find((p) => p.slug === `${column.tier}-bundle`) ?? null

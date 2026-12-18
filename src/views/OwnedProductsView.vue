@@ -14,11 +14,12 @@ interface OwnedProduct {
   storage_path: string | null
 }
 
-// The country time series has a storage_path (see schema.sql) but the
-// actual file hasn't been uploaded yet - rather than let "Open" 403
-// against an object that doesn't exist, call it out as not ready yet.
-// Remove the slug here once the file is in the product-files bucket.
-const COMING_SOON_SLUGS = new Set(['country-time-series'])
+// The country time series (Pro and Enterprise) have a storage_path (see
+// schema.sql) but the actual files haven't been uploaded yet - rather than
+// let "Open" 403 against an object that doesn't exist, call them out as
+// not ready yet. Remove a slug here once its file is in the product-files
+// bucket.
+const COMING_SOON_SLUGS = new Set(['country-time-series', 'country-time-series-enterprise'])
 
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])

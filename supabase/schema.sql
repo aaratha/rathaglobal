@@ -260,7 +260,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'professional-bundle',
     'Professional Bundle',
-    'Global Remittances Report Pro (December 2026 edition), with 2026 estimates and a 2027 forecast, and the country time series (2000-2026), for one named user.',
+    'Global Remittances Report Pro (December 2026 edition), with 2026 estimates and a 2027 forecast, and Country time series Pro (2000-2026), for one named user.',
     null,
     null,
     'professional'
@@ -275,16 +275,28 @@ insert into public.products (slug, name, description, content_url, storage_path,
   ),
   (
     'country-time-series',
-    'Country time series (2000-2026)',
+    'Country time series Pro (2000-2026)',
     'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies.',
     null,
     'country-time-series/country-time-series-2000-2026.csv',
     'professional'
   ),
+  -- The Enterprise version adds the 2027 forecast, so it's its own item
+  -- with its own file: the Pro file can never carry the forecast by
+  -- accident, and the Enterprise Bundle points here instead (bundle_items
+  -- below).
+  (
+    'country-time-series-enterprise',
+    'Country time series Enterprise (2000-2026, 2027 forecast)',
+    'Annual inward and outward remittances and remittances-to-GDP ratios for 218 economies, with a 2027 forecast.',
+    null,
+    'country-time-series-enterprise/country-time-series-2000-2027.csv',
+    'enterprise'
+  ),
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, the country time series (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country time series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
@@ -353,7 +365,8 @@ create table if not exists public.license_seats (
 
 -- Which products a bundle unlocks. Claiming an enterprise-bundle seat
 -- grants the bundle product itself plus every item row here for that
--- bundle (grr-report, country-time-series, bilateral-remittance-matrix),
+-- bundle (grr-report, country-time-series-enterprise,
+-- bilateral-remittance-matrix),
 -- not just "Enterprise Bundle" as a standalone row.
 create table if not exists public.bundle_items (
   bundle_product_id uuid not null references public.products (id) on delete cascade,
@@ -526,9 +539,16 @@ insert into public.bundle_items (bundle_product_id, item_product_id)
 select eb.id, item.id
 from public.products eb
 join public.products item
-  on item.slug in ('grr-report', 'country-time-series', 'bilateral-remittance-matrix')
+  on item.slug in ('grr-report', 'country-time-series-enterprise', 'bilateral-remittance-matrix')
 where eb.slug = 'enterprise-bundle'
 on conflict do nothing;
+
+-- The Enterprise Bundle used to include the Pro time series
+-- (country-time-series); it now includes the Enterprise one instead.
+delete from public.bundle_items bi
+using public.products eb, public.products item
+where bi.bundle_product_id = eb.id and eb.slug = 'enterprise-bundle'
+  and bi.item_product_id = item.id and item.slug = 'country-time-series';
 
 -- license_number_for() (used by download-product to stamp downloads) is
 -- defined in "License numbers for purchases" at the end of this file,
@@ -774,3 +794,35 @@ $$;
 
 revoke all on function public.license_number_for(uuid, uuid) from public, anon;
 grant execute on function public.license_number_for(uuid, uuid) to authenticated;
+
+-- Country time series, Pro and Enterprise. The Enterprise Bundle now
+-- includes country-time-series-enterprise (with the 2027 forecast) instead
+-- of the Pro country-time-series (see the catalog and bundle_items above).
+-- People who already hold the Enterprise Bundle get the Enterprise time
+-- series, and lose the Pro one only where their seat gave it to them:
+-- a Pro time series that was bought (it has a Stripe session) or that
+-- came with a Professional Bundle is kept. Idempotent.
+insert into public.purchases (user_id, product_id)
+select distinct pu.user_id, cte.id
+from public.purchases pu
+join public.products eb on eb.id = pu.product_id and eb.slug = 'enterprise-bundle'
+cross join public.products cte
+where cte.slug = 'country-time-series-enterprise'
+  and pu.user_id is not null
+on conflict (user_id, product_id) do nothing;
+
+delete from public.purchases pro
+using public.products cts
+where pro.product_id = cts.id
+  and cts.slug = 'country-time-series'
+  and pro.stripe_checkout_session_id is null
+  and exists (
+    select 1 from public.purchases eb_pu
+    join public.products eb on eb.id = eb_pu.product_id and eb.slug = 'enterprise-bundle'
+    where eb_pu.user_id = pro.user_id
+  )
+  and not exists (
+    select 1 from public.purchases pb_pu
+    join public.products pb on pb.id = pb_pu.product_id and pb.slug = 'professional-bundle'
+    where pb_pu.user_id = pro.user_id
+  );
