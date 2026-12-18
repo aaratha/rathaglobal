@@ -118,7 +118,7 @@ async function download(product: PurchasedProduct) {
     await downloadProductFile(product.slug, product.storage_path)
   } catch {
     downloadError.value =
-      "We couldn't prepare your download just now. Try again in a moment, or from Your products."
+      "We couldn't prepare your download just now. Try again in a moment, or from Your Products."
   } finally {
     downloading.value = null
   }
@@ -159,7 +159,7 @@ onUnmounted(() => {
           <h1 id="checkout-title">We couldn't find this checkout</h1>
           <p>
             This link is missing its payment details. If you've just paid, your purchase will be
-            listed in <RouterLink to="/account/owned">Your products</RouterLink> once Stripe confirms
+            listed in <RouterLink to="/account/owned">Your Products</RouterLink> once Stripe confirms
             it, usually within a minute.
           </p>
           <p>
@@ -183,7 +183,7 @@ onUnmounted(() => {
             </p>
             <p>
               Your purchase will appear in
-              <RouterLink to="/account/owned">Your products</RouterLink> as soon as Stripe confirms
+              <RouterLink to="/account/owned">Your Products</RouterLink> as soon as Stripe confirms
               it, usually within a few minutes. If it hasn't appeared within an hour, email
               <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a> with your Stripe
               receipt and we'll sort it out.
@@ -196,7 +196,7 @@ onUnmounted(() => {
               <button type="button" class="button checkout-primary" @click="startPolling">
                 Check again
               </button>
-              <RouterLink to="/account/owned" class="button">Your products</RouterLink>
+              <RouterLink to="/account/owned" class="button">Your Products</RouterLink>
             </div>
           </template>
 
@@ -257,8 +257,8 @@ onUnmounted(() => {
               </li>
               <li>
                 You can download it again any time from
-                <RouterLink to="/account/owned">Your products</RouterLink>, and see this order in
-                your <RouterLink to="/account/purchases">Purchase history</RouterLink>.
+                <RouterLink to="/account/owned">Your Products</RouterLink>, and see this order in
+                your <RouterLink to="/account/purchases">Purchase History</RouterLink>.
               </li>
               <li>
                 Questions about your purchase or license? Email

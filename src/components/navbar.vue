@@ -31,6 +31,20 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
   <header>
     <nav class="nav-bar" aria-label="Site navigation">
       <div class="nav-right">
+        <!-- First, so on phones it sits at the left (see the mobile styles)
+             and comes first when tabbing. Hidden on wider screens. -->
+        <button
+          type="button"
+          class="nav-toggle"
+          :aria-expanded="menuOpen"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation menu"
+          @click="menuOpen = !menuOpen"
+        >
+          <span class="nav-toggle-bar" />
+          <span class="nav-toggle-bar" />
+          <span class="nav-toggle-bar" />
+        </button>
         <RouterLink
           v-if="cartCount > 0"
           to="/cart"
@@ -46,19 +60,6 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           <span :key="cartCount" class="nav-cart-count" aria-hidden="true">{{ cartCount }}</span>
         </RouterLink>
         <RouterLink :to="ctaTo" class="nav-subscribe">{{ ctaLabel }}</RouterLink>
-
-        <button
-          type="button"
-          class="nav-toggle"
-          :aria-expanded="menuOpen"
-          aria-controls="primary-nav"
-          aria-label="Toggle navigation menu"
-          @click="menuOpen = !menuOpen"
-        >
-          <span class="nav-toggle-bar" />
-          <span class="nav-toggle-bar" />
-          <span class="nav-toggle-bar" />
-        </button>
       </div>
     </nav>
 
@@ -300,8 +301,20 @@ header {
     border-bottom: none;
   }
 
+  /* The bar's full width, so the menu button can sit at the left and
+     the cart stay at the right. */
   .nav-right {
+    flex: 1;
     gap: 0.5rem;
+    margin-left: 0;
+  }
+
+  .nav-toggle {
+    margin-right: auto;
+  }
+
+  .nav-cart {
+    margin-right: 0;
   }
 
   /* Hidden outright on mobile, not just while the drawer is open - the

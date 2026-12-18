@@ -77,11 +77,11 @@ async function onDeleteAccount() {
 
         <nav class="account-links" aria-label="Account sections">
           <RouterLink to="/account/purchases" class="account-link">
-            <span class="account-link-title">Purchase history</span>
+            <span class="account-link-title">Purchase History</span>
             <span class="account-link-desc">Everything you've bought from Ratha Global.</span>
           </RouterLink>
           <RouterLink to="/account/owned" class="account-link">
-            <span class="account-link-title">Your products</span>
+            <span class="account-link-title">Your Products</span>
             <span class="account-link-desc">Access the reports and data you own.</span>
           </RouterLink>
           <RouterLink to="/publications" class="account-link">

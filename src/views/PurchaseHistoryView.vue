@@ -92,7 +92,7 @@ async function viewReceipt(purchase: PurchaseRow) {
     <section aria-labelledby="purchases-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="purchases-title">Purchase history</h1>
+        <h1 id="purchases-title">Purchase History</h1>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>

@@ -33,7 +33,7 @@ export const solutions: Record<string, SolutionPage> = {
             text: 'track flows for 200 countries, with annual data for every year since 2000, current-year estimates and next-year forecasts',
           },
           {
-            bold: 'Bilateral remittance matrix',
+            bold: 'Bilateral Remittance Matrix',
             text: 'size every corridor and see where flows are growing',
           },
           {

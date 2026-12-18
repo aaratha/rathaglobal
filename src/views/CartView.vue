@@ -262,7 +262,7 @@ function clearRequested() {
         <template v-else-if="rows.length === 0">
           <p>Your cart is empty.</p>
           <RouterLink to="/publications" class="cart-text-link"
-            >Browse reports &amp; data<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
+            >Browse Reports &amp; Data<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
           >
         </template>
         <template v-else>
@@ -411,7 +411,7 @@ function clearRequested() {
                   <p class="cart-item-name">{{ row.product.name }}</p>
                   <p class="cart-item-meta">
                     You already own this.
-                    <RouterLink to="/account/owned">Open it in Your products</RouterLink>.
+                    <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
                   </p>
                 </div>
                 <button type="button" class="cart-remove" @click="cart.remove(row.product.slug)">
