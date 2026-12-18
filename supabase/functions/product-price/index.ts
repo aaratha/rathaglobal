@@ -20,12 +20,16 @@
 // when deploying: supabase-js sends the public anon key when nobody is
 // signed in, which passes it.
 //
-// Always the live Stripe Price's unit_amount - exactly what the card is
-// charged, so the price on the Products page and the total on Stripe's
-// page always match. That amount runs above Dilip's list price to cover
-// payment processing, which the Products page says next to the price
-// ("Includes payment service fees"). Any list-price metadata on the Stripe
-// Price or Product is deliberately ignored.
+// The live Stripe Price's unit_amount is exactly what the card is
+// charged: the list price plus a payment service fee of
+// PAYMENT_FEE_PERCENT. The Publications page shows the list price with
+// the fee beside it ("+ 3% payment service fee"), so this also returns
+// the list price, worked out from that same amount - the two always agree
+// with Stripe's total. If the amount isn't list + fee to the cent (e.g.
+// the fee changed in Stripe but not here), list_formatted comes back null
+// and the page shows the total instead. Any list-price metadata on the
+// Stripe Price or Product is deliberately ignored (the Product's
+// list_amount is out of date).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -47,6 +51,16 @@ const SELF_SERVE_SLUGS = new Set(
     .map((slug) => slug.trim())
     .filter(Boolean),
 )
+
+// The payment service fee built into every self-serve Stripe Price, as a
+// percentage of the list price. A rate, not a price, so it can live here.
+const PAYMENT_FEE_PERCENT = 3
+
+// unit_amount / (1 + fee), only if it comes back to unit_amount exactly.
+function listAmountFor(unitAmount: number): number | null {
+  const list = Math.round(unitAmount / (1 + PAYMENT_FEE_PERCENT / 100))
+  return Math.round(list * (1 + PAYMENT_FEE_PERCENT / 100)) === unitAmount ? list : null
+}
 
 function formatAmount(amount: number, currency: string) {
   return new Intl.NumberFormat('en-US', {
@@ -81,7 +95,7 @@ Deno.serve(async (req) => {
     // is an ordinary answer here, and supabase-js logs non-2xx responses as
     // errors in the browser console.
     if (!SELF_SERVE_SLUGS.has(slug)) {
-      return jsonResponse({ formatted: null })
+      return jsonResponse({ formatted: null, list_formatted: null, fee_percent: null })
     }
 
     const { data: product, error: productError } = await supabase
@@ -98,7 +112,14 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'No live price for this item.' }, 404)
     }
 
-    return jsonResponse({ formatted: formatAmount(price.unit_amount, price.currency.toUpperCase()) })
+    const currency = price.currency.toUpperCase()
+    const listAmount = listAmountFor(price.unit_amount)
+    return jsonResponse({
+      // The total charged, fee included.
+      formatted: formatAmount(price.unit_amount, currency),
+      list_formatted: listAmount === null ? null : formatAmount(listAmount, currency),
+      fee_percent: listAmount === null ? null : PAYMENT_FEE_PERCENT,
+    })
   } catch (err) {
     console.error('product-price error', err)
     return jsonResponse({ error: 'Could not look up this price.' }, 500)

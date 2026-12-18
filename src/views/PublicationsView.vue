@@ -69,9 +69,18 @@ const ownedIds = ref<Set<string>>(new Set())
 // Keyed by slug - fetched live from Stripe (product-price Edge Function)
 // for self-serve items only, so a price is never hardcoded in this public
 // repository (CLAUDE.local.md section 1, rule 3).
-// The final amount Stripe charges, payment service fees included (see
-// product-price) - the same figure the buyer then sees on Stripe's page.
-const prices = ref<Record<string, string>>({})
+// The list price is shown with the payment service fee beside it; the
+// total (what Stripe's page then charges) is the fallback when
+// product-price can't split the two.
+interface LivePrice {
+  // What the card is charged, fee included.
+  total: string
+  // The list price and the fee on top of it, when product-price could
+  // split them (null = show the total with "Includes payment service fees").
+  list: string | null
+  feePercent: number | null
+}
+const prices = ref<Record<string, LivePrice>>({})
 const loading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
@@ -163,7 +172,16 @@ onMounted(async () => {
       const { data } = await supabase.functions.invoke('product-price', {
         body: { slug: product.slug },
       })
-      if (data?.formatted) prices.value = { ...prices.value, [product.slug]: data.formatted }
+      if (data?.formatted) {
+        prices.value = {
+          ...prices.value,
+          [product.slug]: {
+            total: data.formatted,
+            list: data.list_formatted ?? null,
+            feePercent: data.fee_percent ?? null,
+          },
+        }
+      }
     }),
   )
 
@@ -356,8 +374,18 @@ const columns = computed(() =>
                           Sign up to buy
                         </RouterLink>
                         <p class="product-price">
-                          {{ prices[product.slug] }}
-                          <span class="product-price-terms">Includes payment service fees</span>
+                          <template v-if="prices[product.slug]?.list">
+                            <span class="product-price-line">
+                              {{ prices[product.slug]?.list }}
+                              <span class="product-price-fee"
+                                >+ {{ prices[product.slug]?.feePercent }}% payment service fee</span
+                              >
+                            </span>
+                          </template>
+                          <template v-else>
+                            {{ prices[product.slug]?.total }}
+                            <span class="product-price-terms">Includes payment service fees</span>
+                          </template>
                           <span class="product-price-terms">One-time purchase, 1 named user</span>
                         </p>
                       </div>
@@ -403,8 +431,18 @@ const columns = computed(() =>
                           {{ buying === product.slug ? 'Starting checkout…' : 'Buy now' }}
                         </button>
                         <p class="product-price">
-                          {{ prices[product.slug] }}
-                          <span class="product-price-terms">Includes payment service fees</span>
+                          <template v-if="prices[product.slug]?.list">
+                            <span class="product-price-line">
+                              {{ prices[product.slug]?.list }}
+                              <span class="product-price-fee"
+                                >+ {{ prices[product.slug]?.feePercent }}% payment service fee</span
+                              >
+                            </span>
+                          </template>
+                          <template v-else>
+                            {{ prices[product.slug]?.total }}
+                            <span class="product-price-terms">Includes payment service fees</span>
+                          </template>
                           <span class="product-price-terms">One-time purchase, 1 named user</span>
                         </p>
                       </div>
@@ -796,6 +834,22 @@ section {
   font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.product-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+/* The fee sits on the price line but reads as an add-on, not part of the
+   price: smaller, lighter and in brass rather than ink. */
+.product-price-fee {
+  color: var(--color-brass);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .product-price-terms,
