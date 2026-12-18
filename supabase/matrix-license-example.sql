@@ -22,7 +22,7 @@ with new_license as (
 scope as (
   insert into public.license_matrix_scopes (license_id, dataset, sending, receiving)
   select id,
-    'dummy',                               -- EDIT: the dataset (edition) name
+    'grd-2026-12',                         -- EDIT: the dataset (edition) name
     null,                                  -- EDIT: sending countries (null = all)
     array['MEX', 'IND', 'PHL', 'NGA']      -- EDIT: receiving countries (null = all)
   from new_license

@@ -7,8 +7,7 @@
 -- function download-product calls to build that part as a CSV. Then
 -- deploy download-product so seat holders can download it.
 --
--- To try it with made-up figures, run matrix-dummy-seed.sql next, then
--- matrix-license-example.sql to set up a license with 2 seats.
+-- To set up a license, see matrix-license-example.sql.
 
 -- Bilateral remittance matrix: corridors in the database, subset licenses.
 --
