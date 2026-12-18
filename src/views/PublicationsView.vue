@@ -1322,21 +1322,20 @@ section {
   scroll-margin-top: 0;
 }
 
-/* Bands of one soft, muted brown alternating with paper, down the page:
-   header paper, Open Access brown, Professional paper, Enterprise brown,
-   notes paper. Strong enough to set the rows apart, well short of a solid
-   orange or navy, so the type and terracotta buttons on them stay crisp.
-   --band-alt is the one value to change for another colour. */
-.product-board {
-  --band-alt: #e2d6c4;
-}
-
-.product-column {
+/* The tiers deepen down the page, a shade of warm stone per step up:
+   Open Access on paper, Professional a little darker, Enterprise darker
+   again, so the background climbs with the tiers. Quiet enough for the type
+   and terracotta buttons to stay crisp; the header and notes stay on paper. */
+.product-column-open {
   background: var(--color-paper);
 }
 
-.product-column:nth-child(odd) {
-  background: var(--band-alt);
+.product-column-professional {
+  background: #e9e2d5;
+}
+
+.product-column-enterprise {
+  background: #dccfba;
 }
 
 /* Each tier fades up once as it first comes into view (see
