@@ -365,13 +365,17 @@ function measureDeck() {
   // tier's bar is folded to nothing.
   const bar = 3.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)
   const room = Math.max(vh - (order.length - 1) * bar - 16, 240)
-  // Every tier is as tall as the tallest, so the stage doesn't change
-  // size from one to the next (measured without that, then applied).
+  // On wide screens every tier is as tall as the tallest, so the stage
+  // doesn't change size from one to the next (measured without that, then
+  // applied). Stacked on narrow screens the tiers differ too much for
+  // that - the shortest would be mostly empty - so each keeps its own.
   const inners = order.map((t) => innerEls.get(t)!)
   inners.forEach((el) => (el.style.minHeight = ''))
-  const tallest = Math.max(...inners.map((el) => el.offsetHeight))
-  inners.forEach((el) => (el.style.minHeight = `${tallest}px`))
-  const heights = order.map(() => tallest)
+  const natural = inners.map((el) => el.offsetHeight)
+  const equal = window.matchMedia('(min-width: 1101px)').matches
+  const tallest = Math.max(...natural)
+  if (equal) inners.forEach((el) => (el.style.minHeight = `${tallest}px`))
+  const heights = equal ? order.map(() => tallest) : natural
   const shown = heights.map((h) => Math.min(h, room))
   const overflow = heights.map((h, i) => h - shown[i]!)
   const hold = Math.round(vh * 0.25)

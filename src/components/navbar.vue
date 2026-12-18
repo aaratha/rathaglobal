@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { useCart } from '../composables/useCart'
 import { prefetchRoute } from '../utils/prefetchRoute'
-
-const props = defineProps<{ logoReveal?: number }>()
 
 const menuOpen = ref(false)
 const route = useRoute()
@@ -22,45 +20,6 @@ watch(
   () => closeMenu(),
 )
 
-// The nav links are left-aligned at the same spot the (currently invisible)
-// logo sits, so they need to slide right out of its way as the logo fades in
-// on scroll - by exactly the logo's own rendered width, not a guessed
-// constant, so it tracks however wide the logo actually ends up.
-const logoImgEl = ref<HTMLImageElement | null>(null)
-const logoWidth = ref(0)
-const logoShiftGap = 32
-
-function measureLogoWidth() {
-  logoWidth.value = logoImgEl.value?.offsetWidth ?? 0
-}
-
-let resizeObserver: ResizeObserver | null = null
-
-onMounted(() => {
-  measureLogoWidth()
-  resizeObserver = new ResizeObserver(measureLogoWidth)
-  if (logoImgEl.value) resizeObserver.observe(logoImgEl.value)
-})
-
-onUnmounted(() => {
-  resizeObserver?.disconnect()
-})
-
-const navShiftStyle = computed(() => ({
-  '--nav-logo-shift': `${(logoWidth.value + logoShiftGap) * (props.logoReveal ?? 0)}px`,
-}))
-
-// SUBSCRIBE reads as a plain link (like PUBLICATIONS/MEDIA/CONTACT) until
-// scrolling starts, then eases into the full-bleed terracotta CTA treatment
-// - at rest, that solid color block sat flush against the bar's edges while
-// everything else in the masthead above it (title, links) was inset, which
-// read as lopsided. Triggers a little after the logo starts fading in
-// (rather than at the very first pixel of scroll) - it's still a timed CSS
-// transition rather than tracking scroll position directly like the logo,
-// so starting it slightly later keeps the two reading as roughly in step
-// without the button visibly jumping the gun.
-const isSticky = computed(() => (props.logoReveal ?? 0) > 0.15)
-
 // Once logged in, ACCOUNT takes over the CTA slot SUBSCRIBE occupies when
 // logged out - there's no reason to ask an existing account holder to
 // subscribe, and ACCOUNT is the more useful destination for them.
@@ -69,18 +28,8 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
 </script>
 
 <template>
-  <header :style="navShiftStyle">
+  <header>
     <nav class="nav-bar" aria-label="Site navigation">
-      <RouterLink to="/" class="brand" aria-label="Ratha Global home">
-        <img
-          ref="logoImgEl"
-          src="/ratha_global_new_no_border.png"
-          alt=""
-          aria-hidden="true"
-          :style="{ opacity: logoReveal ?? 0 }"
-        />
-      </RouterLink>
-
       <div class="nav-right">
         <RouterLink
           v-if="cartCount > 0"
@@ -96,9 +45,7 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           <!-- Keyed on the count so it pops each time it changes. -->
           <span :key="cartCount" class="nav-cart-count" aria-hidden="true">{{ cartCount }}</span>
         </RouterLink>
-        <RouterLink :to="ctaTo" class="nav-subscribe" :class="{ 'nav-subscribe-sticky': isSticky }"
-          >{{ ctaLabel }}</RouterLink
-        >
+        <RouterLink :to="ctaTo" class="nav-subscribe">{{ ctaLabel }}</RouterLink>
 
         <button
           type="button"
@@ -154,50 +101,11 @@ header {
   align-items: stretch;
   flex-wrap: wrap;
   gap: 1rem;
-  /* Left inset matches the frontmatter bar's own logo margin (.site-title in
-     frontmatter-bar.vue) so the logo doesn't jump sideways when it morphs
-     from the frontmatter bar into this one on scroll. */
+  /* The height a 38px logo used to give the bar, kept so the links and
+     the SUBSCRIBE block keep their proportions. */
+  min-height: calc(38px + 1.8rem);
   padding: 0.9rem 1rem 0.9rem 2rem;
   border-bottom: 2px solid var(--color-moss);
-}
-
-.brand {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  text-decoration: none;
-}
-
-.brand img {
-  height: 38px;
-  width: auto;
-}
-
-/* Logo is a flat black PNG, not text, so it can't take a `color` change
-   like the other nav links (.nav-drawer a below) do. Instead this masks the
-   same image into a terracotta-filled overlay, sized to match the img
-   exactly (.brand has no padding, so its box equals the img's box), and
-   snaps it in on hover with no transition - same instant swap as those
-   links, which also have none. */
-.brand::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--color-terracotta);
-  -webkit-mask-image: url('/ratha_global_new_no_border.png');
-  mask-image: url('/ratha_global_new_no_border.png');
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.brand:hover::after,
-.brand:focus-visible::after {
-  opacity: 1;
 }
 
 .nav-right {
@@ -211,15 +119,6 @@ header {
   align-self: center;
 }
 
-/* Base state mirrors .nav-drawer a (the other nav links) exactly - same
-   font, size, color, hover - so at rest it reads as one more link, not a
-   button. Geometry (margin/padding/border-width) is identical between this
-   and .nav-subscribe-sticky and never transitions - only colors do - so the
-   box doesn't also resize/reposition while its background fades in, which
-   read as inconsistent sizing mid-transition. At rest the background and
-   border are just transparent, so the full-bleed box is there but invisible. */
-/* Quieter than the CTA beside it: same serif, smaller, with the count in
-   a terracotta pill. */
 /* Centred as icon + badge together: the badge rises above the icon, so
    the link sits a little lower than plain centring would put it. */
 .nav-cart {
@@ -290,6 +189,8 @@ header {
   }
 }
 
+/* Mirrors .nav-drawer a (the other nav links) - same font, size, color
+   and hover - so it reads as one more link. */
 .nav-subscribe {
   display: flex;
   align-items: center;
@@ -302,29 +203,11 @@ header {
   text-decoration: none;
   font-family: var(--font-serif);
   font-size: 1.5rem;
-  transition:
-    background-color 0.35s ease,
-    border-color 0.35s ease,
-    color 0.35s ease,
-    font-size 0.35s ease;
 }
 
 .nav-subscribe:hover,
 .nav-subscribe:focus-visible {
   color: var(--color-terracotta);
-}
-
-.nav-subscribe-sticky {
-  border-color: var(--color-terracotta);
-  background: var(--color-terracotta);
-  color: var(--color-paper);
-  font-size: 1.2rem;
-}
-
-.nav-subscribe-sticky:hover,
-.nav-subscribe-sticky:focus-visible {
-  color: var(--color-paper);
-  background: #a24e38;
 }
 
 .nav-drawer-clip {
@@ -338,7 +221,7 @@ header {
   justify-content: flex-start;
   /* .nav-bar's own left padding (2rem), minus the first link's own left
      padding (1.25rem, from .nav-drawer a below) - so it's the link's *text*
-     that lines up flush with the logo's left edge, not just its hit box. */
+     that lines up with the page's left inset, not just its hit box. */
   padding-left: 0.75rem;
   pointer-events: none;
 }
@@ -347,11 +230,6 @@ header {
   display: flex;
   gap: 1.5rem;
   pointer-events: auto;
-  /* Slides right in step with the logo fading in on scroll (see
-     navShiftStyle in the script), so the links clear the logo instead of
-     sitting underneath it. --nav-logo-shift is 0 at rest, since the logo
-     starts invisible in the same spot the links already occupy. */
-  transform: translateX(var(--nav-logo-shift, 0px));
 }
 
 .nav-drawer a {
@@ -417,13 +295,9 @@ header {
 
 @media (max-width: 640px) {
   .nav-bar {
+    min-height: calc(28px + 1rem);
     padding: 0.5rem 0.75rem;
     border-bottom: none;
-  }
-
-  .brand img {
-    height: 28px;
-    width: auto;
   }
 
   .nav-right {
