@@ -445,7 +445,7 @@ function updateTiers() {
     // Below the middle of the window the page sits a little low and
     // catches up as the tier scrolls to the middle, then drifts on ahead.
     const offset = r.top + r.height / 2 - vh / 2
-    el.style.setProperty('--parallax', `${clamp(offset * 0.04, -24, 24).toFixed(1)}px`)
+    el.style.setProperty('--parallax', `${clamp(offset * 0.04, -12, 12).toFixed(1)}px`)
   }
   if (inView && inView !== openTierId.value) openTierId.value = inView
 }
@@ -1041,7 +1041,9 @@ section {
      84rem column. */
   --band-pad: clamp(2.5rem, 8vw, 8.5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
-  --page-width: clamp(16rem, 22vw, 23rem);
+  /* The report pages at a large, steady height: most of the window's
+     height (28-38rem), as long as that's no wider than 28vw. */
+  --page-width: min(28vw, calc(clamp(28rem, 64vh, 38rem) * 935 / 1210));
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -1376,29 +1378,29 @@ section {
 }
 
 .product-column-inner {
-  /* One page size for every tier, scaling with the window. */
-  --page-width: clamp(15rem, 21vw, 21rem);
+  /* The report page, one size for every tier: large, most of the
+     window's height (30-44rem) as long as that's no wider than 30vw. It
+     sits close to the band's left, top and bottom edges, --page-pad in
+     from them; the band is at least that tall, and the text, with room
+     above and below, runs beside it. */
+  --page-pad: clamp(1.5rem, 2.5vw, 2.5rem);
+  --page-width: min(30vw, calc(clamp(30rem, 72vh, 44rem) * 935 / 1210));
   --page-height: calc(var(--page-width) * 1210 / 935);
   position: relative;
   display: flex;
   flex-direction: column;
-  /* At least as tall as the page beside it, and on any screen most of
-     the window's height, up to 60rem: a large, steady size for every
-     tier, its content centred in it. */
-  min-height: max(
-    calc(var(--header-space, 4rem) + var(--page-height) + 2 * var(--band-pad)),
-    clamp(36rem, 88vh, 60rem)
-  );
-  padding: var(--band-pad) var(--board-inset, 2.75rem) var(--band-pad)
-    calc(var(--board-inset, 2.75rem) + var(--page-width) + 4rem);
+  min-height: calc(var(--page-height) + 2 * var(--page-pad));
+  padding: min(var(--band-pad), 5rem) var(--band-pad) min(var(--band-pad), 5rem)
+    calc(var(--page-pad) + var(--page-width) + var(--band-pad));
 }
 
-/* A report page, as tall as the card below its heading (see
-   observeColumn). */
+/* The report page, by the band's left edge and centred on its height:
+   --page-pad from the top and bottom when the band is no taller than
+   the page needs. */
 .product-column-image {
   position: absolute;
-  top: calc(var(--band-pad) + var(--header-space, 0px));
-  left: var(--board-inset, 2.75rem);
+  top: calc(50% - var(--page-height) / 2);
+  left: var(--page-pad);
   width: var(--page-width);
   height: var(--page-height);
   margin: 0;
@@ -1489,9 +1491,7 @@ section {
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem 2rem;
-  /* Out over the page image, so the open tier's name lines up with the
-     folded tiers' names in their bars. */
-  margin: 0 0 2.5rem calc(-1 * (var(--page-width) + 4rem));
+  margin: 0 0 2.5rem;
 }
 
 /* Tier name and who it's for on one line. */
