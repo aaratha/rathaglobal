@@ -4,8 +4,9 @@ import { useRoute } from 'vue-router'
 import { closeLightbox, lightboxImage } from '../composables/useLightbox'
 
 // Full-screen viewer for images opened with v-lightbox (see
-// composables/useLightbox.ts). Scroll (or pinch on a trackpad) zooms smoothly
-// toward the pointer; when zoomed, drag to pan; double-click toggles zoom.
+// composables/useLightbox.ts). Scroll (or pinch on a trackpad or touch screen)
+// zooms toward the pointer; when zoomed, drag to pan; double-click or double
+// tap toggles zoom.
 
 const MAX_UPSCALE = 2 // never blow a small image up more than this to fit
 const MAX_ZOOM = 8 // furthest zoom, relative to the fitted size
@@ -126,39 +127,144 @@ function onWheel(event: WheelEvent) {
   zoomAt(target.s * Math.exp(-dy * speed), event.clientX, event.clientY)
 }
 
+let lastDoubleTap = 0
+
 function onDoubleClick(event: MouseEvent) {
   if (event.target !== imageEl.value) return
+  if (performance.now() - lastDoubleTap < 600) return // already handled as a double tap
+  toggleZoomAt(event.clientX, event.clientY)
+}
+
+function toggleZoomAt(clientX: number, clientY: number) {
   if (zoomed.value) resetZoom()
-  else zoomAt(DOUBLE_CLICK_ZOOM, event.clientX, event.clientY)
+  else zoomAt(DOUBLE_CLICK_ZOOM, clientX, clientY)
 }
 
-// Drag to pan while zoomed.
-let dragStart = { px: 0, py: 0, x: 0, y: 0 }
+// Pointer gestures: drag to pan while zoomed (mouse: on the image; touch:
+// anywhere), two-finger pinch to zoom around the fingers, double tap to
+// toggle zoom. Gestures follow the fingers directly, without easing.
+type Point = { x: number; y: number }
+const pointers = new Map<number, Point>()
+let gestureMoved = false // a drag or pinch happened, so the click that follows must not close
+let drag = { px: 0, py: 0, x: 0, y: 0 }
+let pinch = { dist: 1, s: 1, qx: 0, qy: 0, cx: 0, cy: 0 }
+let lastTap = { t: 0, x: 0, y: 0 }
+let downAt = { x: 0, y: 0 }
 
-function onPointerDown(event: PointerEvent) {
-  if (!zoomed.value || event.button !== 0 || event.target !== imageEl.value) return
-  event.preventDefault()
-  dragging.value = true
-  dragStart = { px: event.clientX, py: event.clientY, x: target.x, y: target.y }
-  imageEl.value?.setPointerCapture(event.pointerId)
+function planeCentre() {
+  const rect = planeEl.value!.getBoundingClientRect()
+  return { cx: rect.left + rect.width / 2 - current.x, cy: rect.top + rect.height / 2 - current.y }
 }
 
-function onPointerMove(event: PointerEvent) {
-  if (!dragging.value) return
-  target.x = dragStart.x + event.clientX - dragStart.px
-  target.y = dragStart.y + event.clientY - dragStart.py
-  clampPan()
-  // Follow the hand directly, but let any zoom still in flight finish.
-  current.x = target.x
-  current.y = target.y
-  if (frame) return
+function jumpToTarget() {
+  stopLoop()
+  Object.assign(current, target)
   render()
 }
 
-function onPointerUp(event: PointerEvent) {
-  if (!dragging.value) return
+function startDrag(x: number, y: number) {
+  dragging.value = true
+  drag = { px: x, py: y, x: target.x, y: target.y }
+}
+
+function firstPointers(): [Point, Point] {
+  const [a, b] = [...pointers.values()]
+  return [a ?? { x: 0, y: 0 }, b ?? a ?? { x: 0, y: 0 }]
+}
+
+function startPinch() {
+  const [a, b] = firstPointers()
+  const mx = (a.x + b.x) / 2
+  const my = (a.y + b.y) / 2
+  const { cx, cy } = planeCentre()
+  jumpToTarget()
+  pinch = {
+    dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    s: target.s,
+    qx: (mx - cx - target.x) / target.s,
+    qy: (my - cy - target.y) / target.s,
+    cx,
+    cy,
+  }
   dragging.value = false
-  imageEl.value?.releasePointerCapture(event.pointerId)
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  const touch = event.pointerType !== 'mouse'
+  // Mouse only grabs the image itself, and only when zoomed.
+  if (!touch && (!zoomed.value || event.target !== imageEl.value)) return
+  if (event.target === closeEl.value || closeEl.value?.contains(event.target as Node)) return
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  if (pointers.size === 1) {
+    gestureMoved = false
+    downAt = { x: event.clientX, y: event.clientY }
+    if (zoomed.value) startDrag(event.clientX, event.clientY)
+  } else if (pointers.size === 2) {
+    gestureMoved = true
+    startPinch()
+  }
+  if (!touch) event.preventDefault()
+}
+
+function onPointerMove(event: PointerEvent) {
+  const p = pointers.get(event.pointerId)
+  if (!p) return
+  p.x = event.clientX
+  p.y = event.clientY
+  if (pointers.size >= 2) {
+    const [a, b] = firstPointers()
+    const mx = (a.x + b.x) / 2
+    const my = (a.y + b.y) / 2
+    const next = Math.max(
+      1,
+      Math.min(MAX_ZOOM, (pinch.s * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist),
+    )
+    target.s = next
+    target.x = mx - pinch.cx - next * pinch.qx
+    target.y = my - pinch.cy - next * pinch.qy
+    clampPan()
+    zoomed.value = next > 1.001
+    jumpToTarget()
+    return
+  }
+  if (Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y) > 6) gestureMoved = true
+  if (!dragging.value) return
+  target.x = drag.x + event.clientX - drag.px
+  target.y = drag.y + event.clientY - drag.py
+  clampPan()
+  current.x = target.x
+  current.y = target.y
+  if (!frame) render() // a zoom still in flight keeps drawing on its own
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (!pointers.has(event.pointerId)) return
+  pointers.delete(event.pointerId)
+  if (pointers.size === 1) {
+    // Pinch to one finger: carry on as a drag from where that finger is.
+    const [rest] = firstPointers()
+    if (zoomed.value) startDrag(rest.x, rest.y)
+    else dragging.value = false
+    return
+  }
+  if (pointers.size > 0) return
+  dragging.value = false
+  if (!zoomed.value) resetZoom()
+  // Double tap (touch only; a mouse gets dblclick).
+  if (event.pointerType !== 'mouse' && !gestureMoved && event.type === 'pointerup') {
+    const now = performance.now()
+    const near = Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30
+    if (now - lastTap.t < 300 && near) {
+      lastTap.t = 0
+      lastDoubleTap = now
+      gestureMoved = true // keep the click from closing
+      toggleZoomAt(event.clientX, event.clientY)
+    } else {
+      lastTap = { t: now, x: event.clientX, y: event.clientY }
+    }
+  }
 }
 
 // Fit the image to the window (leaving room for the close button and the
@@ -182,7 +288,12 @@ function fitImage() {
 }
 
 function onClick(event: MouseEvent) {
-  // Clicking the picture itself does nothing; anywhere else closes.
+  // Clicking the picture itself does nothing; anywhere else closes. A click
+  // that ends a drag or pinch is not a click.
+  if (gestureMoved) {
+    gestureMoved = false
+    return
+  }
   if (event.target === imageEl.value) return
   closeLightbox()
 }
@@ -238,6 +349,8 @@ function onOpen() {
 function onClose() {
   stopLoop()
   dragging.value = false
+  pointers.clear()
+  gestureMoved = false
   unlockScroll()
   document.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', fitImage)
@@ -366,7 +479,8 @@ onUnmounted(() => {
   cursor: zoom-out;
   overflow: hidden;
   overscroll-behavior: contain;
-  touch-action: pinch-zoom;
+  /* Pinch and drag are handled here, not by the browser's page zoom. */
+  touch-action: none;
 }
 
 .lightbox-stage {
