@@ -1669,12 +1669,14 @@ section {
   line-height: 1.35;
 }
 
-/* The tier word in capitals, a touch smaller and spaced so it doesn't
-   outweigh the name. */
+/* The tier word in narrow capitals (Barlow Condensed), so it reads as a
+   label on the name without widening it. */
 .product-name-tier {
   color: var(--color-terracotta);
-  font-size: 0.88em;
-  letter-spacing: 0.05em;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  font-size: 0.95em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -1732,14 +1734,15 @@ section {
 /* Fetched live from Stripe (product-price Edge Function), never
    hardcoded here - see the ref's comment in the script block. */
 /* Price on its own line, then the actions with room around them. */
-/* A row at the foot of the item, under a fine rule: the price on the
-   left with its note under it, the actions on the right. */
+/* A row at the foot of the item, under a fine rule and centred on it:
+   the cart first, then a small divider and the price with its note
+   under it. */
 .product-buy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem 1.5rem;
+  justify-content: center;
+  gap: 0.85rem 1.25rem;
   /* At the foot of the item, so prices and buttons line up across a row. */
   margin-top: auto;
   padding-top: 0.9rem;
@@ -1751,9 +1754,13 @@ section {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--rule);
   margin: 0;
-  font-size: 1.25rem;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1.2rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
@@ -1771,9 +1778,8 @@ section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.75rem 1.5rem;
-  margin-left: auto;
+  order: -1;
 }
 
 /* Buy now: a small solid button with no border, quieter than the tier's
@@ -1801,10 +1807,10 @@ section {
 }
 
 /* Not sold online: the same slot as a price, but quieter. */
+/* In the same sans as a price, a little smaller since it's words. */
 .product-price-request {
   color: var(--color-indigo);
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 /* Bundle actions only (Buy bundle / Request bundle) - the one loud,

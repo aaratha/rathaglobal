@@ -422,11 +422,14 @@ section {
   display: none;
 }
 
-/* In capitals, as on Publications. */
+/* The tier word in narrow capitals (Barlow Condensed), so it reads as a
+   label on the name without widening it. */
 .owned-product-tier {
   color: var(--color-terracotta);
-  font-size: 0.88em;
-  letter-spacing: 0.05em;
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  font-size: 0.95em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 

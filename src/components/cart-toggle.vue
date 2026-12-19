@@ -33,6 +33,7 @@ function onClick() {
     @mouseleave="fresh = false"
     @blur="fresh = false"
   >
+    <span class="cart-toggle-label" aria-hidden="true">{{ inCart ? 'In cart' : 'Cart' }}</span>
     <span class="cart-toggle-icon" aria-hidden="true">
       <svg viewBox="0 0 16 16" class="cart-toggle-plus">
         <path d="M8 3v10M3 8h10" />
@@ -44,7 +45,6 @@ function onClick() {
         <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
       </svg>
     </span>
-    <span class="cart-toggle-label" aria-hidden="true">{{ inCart ? 'In cart' : 'Cart' }}</span>
   </button>
 </template>
 
