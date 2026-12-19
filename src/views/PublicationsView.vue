@@ -587,14 +587,6 @@ const columns = computed(() =>
                   countries.
                 </p>
               </div>
-              <p class="publications-how-to-buy">
-                The Open Access report is free to download, no account needed.
-                <template v-if="hasSelfServe">
-                  Items with a price below can be bought online by card, with a free account.
-                </template>
-                Add anything else to your cart to request access, and we'll reply by email.
-                Professional and Enterprise downloads are personalized to your name and license.
-              </p>
             </div>
 
             <aside class="publications-audience" aria-labelledby="audience-title">
@@ -609,6 +601,14 @@ const columns = computed(() =>
                   ><template v-if="item.why">, {{ item.why }}</template>
                 </li>
               </ul>
+              <p class="publications-how-to-buy">
+                The Open Access report is free to download, no account needed.
+                <template v-if="hasSelfServe">
+                  Items with a price below can be bought online by card, with a free account.
+                </template>
+                Add anything else to your cart to request access, and we'll reply by email.
+                Professional and Enterprise downloads are personalized to your name and license.
+              </p>
             </aside>
           </div>
         </div>
@@ -1185,13 +1185,15 @@ section {
   line-height: 1.6;
 }
 
+/* How to get each kind of item, under the Audience list in the side
+   column. */
 .publications-how-to-buy {
   margin-top: 1.5rem;
   margin-bottom: 0;
-  padding-top: 1rem;
+  padding-top: 1.1rem;
   border-top: 1px solid var(--rule);
   color: var(--color-moss);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   line-height: 1.55;
 }
 
