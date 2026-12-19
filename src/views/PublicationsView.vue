@@ -1045,7 +1045,7 @@ section {
      enough, the sides grow past it to hold the content to a centred
      84rem column. */
   --band-pad: clamp(2rem, 4.5vw, 4.5rem);
-  --page-pad: clamp(2.5rem, 4.5vw, 4.5rem);
+  --page-pad: clamp(3rem, 6vw, 6rem);
   --page-left: clamp(2.5rem, 5vw, 5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
   /* The tiers' report page size and inset (see .product-column-inner),
@@ -1106,7 +1106,7 @@ section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
   gap: 2rem 4rem;
-  margin-top: 1.5rem;
+  margin-top: 2.75rem;
 }
 
 .publications-main {
@@ -1316,7 +1316,7 @@ section {
      enough, the sides grow past it to hold the content to a centred
      84rem column. */
   --band-pad: clamp(2rem, 4.5vw, 4.5rem);
-  --page-pad: clamp(2.5rem, 4.5vw, 4.5rem);
+  --page-pad: clamp(3rem, 6vw, 6rem);
   --page-left: clamp(2.5rem, 5vw, 5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
   position: relative;
