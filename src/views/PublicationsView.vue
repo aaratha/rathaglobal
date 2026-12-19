@@ -1669,8 +1669,13 @@ section {
   line-height: 1.35;
 }
 
+/* The tier word in capitals, a touch smaller and spaced so it doesn't
+   outweigh the name. */
 .product-name-tier {
   color: var(--color-terracotta);
+  font-size: 0.88em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .product-name-detail {
@@ -1727,20 +1732,25 @@ section {
 /* Fetched live from Stripe (product-price Edge Function), never
    hardcoded here - see the ref's comment in the script block. */
 /* Price on its own line, then the actions with room around them. */
+/* A row at the foot of the item, under a fine rule: the price on the
+   left with its note under it, the actions on the right. */
 .product-buy {
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
   /* At the foot of the item, so prices and buttons line up across a row. */
   margin-top: auto;
-  padding-top: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule-soft);
 }
 
 .product-price {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
@@ -1761,7 +1771,9 @@ section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem 1.5rem;
+  margin-left: auto;
 }
 
 /* Buy now: a small solid button with no border, quieter than the tier's

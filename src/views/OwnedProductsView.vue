@@ -422,8 +422,12 @@ section {
   display: none;
 }
 
+/* In capitals, as on Publications. */
 .owned-product-tier {
   color: var(--color-terracotta);
+  font-size: 0.88em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .owned-product-detail {
