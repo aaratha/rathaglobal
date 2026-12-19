@@ -1200,8 +1200,8 @@ section {
 /* Under the board, as one more row: its heading at the left inset like a
    tier's, the text in the items' column beside where the pages sit. */
 .publications-notes {
-  padding-top: 5.5rem;
-  padding-bottom: 4.5rem;
+  padding-top: 7.5rem;
+  padding-bottom: 6rem;
   border-top: 1px solid var(--rule);
 }
 
@@ -1376,8 +1376,8 @@ section {
   display: flex;
   flex-direction: column;
   /* At least as tall as the page beside it. */
-  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 11rem);
-  padding: 5.5rem var(--board-inset, 2.75rem) 5.5rem
+  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 15rem);
+  padding: 7.5rem var(--board-inset, 2.75rem) 7.5rem
     calc(var(--board-inset, 2.75rem) + var(--page-width) + 4rem);
 }
 
@@ -1385,7 +1385,7 @@ section {
    observeColumn). */
 .product-column-image {
   position: absolute;
-  top: calc(5.5rem + var(--header-space, 0px));
+  top: calc(7.5rem + var(--header-space, 0px));
   left: var(--board-inset, 2.75rem);
   width: var(--page-width);
   height: var(--page-height);
@@ -1421,7 +1421,7 @@ section {
   .product-column-inner {
     display: block;
     min-height: 0;
-    padding: 2.25rem var(--board-inset, 2rem);
+    padding: 5rem var(--board-inset, 2rem);
   }
 
   .product-column-image {
@@ -1467,7 +1467,7 @@ section {
   }
 
   .product-column-inner {
-    padding: 2rem var(--board-inset, 1.25rem);
+    padding: 3.5rem var(--board-inset, 1.25rem);
   }
 }
 
