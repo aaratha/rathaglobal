@@ -1737,11 +1737,15 @@ section {
 /* A row at the foot of the item, under a fine rule: the cart first,
    then a small divider and the price with its note under it. */
 .product-buy {
-  display: flex;
-  flex-wrap: wrap;
+  /* Two parts either side of the divider, the cart's a third and the
+     price's two thirds, each hugging the divider; together no wider than
+     22rem from the left (the rule above still runs the item's width), so
+     they spread a little on a wide item and close up on a narrow one. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 2fr);
   align-items: center;
-  justify-content: flex-start;
   gap: 0.85rem 1.25rem;
+  padding-right: max(0px, calc(100% - 22rem));
   /* At the foot of the item, so prices and buttons line up across a row. */
   margin-top: auto;
   padding-top: 0.9rem;
@@ -1775,11 +1779,9 @@ section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem 1.5rem;
   order: -1;
-  /* The cart icon's own button has room around it: line the icon up with
-     the text above. */
-  margin-left: -0.35rem;
 }
 
 /* Buy now: a small solid button with no border, quieter than the tier's
