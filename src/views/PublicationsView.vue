@@ -1259,10 +1259,16 @@ section {
   max-width: 52rem;
 }
 
-/* In line with the tiers' items, beside where their pages sit. */
+/* On the tiers' grid at every width: heading at their left edge (where
+   the report pages start), text in line with their items. */
 @media (min-width: 761px) {
+  .publications-notes {
+    padding-left: var(--page-left);
+    padding-right: var(--band-pad);
+  }
+
   .publications-notes-body {
-    margin-left: calc(var(--page-left) + var(--page-width) + var(--band-pad) - var(--board-inset));
+    margin-left: calc(var(--page-width) + var(--band-pad));
   }
 }
 
