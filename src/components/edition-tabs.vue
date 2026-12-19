@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ALL_EDITIONS_DISCOUNT_PERCENT, EDITIONS } from '../lib/tiers'
+import { EDITIONS } from '../lib/tiers'
 
 // Quiet tabs for choosing which edition(s) of a tier's items to get: one
-// tab per edition, plus "Both" with the discount for taking every edition
-// at once. v-model is the list of chosen edition ids. Only rendered for a
+// tab per edition, plus "Both" for taking every edition at once, with
+// discountPercent (off the total for both) noted on it when the tier has one. v-model is the list of chosen edition ids. Only rendered for a
 // tier with more than one edition (TierInfo.editions). compact: a small
 // rounded group with a calendar icon and short dates ("Dec 2026"), to sit
 // on the same line as a heading.
@@ -13,6 +13,7 @@ const props = defineProps<{
   modelValue: string[]
   label: string
   compact?: boolean
+  discountPercent?: number
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 
@@ -33,7 +34,7 @@ const options = computed(() => {
           key: 'all',
           value: [...props.editions],
           label: props.editions.length === 2 ? 'Both' : 'All',
-          note: `${ALL_EDITIONS_DISCOUNT_PERCENT}% off`,
+          note: props.discountPercent ? `${props.discountPercent}% off` : '',
         },
       ]
     : single

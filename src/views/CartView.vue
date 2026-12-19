@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { useCart } from '../composables/useCart'
 import { fetchLivePrice, formatCents, type LivePrice } from '../lib/livePrices'
-import { ALL_EDITIONS_DISCOUNT_PERCENT, TIERS, editionLabel, type Tier } from '../lib/tiers'
+import { TIERS, editionLabel, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import EditionTabs from '../components/edition-tabs.vue'
 
 // The cart, in two parts:
@@ -125,6 +125,7 @@ interface Row {
   product: Product
   editions: string[]
   tierEditions: string[]
+  discountPercent?: number
   // Set when another item in the cart is a bundle that already includes it.
   coveredBy: string | null
 }
@@ -146,6 +147,7 @@ const rows = computed<Row[]>(() => {
         product,
         editions: item.editions,
         tierEditions: tierInfo?.editions ?? [],
+        discountPercent: tierInfo?.bothEditionsDiscountPercent,
         coveredBy: coveringBundle?.name ?? null,
       },
     ]
@@ -159,8 +161,13 @@ const activeRows = computed(() =>
 const coveredRows = computed(() =>
   rows.value.filter((r) => !ownedIds.value.has(r.product.id) && r.coveredBy),
 )
-const buyRows = computed(() => activeRows.value.filter((r) => prices.value[r.product.slug]))
-const requestRows = computed(() => activeRows.value.filter((r) => !prices.value[r.product.slug]))
+// Bought now: priced in Stripe and for the current edition only. June 2027
+// (or both) is requested, and quoted with any discount.
+function buysNow(r: Row) {
+  return Boolean(prices.value[r.product.slug]) && isCurrentEditionOnly(r.editions)
+}
+const buyRows = computed(() => activeRows.value.filter(buysNow))
+const requestRows = computed(() => activeRows.value.filter((r) => !buysNow(r)))
 
 // Subtotal of the list prices, with the fee shown beside it like on
 // Publications - or the fee-inclusive total if any item can't be split.
@@ -177,11 +184,8 @@ const subtotal = computed(() => {
   }
 })
 
-function editionsText(row: Pick<Row, 'editions' | 'tierEditions'>) {
-  const text = row.editions.map(editionLabel).join(' and ')
-  const all =
-    row.tierEditions.length > 1 && row.tierEditions.every((id) => row.editions.includes(id))
-  return all ? `${text} · ${ALL_EDITIONS_DISCOUNT_PERCENT}% off for both` : text
+function editionsText(row: Pick<Row, 'editions'>) {
+  return row.editions.map(editionLabel).join(' and ')
 }
 
 function setEditions(slug: string, editions: string[]) {
@@ -276,7 +280,18 @@ function clearRequested() {
               <li v-for="row in buyRows" :key="row.product.slug" class="cart-row">
                 <div class="cart-row-main">
                   <p class="cart-item-name">{{ row.product.name }}</p>
-                  <p class="cart-item-meta">{{ editionsText(row) }} · 1 named user</p>
+                  <EditionTabs
+                    v-if="row.tierEditions.length > 1"
+                    :model-value="row.editions"
+                    :editions="row.tierEditions"
+                    :label="`${row.product.name} editions`"
+                    :discount-percent="row.discountPercent"
+                    class="cart-item-editions"
+                    @update:model-value="setEditions(row.product.slug, $event)"
+                  />
+                  <p class="cart-item-meta">
+                    {{ row.tierEditions.length > 1 ? '' : `${editionsText(row)} · ` }}1 named user
+                  </p>
                 </div>
                 <p class="cart-item-price">
                   <template v-if="prices[row.product.slug]?.list">
@@ -343,6 +358,7 @@ function clearRequested() {
                     :model-value="row.editions"
                     :editions="row.tierEditions"
                     :label="`${row.product.name} editions`"
+                    :discount-percent="row.discountPercent"
                     class="cart-item-editions"
                     @update:model-value="setEditions(row.product.slug, $event)"
                   />
