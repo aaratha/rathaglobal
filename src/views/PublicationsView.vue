@@ -591,6 +591,25 @@ const columns = computed(() =>
                   countries.
                 </p>
               </div>
+              <!-- Quick links to each tier, under the intro: each one
+                   scrolls to that tier (#open-access, #professional,
+                   #enterprise also work as links from elsewhere). -->
+              <nav
+                v-if="!loading && !error && products.length > 0"
+                class="tier-tabs"
+                aria-label="Product tiers"
+              >
+                <a
+                  v-for="column in columns"
+                  :key="column.tier"
+                  :href="`#${tierAnchor(column.tier)}`"
+                  class="tier-tab"
+                  :class="{ 'tier-tab-active': openTierId === column.tier }"
+                  :aria-current="openTierId === column.tier ? 'true' : undefined"
+                  @click.prevent="goToTier(column.tier)"
+                  >{{ column.label }}</a
+                >
+              </nav>
             </div>
 
             <aside class="publications-audience" aria-labelledby="audience-title">
@@ -637,21 +656,6 @@ const columns = computed(() =>
              it, and the scroll position decides which tier is open (see
              updateDeck). -->
         <template v-else>
-          <!-- Quick links to each tier, above the board: each one scrolls
-               to where that tier is open (#open-access, #professional,
-               #enterprise also work as links from elsewhere). -->
-          <nav class="tier-tabs" aria-label="Product tiers">
-            <a
-              v-for="column in columns"
-              :key="column.tier"
-              :href="`#${tierAnchor(column.tier)}`"
-              class="tier-tab"
-              :class="{ 'tier-tab-active': openTierId === column.tier }"
-              :aria-current="openTierId === column.tier ? 'true' : undefined"
-              @click.prevent="goToTier(column.tier)"
-              >{{ column.label }}</a
-            >
-          </nav>
           <div class="product-board-track">
             <div class="product-board-wrap">
               <div class="product-board">
@@ -975,9 +979,8 @@ const columns = computed(() =>
 .tier-tabs {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem 2.75rem;
-  margin: 2.5rem 0 1.75rem;
+  margin: 2rem 0 0;
 }
 
 .tier-tab {
@@ -1059,6 +1062,7 @@ section {
 
 .publications-head {
   padding-top: 2.5rem;
+  padding-bottom: 3.5rem;
 }
 
 /* Same small bold caps as the tier labels and the home banner's kicker. */
