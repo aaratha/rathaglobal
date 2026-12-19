@@ -87,6 +87,14 @@ const TIER_IMAGES: Record<Tier, { src: string; alt: string }> = {
   },
 }
 
+// How many loading boxes each tier shows until its items arrive: roughly
+// what it lists, so the page doesn't jump much when they come in.
+const SKELETON_ITEMS: Record<Tier, number> = {
+  open: 1,
+  professional: 2,
+  enterprise: TIER_ORDER.enterprise?.length ?? 3,
+}
+
 const TIER_COLUMNS = TIERS.map((t) => ({
   ...t,
   bundleNote: BUNDLE_NOTES[t.tier],
@@ -178,7 +186,11 @@ function toggleCart(product: Product) {
   if (cart.has(product.slug)) cart.remove(product.slug)
   else addToCart(product)
 }
+// loading: the product list (the board shows its tiers at once, with
+// loading boxes for the items). pricesLoading: the live Stripe prices,
+// which come after and only fill in the price rows.
 const loading = ref(true)
+const pricesLoading = ref(true)
 const error = ref('')
 const buying = ref<string | null>(null)
 const buyError = ref('')
@@ -229,26 +241,30 @@ onMounted(async () => {
   // Owned tags.
   await ready
 
-  const { data, error: queryError } = await supabase
-    .from('products')
-    .select('id, slug, name, description, content_url, tier, stripe_price_id')
-    // Unlisted products (private custom bundles, see schema.sql) stay off
-    // the public board; their bundle_items rows then find no product here
-    // and drop out below.
-    .eq('listed', true)
-    .order('name')
+  // The list, what's in each bundle, and what this visitor owns, all at
+  // once.
+  const [productsResult, bundleResult, ownedResult] = await Promise.all([
+    supabase
+      .from('products')
+      .select('id, slug, name, description, content_url, tier, stripe_price_id')
+      // Unlisted products (private custom bundles, see schema.sql) stay off
+      // the public board; their bundle_items rows then find no product here
+      // and drop out below.
+      .eq('listed', true)
+      .order('name'),
+    supabase.from('bundle_items').select('bundle_product_id, item_product_id'),
+    user.value
+      ? supabase.from('purchases').select('product_id').eq('user_id', user.value.id)
+      : Promise.resolve({ data: [] as { product_id: string }[] }),
+  ])
 
-  if (queryError) {
-    error.value = queryError.message
+  if (productsResult.error) {
+    error.value = productsResult.error.message
   } else {
-    products.value = data ?? []
-
-    const { data: bundleItems } = await supabase
-      .from('bundle_items')
-      .select('bundle_product_id, item_product_id')
+    products.value = productsResult.data ?? []
     const byId = new Map(products.value.map((p) => [p.id, p]))
     const grouped = new Map<string, Product[]>()
-    for (const row of bundleItems ?? []) {
+    for (const row of bundleResult.data ?? []) {
       const item = byId.get(row.item_product_id)
       if (!item) continue
       const list = grouped.get(row.bundle_product_id) ?? []
@@ -257,28 +273,7 @@ onMounted(async () => {
     }
     bundleItemsByBundleId.value = grouped
   }
-
-  if (user.value) {
-    const { data: owned } = await supabase
-      .from('purchases')
-      .select('product_id')
-      .eq('user_id', user.value.id)
-    ownedIds.value = new Set((owned ?? []).map((row) => row.product_id))
-  }
-
-  // Signed in or not: asks about every professional item with a Stripe
-  // price (minus anything already owned); the function answers with no
-  // price for anything not switched on for self-serve, so only those
-  // items' prices ever reach the page.
-  const candidates = products.value.filter(
-    (p) => p.tier === 'professional' && p.stripe_price_id && !ownedIds.value.has(p.id),
-  )
-  await Promise.all(
-    candidates.map(async (product) => {
-      const price = await fetchLivePrice(product.slug)
-      if (price) prices.value = { ...prices.value, [product.slug]: price }
-    }),
-  )
+  ownedIds.value = new Set((ownedResult.data ?? []).map((row) => row.product_id))
 
   if (pendingAddSlug) {
     const product = products.value.find((p) => p.slug === pendingAddSlug)
@@ -289,7 +284,20 @@ onMounted(async () => {
     }
   }
 
+  // The board can show now; prices fill in their rows as they arrive.
   loading.value = false
+
+  // Signed in or not: asks about every professional item with a Stripe
+  // price (minus anything already owned); the function answers with no
+  // price for anything not switched on for self-serve, so only those
+  // items' prices ever reach the page.
+  await Promise.all(
+    products.value.filter(awaitsPrice).map(async (product) => {
+      const price = await fetchLivePrice(product.slug)
+      if (price) prices.value = { ...prices.value, [product.slug]: price }
+    }),
+  )
+  pricesLoading.value = false
 
   if (pendingBuySlug && user.value) {
     const product = products.value.find((p) => p.slug === pendingBuySlug)
@@ -300,6 +308,17 @@ onMounted(async () => {
     }
   }
 })
+
+// Could have a live price on the way: professional, priced in Stripe, not
+// already owned.
+function awaitsPrice(product: Product) {
+  return product.tier === 'professional' && !!product.stripe_price_id && !isOwned(product.id)
+}
+
+// Its price row shows a loading box until the prices are in.
+function priceLoading(product: Product) {
+  return pricesLoading.value && awaitsPrice(product)
+}
 
 const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
@@ -572,30 +591,30 @@ const columns = computed(() =>
             <div class="publications-main">
               <div class="publications-intro">
                 <p class="publications-lede">
-                  The Global Remittances Report (GRR) provides, twice a year in June and December, an
-                  independent and authoritative account of remittance flows worldwide. Each edition
-                  updates the latest estimates for 218 economies, reviews the developments that have
-                  shaped flows since the previous edition, and presents an estimate for the current
-                  year and a forecast for the next. The first edition, in December 2026, covers flows
-                  through 2025, estimates for 2026 and a forecast for 2027.
+                  The Global Remittances Report (GRR) provides, twice a year in June and December,
+                  an independent and authoritative account of remittance flows worldwide. Each
+                  edition updates the latest estimates for 218 economies, reviews the developments
+                  that have shaped flows since the previous edition, and presents an estimate for
+                  the current year and a forecast for the next. The first edition, in December 2026,
+                  covers flows through 2025, estimates for 2026 and a forecast for 2027.
                 </p>
                 <p>
                   Remittances to low- and middle-income countries are now larger than foreign direct
-                  investment and official development assistance combined, and for many countries they
-                  are the largest source of foreign exchange. The forces acting on them are shifting
-                  quickly: new taxes on remittances, tighter migration policies and deportations, cuts
-                  in official aid, trade tensions, conflicts, and the rapid spread of digital channels,
-                  including stablecoins. Policymakers and markets need a current, independent reading
-                  of what these developments mean for remittance flows. The GRR provides it, tracking
-                  outward as well as inward flows, in high-income as well as low- and middle-income
-                  countries.
+                  investment and official development assistance combined, and for many countries
+                  they are the largest source of foreign exchange. The forces acting on them are
+                  shifting quickly: new taxes on remittances, tighter migration policies and
+                  deportations, cuts in official aid, trade tensions, conflicts, and the rapid
+                  spread of digital channels, including stablecoins. Policymakers and markets need a
+                  current, independent reading of what these developments mean for remittance flows.
+                  The GRR provides it, tracking outward as well as inward flows, in high-income as
+                  well as low- and middle-income countries.
                 </p>
               </div>
               <!-- Quick links to each tier, under the intro: each one
                    scrolls to that tier (#open-access, #professional,
                    #enterprise also work as links from elsewhere). -->
               <nav
-                v-if="!loading && !error && products.length > 0"
+                v-if="!error && (loading || products.length > 0)"
                 class="tier-tabs"
                 aria-label="Product tiers"
               >
@@ -649,9 +668,8 @@ const columns = computed(() =>
         </p>
         <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
-        <p v-if="loading">Loading…</p>
-        <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
-        <p v-else-if="products.length === 0">No products are available right now.</p>
+        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+        <p v-else-if="!loading && products.length === 0">No products are available right now.</p>
         <!-- A scroll track: the board pins while the page scrolls through
              it, and the scroll position decides which tier is open (see
              updateDeck). -->
@@ -698,9 +716,32 @@ const columns = computed(() =>
                         />
                       </div>
 
-                      <div class="product-column-body">
+                      <div class="product-column-body" :aria-busy="loading ? 'true' : undefined">
+                        <!-- Until the items arrive: boxes where they'll be. -->
+                        <div
+                          v-if="loading"
+                          class="product-column-list"
+                          :class="{ 'product-column-list-featured': column.featured.size > 0 }"
+                          aria-hidden="true"
+                        >
+                          <div
+                            v-for="n in SKELETON_ITEMS[column.tier]"
+                            :key="n"
+                            class="product-item product-item-skeleton"
+                            :class="{
+                              'product-item-featured': column.featured.size > 0 && n <= 2,
+                              'product-item-exclusive': !!column.exclusive && n === 1,
+                            }"
+                          >
+                            <span class="skeleton skeleton-name" />
+                            <span class="skeleton skeleton-line" />
+                            <span class="skeleton skeleton-line" />
+                            <span class="skeleton skeleton-line skeleton-line-short" />
+                            <span v-if="column.tier !== 'open'" class="skeleton skeleton-price" />
+                          </div>
+                        </div>
                         <p
-                          v-if="!column.bundle && column.products.length === 0"
+                          v-else-if="!column.bundle && column.products.length === 0"
                           class="product-column-empty"
                         >
                           Nothing listed here yet.
@@ -793,6 +834,20 @@ const columns = computed(() =>
                               </RouterLink>
                               <!-- On sale online: the live price, Buy now (or sign up to buy,
                          signed out), and the cart as the other way to buy it. -->
+                              <!-- Its live price is still on the way. -->
+                              <div v-else-if="priceLoading(product)" class="product-buy">
+                                <p class="product-price" aria-label="Loading price">
+                                  <span class="skeleton skeleton-price-figure" />
+                                  <span class="skeleton skeleton-price-fee" />
+                                </p>
+                                <div class="product-actions">
+                                  <CartToggle
+                                    :in-cart="cart.has(product.slug)"
+                                    :name="product.name"
+                                    @toggle="toggleCart(product)"
+                                  />
+                                </div>
+                              </div>
                               <template v-else-if="isSelfServe(product)">
                                 <div class="product-buy">
                                   <p class="product-price">
@@ -888,6 +943,9 @@ const columns = computed(() =>
                           Download the report
                         </a>
                       </div>
+                      <div v-else-if="loading" class="product-column-bundle" aria-hidden="true">
+                        <span class="skeleton skeleton-button" />
+                      </div>
                       <div v-else-if="column.bundle" class="product-column-bundle">
                         <RouterLink
                           v-if="isOwned(column.bundle.id)"
@@ -900,6 +958,11 @@ const columns = computed(() =>
                             >&nbsp;&rarr;</span
                           >
                         </RouterLink>
+                        <span
+                          v-else-if="user && priceLoading(column.bundle)"
+                          class="skeleton skeleton-button"
+                          aria-hidden="true"
+                        />
                         <button
                           v-else-if="user && isSelfServe(column.bundle)"
                           type="button"
@@ -1218,6 +1281,83 @@ section {
   line-height: 1.55;
 }
 
+/* Loading boxes, where items, prices and buttons will be. */
+.skeleton {
+  display: block;
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--color-paper) 55%, transparent) 50%,
+        transparent 100%
+      )
+      0 0 / 200% 100% no-repeat,
+    color-mix(in srgb, var(--color-ink) 8%, transparent);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position:
+      150% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+
+.product-item-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.skeleton-name {
+  width: min(16rem, 70%);
+  height: 1.3rem;
+  margin-bottom: 0.35rem;
+}
+
+.skeleton-line {
+  width: 100%;
+  height: 0.8rem;
+}
+
+.skeleton-line-short {
+  width: 62%;
+}
+
+.skeleton-price {
+  width: min(12rem, 55%);
+  height: 2.25rem;
+  margin-top: 0.9rem;
+}
+
+.skeleton-price-figure {
+  width: 5.5rem;
+  height: 1.3rem;
+}
+
+.skeleton-price-fee {
+  width: 8rem;
+  height: 0.7rem;
+}
+
+.skeleton-button {
+  width: 11rem;
+  height: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 /* Under the board, as one more row: its heading at the left inset like a
    tier's, the text straight under it across the band. */
 .publications-notes {
@@ -1254,7 +1394,6 @@ section {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-
 
 .publications-custom-text {
   margin: 0 0 0.6rem;
