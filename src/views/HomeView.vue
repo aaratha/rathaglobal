@@ -391,15 +391,16 @@ const latestPostDate = latestPostData.date
               >
             </div>
             <figure class="data-feature-figure">
-              <RouterLink to="/publications" class="data-feature-clip" tabindex="-1">
+              <div class="data-feature-clip">
                 <img
+                  v-lightbox
                   src="/images/home/grr-figure-1-1.jpg"
                   width="832"
                   height="572"
                   alt="Figure 1.1 from the Global Remittances Report: remittances to low- and middle-income countries, at $949 billion in 2027, are larger than foreign direct investment and official development assistance combined"
                   loading="lazy"
                 />
-              </RouterLink>
+              </div>
               <figcaption>From the Global Remittances Report No. 1, December 2026</figcaption>
             </figure>
           </div>
@@ -462,7 +463,7 @@ const latestPostDate = latestPostData.date
 
           <aside class="who-sidebar">
             <figure class="who-portrait">
-              <img src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
+              <img v-lightbox src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
               <figcaption>Dilip Ratha, Founder &amp; CEO</figcaption>
             </figure>
             <a

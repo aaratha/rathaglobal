@@ -4,6 +4,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import { marked } from 'marked'
 import { setMeta } from '../composables/useMeta'
 import { parseFrontmatter } from '../content/parseFrontmatter'
+import { enhanceImagesIn } from '../composables/useLightbox'
 
 const route = useRoute()
 
@@ -88,7 +89,13 @@ const loadPost = async (slug: string) => {
   await nextTick()
   measureBanner()
   updateBannerParallax()
+  // Images in the post body open the full-screen viewer on click.
+  enhanceImagesIn(proseEl.value)
 }
+
+// The banner viewer's caption: the description and the credit, as under the banner.
+const bannerCaption = (p: PostData) =>
+  [p.bannerAlt, p.bannerCredit].filter(Boolean).join(' \u00b7 ')
 
 const printPost = () => {
   window.print()
@@ -96,6 +103,7 @@ const printPost = () => {
 
 const bannerViewportEl = ref<HTMLElement | null>(null)
 const bannerImgEl = ref<HTMLElement | null>(null)
+const proseEl = ref<HTMLElement | null>(null)
 
 let bannerMaxOffset = 0
 let bannerTicking = false
@@ -146,7 +154,13 @@ watch(
   <main class="page-content">
     <figure v-if="post?.banner" class="post-banner-figure">
       <div ref="bannerViewportEl" class="post-banner-viewport">
-        <img ref="bannerImgEl" class="post-banner" :src="post.banner" :alt="post.bannerAlt || post.title">
+        <img
+          ref="bannerImgEl"
+          v-lightbox="bannerCaption(post)"
+          class="post-banner"
+          :src="post.banner"
+          :alt="post.bannerAlt || post.title"
+        >
         <div class="post-banner-overlay" />
         <div class="post-banner-overlay-content">
           <div class="post-container">
@@ -219,7 +233,7 @@ watch(
           <!-- eslint-disable-next-line vue/no-v-html -->
           <!-- eslint-disable-next-line vue/no-v-html -->
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="prose" v-html="post.html" />
+          <div ref="proseEl" class="prose" v-html="post.html" />
         </article>
       </div>
     </section>
@@ -263,6 +277,11 @@ watch(
   height: 130%;
   object-fit: cover;
   will-change: transform;
+}
+
+/* The banner is clipped by its viewport, so draw the focus ring inside it. */
+.post-banner.lightbox-trigger:focus-visible {
+  outline-offset: -4px;
 }
 
 .post-banner-overlay {

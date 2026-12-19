@@ -113,6 +113,7 @@ watch(
               />
               <img
                 v-else-if="preview === 'image'"
+                v-lightbox
                 :src="product.content_url"
                 class="preview-image"
                 :alt="`Preview of ${product.name}`"

@@ -7,6 +7,7 @@ import FrontmatterBar from './components/frontmatter-bar.vue'
 import LeafIcon from './components/leaf-icon.vue'
 import EventBanner from './components/event-banner.vue'
 import BackToTop from './components/back-to-top.vue'
+import ImageLightbox from './components/image-lightbox.vue'
 
 // Development only: never part of a production build.
 const DevThemePicker = import.meta.env.DEV
@@ -323,6 +324,7 @@ onUnmounted(() => {
     </div>
     <SiteFooter />
     <BackToTop />
+    <ImageLightbox />
     <DevThemePicker v-if="DevThemePicker" />
   </div>
 </template>
