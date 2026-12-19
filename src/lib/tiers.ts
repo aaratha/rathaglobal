@@ -40,12 +40,14 @@ export interface TierInfo {
   users: string
   // Who it's for and which editions, e.g. "1 named user · December 2026 edition".
   sublabel: string
-  // Edition ids this tier can be bought or requested for. More than one
-  // shows edition tabs on its Publications column and in the cart.
+  // Edition ids this tier can be bought or requested for.
   editions: string[]
+  // Whether buyers pick among those editions (edition tabs on its
+  // Publications column and in the cart). Otherwise every item covers all
+  // of them.
+  chooseEditions?: boolean
   // Taking both editions at once: this much off the total for both. A
-  // rate, not a price. Professional only - Enterprise list prices already
-  // cover both editions.
+  // rate, not a price.
   bothEditionsDiscountPercent?: number
 }
 
@@ -63,6 +65,7 @@ export const TIERS: TierInfo[] = [
     users: '1 named user',
     sublabel: '1 named user · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
+    chooseEditions: true,
     bothEditionsDiscountPercent: 20,
   },
   {
@@ -71,5 +74,7 @@ export const TIERS: TierInfo[] = [
     users: 'Up to 10 named users',
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
+    chooseEditions: true,
+    bothEditionsDiscountPercent: 33,
   },
 ]

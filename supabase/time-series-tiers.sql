@@ -61,7 +61,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country Time Series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country Time Series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (9,369 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
@@ -69,7 +69,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'bilateral-remittance-matrix',
     'Bilateral Remittance Matrix',
-    'The full bilateral remittance matrix, estimating flows across about 9,400 corridors - an enterprise-level item, available on request.',
+    'The full bilateral remittance matrix, estimating flows across 9,369 corridors - an enterprise-level item, available on request.',
     null,
     null,
     'enterprise'

@@ -145,8 +145,10 @@ const rows = computed<Row[]>(() => {
     return [
       {
         product,
-        editions: item.editions,
-        tierEditions: tierInfo?.editions ?? [],
+        // A tier without an edition choice always covers all its editions,
+        // whatever an older cart saved.
+        editions: tierInfo && !tierInfo.chooseEditions ? tierInfo.editions : item.editions,
+        tierEditions: tierInfo?.chooseEditions ? tierInfo.editions : [],
         discountPercent: tierInfo?.bothEditionsDiscountPercent,
         coveredBy: coveringBundle?.name ?? null,
       },

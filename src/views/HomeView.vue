@@ -10,6 +10,10 @@ const HERO_BUTTONS = {
   free: 'Download free version',
 }
 
+// The report cover on the banner's right. Off for now; set true to bring
+// it back (its styles are kept). The photo shows in its place.
+const SHOW_HERO_COVER = false
+
 // Publications with the Pro report put in the cart (?add=, see
 // PublicationsView) and scrolled to the Professional column.
 const BUY_REPORT_LINK = {
@@ -94,31 +98,23 @@ const RESOURCES = [
 const heroEl = ref<HTMLElement | null>(null)
 const heroBgEl = ref<HTMLElement | null>(null)
 
-let heroTop = 0
-let heroHeight = 1
-let maxOffset = 0
 let ticking = false
 
-// Measured once on mount/resize rather than on every scroll frame, so the
-// scroll handler never forces a synchronous layout read.
-function measureHero() {
-  if (!heroEl.value) return
-  heroTop = heroEl.value.offsetTop
-  heroHeight = heroEl.value.offsetHeight || 1
-  maxOffset = heroHeight * 0.12
-}
-
+// The photo drifts down as the page scrolls, at a constant rate over the
+// whole time the hero is on screen - from its top entering at the bottom of
+// the viewport to its bottom leaving at the top - wherever the hero starts
+// on the page and on every screen size. Read from the hero's live position
+// once per animation frame, so it stays right after fonts, images or a
+// resize move things; the photo overhangs the hero by 14% top and bottom
+// (.hero-bg), and moves at most 12% of the hero's height either way.
 function updateParallax() {
   ticking = false
-  if (!heroBgEl.value) return
-  // 0 while the hero sits at the top of the viewport, 1 once it has fully
-  // scrolled past. A constant (linear) rate across that whole transit means
-  // the background keeps visibly moving the entire time the hero is on
-  // screen - it only ever reaches maxOffset right as the hero fully exits,
-  // rather than easing off (and looking like it stalled) while still
-  // partway visible.
-  const progress = Math.max(0, Math.min(1, (window.scrollY - heroTop) / heroHeight))
-  heroBgEl.value.style.transform = `translate3d(0, ${progress * maxOffset}px, 0)`
+  if (!heroEl.value || !heroBgEl.value) return
+  const rect = heroEl.value.getBoundingClientRect()
+  const viewport = window.innerHeight || document.documentElement.clientHeight
+  const progress = Math.max(0, Math.min(1, (viewport - rect.top) / (viewport + rect.height || 1)))
+  const offset = (progress - 0.5) * 2 * rect.height * 0.12
+  heroBgEl.value.style.transform = `translate3d(0, ${offset}px, 0)`
 }
 
 function onScroll() {
@@ -128,15 +124,14 @@ function onScroll() {
 }
 
 onMounted(() => {
-  measureHero()
   updateParallax()
   window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', measureHero)
+  window.addEventListener('resize', onScroll)
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', measureHero)
+  window.removeEventListener('resize', onScroll)
 })
 
 function parseFrontmatter(raw: string): Record<string, string> {
@@ -250,7 +245,7 @@ const latestPostDate = latestPostData.date
         </div>
       </div>
 
-      <div class="hero-visual" aria-hidden="true">
+      <div v-if="SHOW_HERO_COVER" class="hero-visual" aria-hidden="true">
         <RouterLink to="/publications" class="hero-cover" tabindex="-1">
           <img src="/images/publications/open-access-cover.jpg" width="935" height="1210" alt="" />
         </RouterLink>
@@ -266,7 +261,7 @@ const latestPostDate = latestPostData.date
           @mouseenter="prefetchRoute(NEWS_RELEASE.to)"
         >
           <p class="eyebrow">
-            <span class="highlight-lead-tag">News release</span>
+            <span class="highlight-lead-tag">Press release</span>
             <span class="eyebrow-divider">&middot;</span>
             {{ NEWS_RELEASE.date }}
           </p>
@@ -279,7 +274,7 @@ const latestPostDate = latestPostData.date
               <span class="lead-figure-label">{{ figure.label }}</span>
             </li>
           </ul>
-          <span class="text-link highlight-cta">Read the news release</span>
+          <span class="text-link highlight-cta">Read the newest release</span>
         </RouterLink>
 
         <RouterLink
@@ -325,13 +320,32 @@ const latestPostDate = latestPostData.date
          partners to show (CrossTech, crosstechpayments.com, /crosstech-logo.png;
          Nextera, nexteraglobal.io). -->
 
+    <!-- The nav's ABOUT lands here, just above Services. The paragraph is
+         the firm's description, moved up from Who we are. -->
+    <section id="about" class="row row-stacked" aria-labelledby="about-title">
+      <div class="row-inner">
+        <header class="row-head">
+          <h2 id="about-title" class="row-title">About Ratha Global</h2>
+          <p class="row-sublabel">Advisory and research</p>
+        </header>
+        <div class="row-body row-body-full">
+          <p class="lede">
+            Ratha Global is an advisory and research firm dedicated to mobilizing financing for
+            emerging and developing economies. We combine original research, authoritative data,
+            deep market experience and a worldwide network to design innovative financing solutions
+            and build effective partnerships.
+          </p>
+        </div>
+      </div>
+    </section>
+
     <section id="services" class="row row-stacked" aria-labelledby="services-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="services-title" class="row-title">Services</h2>
           <p class="row-sublabel">Advisory &middot; Research &middot; Data</p>
         </header>
-        <div class="row-body row-body-split">
+        <div class="row-body row-body-split row-body-split-wide">
           <div>
             <p class="lede">Strategic, advisory, analytic, growth and partnership services on:</p>
             <ul class="service-list">
@@ -408,7 +422,7 @@ const latestPostDate = latestPostData.date
       </div>
     </section>
 
-    <section class="row row-stacked" aria-labelledby="who-title">
+    <section id="who-we-are" class="row row-stacked" aria-labelledby="who-title">
       <div class="row-inner">
         <header class="row-head">
           <h2 id="who-title" class="row-title">Who we are</h2>
@@ -417,13 +431,6 @@ const latestPostDate = latestPostData.date
         <div class="row-body row-body-split">
           <div class="who-text">
             <!-- Ratha Global is a global development finance advisory and research firm dedicated to mobilizing finance for emerging and developing economies. We combine original research, authoritative global data, deep market experience, and a worldwide network to develop innovative financing solutions and partnerships for governments, financial institutions, development agencies, investors, and fintech companies. -->
-            <p class="lede">
-              Ratha Global is an advisory and research firm dedicated to mobilizing financing for
-              emerging and developing economies. We combine original research, authoritative data,
-              deep market experience and a worldwide network to design innovative financing
-              solutions and build effective partnerships.
-            </p>
-
             <p>
               Ratha Global builds on the pioneering work of its founder,
               <a
@@ -757,6 +764,11 @@ section .highlight-title::after {
   grid-template-columns: minmax(0, 1fr) clamp(12rem, 24vw, 17rem);
   gap: 2rem clamp(2rem, 4vw, 4rem);
   max-width: none;
+}
+
+/* Services: a wider Clients column, so its longer entries wrap less. */
+.row-body-split-wide {
+  grid-template-columns: minmax(0, 1fr) clamp(14rem, 28vw, 24rem);
 }
 
 .row-body-full {
@@ -1290,11 +1302,11 @@ section .highlight-title::after {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  /* The photo's colour varies across the banner: a muted copy laid over
-     it (::after, moving with it) is fully opaque behind the text and
-     fades out toward the right, so the flags are greyed where the text
-     sits and in full colour around the cover. */
-  filter: saturate(var(--hero-saturation-right, 1.1));
+  /* Close to natural colour at the right edge, though not quite: a muted
+     copy laid over it (::after, moving with it) covers the left and fades
+     out across the middle, so the colour comes up gradually toward the
+     right. */
+  filter: saturate(var(--hero-saturation-right, 0.9));
   will-change: transform;
 }
 
@@ -1303,10 +1315,10 @@ section .highlight-title::after {
   position: absolute;
   inset: 0;
   background: inherit;
-  /* Inside the photo's own filter, so the two multiply: about 0.3. */
-  filter: saturate(var(--hero-saturation-left, 0.2));
-  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
-  mask-image: linear-gradient(90deg, #000 40%, transparent 70%);
+  /* Inside the photo's own filter, so the two multiply: about 0.55. */
+  filter: saturate(var(--hero-saturation-left, 0.6));
+  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
+  mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
 }
 
 /* The hero's colours all come from the theme. The wash behind the text
@@ -1325,15 +1337,17 @@ section .highlight-title::after {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  /* A dark wash over the whole photo, a little deeper toward the left
+   and the foot so the floating pane sits on a calmer ground; the pane
+   gives the text its contrast. */
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--hero-wash) 78%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 70%, transparent) 35%,
-      color-mix(in srgb, var(--hero-wash) 45%, transparent) 62%,
-      color-mix(in srgb, var(--hero-wash) 22%, transparent) 85%
+      color-mix(in srgb, var(--hero-wash) 66%, transparent) 0%,
+      color-mix(in srgb, var(--hero-wash) 56%, transparent) 50%,
+      color-mix(in srgb, var(--hero-wash) 32%, transparent) 100%
     ),
-    linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 30%, transparent), transparent 40%);
+    linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 22%, transparent), transparent 45%);
 }
 
 /* Dark themes' primary is a light colour: draw the grey from their page
@@ -1354,26 +1368,35 @@ section .highlight-title::after {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
+  /* Floating over the photo, clear of every edge of the banner. */
+  margin: clamp(1.75rem, 5vh, 3.5rem) 0 clamp(1.75rem, 5vh, 3.5rem) clamp(2rem, 6vw, 5.5rem);
   /* Only a little more room than the text needs, on any screen width. */
-  padding: 4rem 2.75rem 4rem clamp(2.5rem, 7vw, 6rem);
+  padding: 3.25rem 2.75rem 3.25rem clamp(1.75rem, 3.5vw, 3.25rem);
 }
 
-/* Frosted glass behind the text, as the banner's whole left side, flush
-   with its top, bottom and left edges: the photo blurred and greyed
-   through a translucent pane of the wash, a fine light edge on its right,
-   and a soft shadow cast onto the photo. Without backdrop-filter, a
-   denser pane instead. */
+/* Frosted glass behind the text, a rounded pane floating on the photo:
+   the photo blurred and greyed through a translucent pane of the wash, a
+   fine light edge all round, and a shadow like a macOS window's: a
+   hairline dark ring, a tight contact shadow and a wide soft one falling
+   mostly below, with a faint highlight along the top inside edge.
+   Without backdrop-filter, a denser pane instead. */
 .hero-text {
-  border-right: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
-  background: color-mix(in srgb, var(--hero-wash) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 92%, transparent);
   box-shadow:
-    inset -1px 0 0 color-mix(in srgb, var(--hero-text) 6%, transparent),
-    10px 0 30px rgba(14, 20, 24, 0.16);
+    inset 0 1px 0 color-mix(in srgb, var(--hero-text) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--hero-text) 6%, transparent),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.2),
+    0 22px 70px 4px rgba(0, 0, 0, 0.45);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    background: color-mix(in srgb, var(--hero-wash) 68%, transparent);
+    /* The wash deepened toward black, so the pane reads darker than the
+       photo around it. */
+    background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 80%, transparent);
     -webkit-backdrop-filter: blur(8px) saturate(0.6);
     backdrop-filter: blur(8px) saturate(0.6);
   }
@@ -1485,8 +1508,8 @@ section .highlight-title::after {
   }
 
   .hero-text {
-    padding: 3rem 1.5rem 2.75rem;
-    border-right: none;
+    margin: 1.25rem;
+    padding: 2.25rem 1.5rem 2rem;
   }
 
   .hero-scrim {

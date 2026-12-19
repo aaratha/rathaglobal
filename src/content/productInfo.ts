@@ -84,7 +84,7 @@ const BILATERAL_DATA: ProductInfo = {
     DATABASE_INTRO,
     {
       lead: 'Bilateral data.',
-      text: 'A bilateral migration matrix of 313 million migrants in about 11,500 origin–destination corridors, built from the latest censuses, population registers and work-permit statistics. From it, a bilateral remittance matrix estimates flows in about 9,400 corridors among the 218 economies, using a method developed by Dilip Ratha in 2007.',
+      text: 'A bilateral migration matrix of 313 million migrants in about 11,500 origin–destination corridors, built from the latest censuses, population registers and work-permit statistics. From it, a bilateral remittance matrix estimates flows in 9,369 corridors among the 218 economies, using a method developed by Dilip Ratha in 2007.',
     },
     {
       text: 'Both matrices are updated about twice a year, whenever a new edition of the Global Remittances Report is published.',

@@ -44,7 +44,7 @@ const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
   enterprise: {
     'grr-report': 'The full report, for every named user.',
     'bilateral-remittance-matrix':
-      'Estimated 2026 remittance flows in about 9,400 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
+      'Estimated 2026 remittance flows in 9,369 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
     'country-time-series-enterprise': 'Including additional 2027 forecast',
   },
 }
@@ -173,7 +173,7 @@ const prices = ref<Record<string, LivePrice>>({})
 const cart = useCart()
 
 // Which edition(s) each tier's column is showing, from its edition tabs
-// (only tiers with more than one edition have tabs).
+// (only tiers with chooseEditions have tabs).
 // What's added to the cart from that column carries this choice.
 const editionChoice = ref<Record<Tier, string[]>>({
   open: [CURRENT_EDITION_ID],
@@ -710,11 +710,11 @@ const columns = computed(() =>
                         <div class="product-column-heading">
                           <h2 class="product-column-title">{{ column.label }}</h2>
                           <p class="product-column-sublabel">
-                            {{ column.editions.length > 1 ? column.users : column.sublabel }}
+                            {{ column.chooseEditions ? column.users : column.sublabel }}
                           </p>
                         </div>
                         <EditionTabs
-                          v-if="column.editions.length > 1"
+                          v-if="column.chooseEditions"
                           v-model="editionChoice[column.tier]"
                           :editions="column.editions"
                           :label="`${column.label} editions`"
