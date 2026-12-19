@@ -49,10 +49,9 @@ const sproutTopMarginPx = 500
 // full size.
 const sproutRevealWindow = 70
 const leafWidth = 20
-// A share of the track's width (6%), well left of the section text, so it
-// scales proportionally with viewport width instead of using a fixed
-// px/rem position that could drift into or away from the text.
-const vineLeft = '6%'
+// Set in CSS (--vine-left on .growth-track): halfway between the page's
+// left edge and the home rows' text, at every width.
+const vineLeft = 'var(--vine-left)'
 const vineWidth = 2
 
 // Each non-symmetric variant gets fully independent right/left settings
@@ -848,6 +847,11 @@ section .entry-title::after {
 }
 
 .growth-track {
+  /* Home's row text starts 10% of the track plus 3rem in from the track's
+     edge (HomeView .row-inner); the track is centred, (100vw - 100%) / 2
+     in from the page's edge. Halve the whole distance from the page's
+     edge, less half the line's width. */
+  --vine-left: calc(5% + 1.5rem - (100vw - 100%) / 4 - 1px);
   position: relative;
   width: 100%;
   max-width: 90rem;
@@ -857,7 +861,7 @@ section .entry-title::after {
 .growth-line-fill {
   position: absolute;
   top: 0;
-  left: 6%;
+  left: var(--vine-left);
   width: 2px;
   pointer-events: none;
   z-index: 1;

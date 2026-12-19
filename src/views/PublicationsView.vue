@@ -1036,7 +1036,7 @@ section {
 /* Header and notes sit edge to edge like the tier rows below, lined up
    on the same left inset, rather than in the page's centred column. */
 .publications-band {
-  --board-inset: max(1.5rem, 3vw);
+  --board-inset: max(2.5rem, 6vw);
   --page-width: clamp(16rem, 22vw, 23rem);
   width: 100vw;
   margin-left: calc(50% - 50vw);
@@ -1045,7 +1045,7 @@ section {
 }
 
 .publications-head {
-  padding-top: 2rem;
+  padding-top: 3.5rem;
 }
 
 /* Same small bold caps as the tier labels and the home banner's kicker. */
@@ -1197,8 +1197,8 @@ section {
 /* Under the board, as one more row: its heading at the left inset like a
    tier's, the text in the items' column beside where the pages sit. */
 .publications-notes {
-  padding-top: 4rem;
-  padding-bottom: 3rem;
+  padding-top: 5.5rem;
+  padding-bottom: 4.5rem;
   border-top: 1px solid var(--rule);
 }
 
@@ -1296,7 +1296,7 @@ section {
 /* The tiers, edge to edge out of the page's text column, with no
    frame; their own side inset lines content up clear of the edges. */
 .product-board-track {
-  --board-inset: max(2rem, 5vw);
+  --board-inset: max(2.5rem, 6vw);
   position: relative;
   width: 100vw;
   margin-top: 0;
@@ -1373,8 +1373,8 @@ section {
   display: flex;
   flex-direction: column;
   /* At least as tall as the page beside it. */
-  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 8rem);
-  padding: 4rem var(--board-inset, 2.75rem) 4rem
+  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 11rem);
+  padding: 5.5rem var(--board-inset, 2.75rem) 5.5rem
     calc(var(--board-inset, 2.75rem) + var(--page-width) + 4rem);
 }
 
@@ -1382,7 +1382,7 @@ section {
    observeColumn). */
 .product-column-image {
   position: absolute;
-  top: calc(4rem + var(--header-space, 0px));
+  top: calc(5.5rem + var(--header-space, 0px));
   left: var(--board-inset, 2.75rem);
   width: var(--page-width);
   height: var(--page-height);

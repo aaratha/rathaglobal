@@ -726,7 +726,7 @@ section .highlight-title::after {
 }
 
 /* On the home page the rows' text keeps clear of the vine, which runs
-   down the page at 10% of its width. */
+   down the page halfway between the page edge and this text (App.vue). */
 @media (min-width: 641px) {
   .row-inner {
     max-width: none;
