@@ -1218,8 +1218,8 @@ section {
   line-height: 1.55;
 }
 
-/* Under the board, as one more row: its heading at the left inset like a
-   tier's, the text in the items' column beside where the pages sit. */
+/* Under the board, as one more row: heading and text in one centred
+   column. */
 .publications-notes {
   padding-top: var(--band-pad);
   padding-bottom: var(--band-pad);
@@ -1230,6 +1230,7 @@ section {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: center;
   gap: 0.25rem 0.9rem;
   margin-bottom: 1.5rem;
 }
@@ -1256,21 +1257,11 @@ section {
 }
 
 .publications-notes-body {
-  max-width: 52rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  text-align: center;
 }
 
-/* On the tiers' grid at every width: heading at their left edge (where
-   the report pages start), text in line with their items. */
-@media (min-width: 761px) {
-  .publications-notes {
-    padding-left: var(--page-left);
-    padding-right: var(--band-pad);
-  }
-
-  .publications-notes-body {
-    margin-left: calc(var(--page-width) + var(--band-pad));
-  }
-}
 
 .publications-custom-text {
   margin: 0 0 0.6rem;
