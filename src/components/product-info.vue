@@ -74,50 +74,55 @@ onBeforeUnmount(onClose)
 
 <style scoped>
 .product-info-button {
+  /* Quiet: a small soft-grey link in sentence case, so it sits back
+     behind the item's name, price and cart; it warms to the accent and
+     underlines on hover. */
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
   align-self: flex-start;
-  margin-top: 0.15rem;
-  padding: 0.2rem 0;
+  margin-top: 0.1rem;
+  padding: 0.15rem 0;
   border: 0;
   background: none;
-  color: var(--color-indigo);
+  color: var(--color-text-soft);
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
   cursor: pointer;
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
 }
 
 .product-info-icon {
   display: inline-grid;
   place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  border: 1.5px solid currentColor;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
   border-radius: 50%;
   font-family: var(--font-serif);
-  font-size: 0.72rem;
+  font-size: 0.62rem;
   font-style: italic;
-  letter-spacing: 0;
-  text-transform: none;
+  line-height: 1;
   transition:
-    background-color 160ms ease,
+    border-color 160ms ease,
     color 160ms ease;
 }
 
 .product-info-button:hover,
 .product-info-button:focus-visible {
   color: var(--color-terracotta);
+  text-decoration-color: currentColor;
 }
 
 .product-info-button:hover .product-info-icon,
 .product-info-button:focus-visible .product-info-icon {
-  background: var(--color-terracotta);
-  color: var(--color-on-accent);
-  border-color: var(--color-terracotta);
+  border-color: currentColor;
 }
 
 .product-info-dialog {
