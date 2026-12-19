@@ -1757,10 +1757,8 @@ section {
   padding-left: 1.25rem;
   border-left: 1px solid var(--rule);
   margin: 0;
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
@@ -1807,10 +1805,10 @@ section {
 }
 
 /* Not sold online: the same slot as a price, but quieter. */
-/* In the same sans as a price, a little smaller since it's words. */
 .product-price-request {
   color: var(--color-indigo);
-  font-size: 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
 }
 
 /* Bundle actions only (Buy bundle / Request bundle) - the one loud,
