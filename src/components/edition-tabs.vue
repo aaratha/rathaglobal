@@ -5,8 +5,15 @@ import { ALL_EDITIONS_DISCOUNT_PERCENT, EDITIONS } from '../lib/tiers'
 // Quiet tabs for choosing which edition(s) of a tier's items to get: one
 // tab per edition, plus "Both" with the discount for taking every edition
 // at once. v-model is the list of chosen edition ids. Only rendered for a
-// tier with more than one edition (TierInfo.editions).
-const props = defineProps<{ editions: string[]; modelValue: string[]; label: string }>()
+// tier with more than one edition (TierInfo.editions). compact: a small
+// rounded group with a calendar icon and short dates ("Dec 2026"), to sit
+// on the same line as a heading.
+const props = defineProps<{
+  editions: string[]
+  modelValue: string[]
+  label: string
+  compact?: boolean
+}>()
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 
 const options = computed(() => {
@@ -15,7 +22,7 @@ const options = computed(() => {
     return {
       key: id,
       value: [id],
-      label: edition?.label ?? id,
+      label: (props.compact ? shortLabel(edition?.label) : edition?.label) ?? id,
       note: edition?.preorder ? 'Pre-order' : '',
     }
   })
@@ -32,6 +39,11 @@ const options = computed(() => {
     : single
 })
 
+// "December 2026" -> "Dec 2026".
+function shortLabel(label: string | undefined) {
+  return label?.replace(/^(\w{3})\w*/, '$1')
+}
+
 function isSelected(value: string[]) {
   return (
     value.length === props.modelValue.length && value.every((id) => props.modelValue.includes(id))
@@ -40,7 +52,38 @@ function isSelected(value: string[]) {
 </script>
 
 <template>
-  <div class="edition-tabs" role="radiogroup" :aria-label="label">
+  <div
+    class="edition-tabs"
+    :class="{ 'edition-tabs-compact': compact }"
+    role="radiogroup"
+    :aria-label="label"
+  >
+    <svg
+      v-if="compact"
+      class="edition-tabs-icon"
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      aria-hidden="true"
+    >
+      <rect
+        x="2"
+        y="3"
+        width="12"
+        height="11"
+        rx="1.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+      />
+      <path
+        d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+    </svg>
     <button
       v-for="option in options"
       :key="option.key"
@@ -103,5 +146,66 @@ function isSelected(value: string[]) {
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+/* Compact: a small rounded group beside a heading, the chosen option
+   filled. */
+.edition-tabs-compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+
+.edition-tabs-icon {
+  flex: none;
+  margin: 0 0.2rem 0 0.45rem;
+  color: var(--color-moss);
+}
+
+.edition-tabs-compact .edition-tab {
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.22rem 0.6rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.edition-tabs-compact .edition-tab-selected {
+  background: var(--color-indigo);
+  color: var(--color-on-accent);
+}
+
+.edition-tabs-compact .edition-tab-note {
+  font-size: 0.6rem;
+}
+
+/* Phones: one line, a little tighter. */
+@media (max-width: 480px) {
+  .edition-tabs-compact {
+    flex-wrap: nowrap;
+  }
+
+  .edition-tabs-compact .edition-tab {
+    padding: 0.22rem 0.45rem;
+    letter-spacing: 0.02em;
+  }
+
+  .edition-tabs-icon {
+    margin-left: 0.35rem;
+  }
+}
+
+.edition-tabs-compact .edition-tab-selected .edition-tab-note {
+  color: color-mix(in srgb, var(--color-on-accent) 80%, transparent);
 }
 </style>

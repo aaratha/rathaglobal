@@ -684,6 +684,7 @@ const columns = computed(() =>
                           v-model="editionChoice[column.tier]"
                           :editions="column.editions"
                           :label="`${column.label} editions`"
+                          compact
                           class="product-column-editions"
                         />
                       </div>
@@ -1389,26 +1390,24 @@ section {
 .product-column-inner {
   /* The report page, one size for every tier: large, most of the
      window's height (24-36rem) as long as that's no wider than 30vw.
-     It sits --page-pad from the band's top and bottom edges and
-     --page-left from its left; the band is at least that tall, and the
-     text runs beside it, its items centred between the tier's name and
-     its bundle action. */
+     The tier's name runs across the top, --page-pad from the band's top
+     edge; the page sits under it, --page-left from the band's left edge
+     and at least --page-pad from its bottom, and the items run beside
+     it, centred above the bundle action. */
   --page-width: min(30vw, calc(clamp(24rem, 60vh, 36rem) * 935 / 1210));
   --page-height: calc(var(--page-width) * 1210 / 935);
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(var(--page-height) + 2 * var(--page-pad));
-  padding: var(--band-pad) var(--band-pad) var(--band-pad)
+  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 2 * var(--page-pad));
+  padding: var(--page-pad) var(--band-pad) var(--page-pad)
     calc(var(--page-left) + var(--page-width) + var(--band-pad));
 }
 
-/* The report page, by the band's left edge and centred on its height:
-   --page-pad from the top and bottom when the band is no taller than
-   the page needs. */
+/* The report page by the band's left edge, under the tier's name. */
 .product-column-image {
   position: absolute;
-  top: calc(50% - var(--page-height) / 2);
+  top: calc(var(--page-pad) + var(--header-space, 0px));
   left: var(--page-left);
   width: var(--page-width);
   height: var(--page-height);
@@ -1466,7 +1465,8 @@ section {
     margin: 0 0 1.75rem;
   }
 
-  /* Beside the thumbnail, centred on it; the edition tabs go under both. */
+  /* Beside the thumbnail, centred on it; the edition choice goes under
+     both. */
   .product-column-inner .product-column-heading {
     flex-direction: column;
     align-items: flex-start;
@@ -1476,7 +1476,7 @@ section {
 
   .product-column-inner .product-column-editions {
     clear: both;
-    padding-top: 0.5rem;
+    margin: 0.25rem 0 0;
   }
 
   .product-column-body {
@@ -1497,10 +1497,11 @@ section {
 .product-column-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
-  margin: 0 0 2.5rem;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  /* Out over the report page, so the tier's name sits above it, lined up
+     with its left edge (the page's top follows it: --header-space). */
+  margin: 0 0 2rem calc(-1 * (var(--page-width) + var(--band-pad)));
 }
 
 /* Tier name and who it's for on one line. */
@@ -1832,6 +1833,7 @@ section {
   text-decoration: none;
 }
 
+/* On the heading's line, just after who the tier is for. */
 .product-column-editions {
   margin: 0;
 }
