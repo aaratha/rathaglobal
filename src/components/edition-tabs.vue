@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ALL_EDITIONS_DISCOUNT_PERCENT, EDITIONS } from '../lib/tiers'
 
 // Quiet tabs for choosing which edition(s) of a tier's items to get: one
@@ -49,15 +49,53 @@ function isSelected(value: string[]) {
     value.length === props.modelValue.length && value.every((id) => props.modelValue.includes(id))
   )
 }
+
+// Compact: one filled pill slides to the chosen option rather than each
+// option filling in and out. It follows the chosen button's box, kept in
+// step on every choice and resize; it only animates once placed, so it
+// doesn't sweep in on load.
+const group = ref<HTMLElement | null>(null)
+const pill = ref<{ left: number; width: number } | null>(null)
+const pillReady = ref(false)
+
+function placePill() {
+  if (!props.compact || !group.value) return
+  const chosen = group.value.querySelector<HTMLElement>('.edition-tab-selected')
+  pill.value = chosen ? { left: chosen.offsetLeft, width: chosen.offsetWidth } : null
+}
+
+let resizeObserver: ResizeObserver | null = null
+onMounted(() => {
+  placePill()
+  requestAnimationFrame(() => (pillReady.value = true))
+  if (props.compact && group.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(placePill)
+    resizeObserver.observe(group.value)
+  }
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
+watch(
+  () => props.modelValue,
+  () => nextTick(placePill),
+  { deep: true },
+)
 </script>
 
 <template>
   <div
+    ref="group"
     class="edition-tabs"
     :class="{ 'edition-tabs-compact': compact }"
     role="radiogroup"
     :aria-label="label"
   >
+    <span
+      v-if="compact && pill"
+      class="edition-tabs-pill"
+      :class="{ 'edition-tabs-pill-ready': pillReady }"
+      :style="{ transform: `translateX(${pill.left}px)`, width: `${pill.width}px` }"
+      aria-hidden="true"
+    />
     <svg
       v-if="compact"
       class="edition-tabs-icon"
@@ -149,8 +187,9 @@ function isSelected(value: string[]) {
 }
 
 /* Compact: a small rounded group beside a heading, the chosen option
-   filled. */
+   on a filled pill that slides between them. */
 .edition-tabs-compact {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -173,16 +212,37 @@ function isSelected(value: string[]) {
   padding: 0.22rem 0.6rem;
   border: none;
   border-radius: 999px;
+  position: relative;
+  z-index: 1;
   font-size: 0.66rem;
   letter-spacing: 0.05em;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
+  transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .edition-tabs-compact .edition-tab-selected {
-  background: var(--color-indigo);
   color: var(--color-on-accent);
+}
+
+.edition-tabs-pill {
+  position: absolute;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  left: 0;
+  border-radius: 999px;
+  background: var(--color-indigo);
+}
+
+.edition-tabs-pill-ready {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edition-tabs-pill-ready,
+  .edition-tabs-compact .edition-tab {
+    transition: none;
+  }
 }
 
 .edition-tabs-compact .edition-tab-note {
@@ -203,6 +263,10 @@ function isSelected(value: string[]) {
   .edition-tabs-icon {
     margin-left: 0.35rem;
   }
+}
+
+.edition-tabs-compact .edition-tab-note {
+  transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .edition-tabs-compact .edition-tab-selected .edition-tab-note {

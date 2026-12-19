@@ -1833,9 +1833,9 @@ section {
   text-decoration: none;
 }
 
-/* On the heading's line, just after who the tier is for. */
+/* On the heading's line, at its right end. */
 .product-column-editions {
-  margin: 0;
+  margin: 0 0 0 auto;
 }
 
 .product-text-link-arrow {
