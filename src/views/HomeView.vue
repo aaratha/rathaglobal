@@ -645,39 +645,51 @@ section .highlight-title::after {
 .lead-figures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-  margin: 1.5rem 0 0;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* Quiet figures: plain sans numbers at a modest size, a fine rule
+   between them rather than over each, and small soft captions. */
 .lead-figure {
   margin: 0;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--rule);
+  padding-left: 1rem;
+  border-left: 1px solid var(--rule-soft);
+}
+
+.lead-figure:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 
 .lead-figure-value {
   display: block;
   color: var(--color-indigo);
-  font-family: var(--font-serif);
-  font-size: clamp(1.6rem, 2.3vw, 2.2rem);
-  line-height: 1.1;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: clamp(1.2rem, 1.55vw, 1.45rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
 .lead-figure-label {
   display: block;
-  margin-top: 0.4rem;
-  color: var(--color-text-soft);
-  font-size: 0.86rem;
+  margin-top: 0.3rem;
+  color: var(--color-moss);
+  font-size: 0.76rem;
   line-height: 1.4;
 }
 
 @media (max-width: 640px) {
   .lead-figures {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.9rem;
+    gap: 0.75rem;
+  }
+
+  .lead-figure {
+    padding-left: 0.75rem;
   }
 }
 
