@@ -1350,7 +1350,7 @@ section .highlight-title::after {
    denser pane instead. */
 .hero-text {
   border-right: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
-  background: color-mix(in srgb, var(--hero-wash) 82%, transparent);
+  background: color-mix(in srgb, var(--hero-wash) 88%, transparent);
   box-shadow:
     inset -1px 0 0 color-mix(in srgb, var(--hero-text) 6%, transparent),
     10px 0 30px rgba(14, 20, 24, 0.16);
@@ -1358,7 +1358,7 @@ section .highlight-title::after {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    background: color-mix(in srgb, var(--hero-wash) 50%, transparent);
+    background: color-mix(in srgb, var(--hero-wash) 68%, transparent);
     -webkit-backdrop-filter: blur(8px) saturate(0.6);
     backdrop-filter: blur(8px) saturate(0.6);
   }
