@@ -1033,10 +1033,11 @@ section {
   margin: 0 auto;
 }
 
-/* Header and notes sit edge to edge like the tier rows below, lined up
-   on the same left inset, rather than in the page's centred column. */
+/* Header and notes span the page like the tier rows below and share
+   their inset: at least 6vw, and on wide screens enough to hold the
+   content to a centred 78rem column, the bands' colour still full width. */
 .publications-band {
-  --board-inset: max(2.5rem, 6vw);
+  --board-inset: max(2.5rem, 6vw, (100vw - 78rem) / 2);
   --page-width: clamp(16rem, 22vw, 23rem);
   width: 100vw;
   margin-left: calc(50% - 50vw);
@@ -1296,7 +1297,7 @@ section {
 /* The tiers, edge to edge out of the page's text column, with no
    frame; their own side inset lines content up clear of the edges. */
 .product-board-track {
-  --board-inset: max(2.5rem, 6vw);
+  --board-inset: max(2.5rem, 6vw, (100vw - 78rem) / 2);
   position: relative;
   width: 100vw;
   margin-top: 0;
