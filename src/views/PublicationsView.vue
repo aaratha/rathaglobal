@@ -1734,14 +1734,13 @@ section {
 /* Fetched live from Stripe (product-price Edge Function), never
    hardcoded here - see the ref's comment in the script block. */
 /* Price on its own line, then the actions with room around them. */
-/* A row at the foot of the item, under a fine rule and centred on it:
-   the cart first, then a small divider and the price with its note
-   under it. */
+/* A row at the foot of the item, under a fine rule: the cart first,
+   then a small divider and the price with its note under it. */
 .product-buy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.85rem 1.25rem;
   /* At the foot of the item, so prices and buttons line up across a row. */
   margin-top: auto;
@@ -1778,6 +1777,9 @@ section {
   align-items: center;
   gap: 0.75rem 1.5rem;
   order: -1;
+  /* The cart icon's own button has room around it: line the icon up with
+     the text above. */
+  margin-left: -0.35rem;
 }
 
 /* Buy now: a small solid button with no border, quieter than the tier's
