@@ -1219,7 +1219,7 @@ section {
 }
 
 /* Under the board, as one more row: its heading at the left inset like a
-   tier's, the text in the items' column beside where the pages sit. */
+   tier's, the text straight under it across the band. */
 .publications-notes {
   padding-top: var(--band-pad);
   padding-bottom: var(--band-pad);
@@ -1255,16 +1255,6 @@ section {
   text-transform: uppercase;
 }
 
-.publications-notes-body {
-  max-width: 52rem;
-}
-
-/* In line with the tiers' items, beside where their pages sit. */
-@media (min-width: 761px) {
-  .publications-notes-body {
-    margin-left: calc(var(--page-left) + var(--page-width) + var(--band-pad) - var(--board-inset));
-  }
-}
 
 .publications-custom-text {
   margin: 0 0 0.6rem;
