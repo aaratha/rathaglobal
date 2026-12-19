@@ -370,8 +370,9 @@ const pageObserver =
         scheduleEqualize()
       })
 
-// Each tier at its own height (the bands once matched the tallest, which
-// left the shorter ones mostly empty); this clears any height set before.
+// With the page beside the text (761px up), the shorter tiers match each
+// other's height; the tallest (Enterprise, with the most items) keeps its
+// own rather than leaving the others mostly empty.
 let equalizeFrame = 0
 function scheduleEqualize() {
   if (!equalizeFrame) equalizeFrame = requestAnimationFrame(equalizeCards)
@@ -380,6 +381,12 @@ function equalizeCards() {
   equalizeFrame = 0
   const cards = [...tierEls.values()]
   cards.forEach((el) => (el.style.minHeight = ''))
+  if (cards.length < 3 || !window.matchMedia('(min-width: 761px)').matches) return
+  const heights = cards.map((el) => el.offsetHeight)
+  const tallest = heights.indexOf(Math.max(...heights))
+  const others = cards.filter((_, i) => i !== tallest)
+  const height = Math.max(...heights.filter((_, i) => i !== tallest))
+  others.forEach((el) => (el.style.minHeight = `${height}px`))
 }
 
 function observeColumn(el: unknown) {
