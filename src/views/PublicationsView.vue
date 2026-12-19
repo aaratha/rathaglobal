@@ -5,7 +5,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
-import { CURRENT_EDITION_ID, TIERS, type Tier } from '../lib/tiers'
+import { CURRENT_EDITION_ID, TIERS, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
 import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
@@ -44,7 +44,7 @@ const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
   enterprise: {
     'grr-report': 'The full report, for every named user.',
     'bilateral-remittance-matrix':
-      'Estimated 2026 remittance flows in about 9,400 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
+      'Estimated 2026 remittance flows in 9,369 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
     'country-time-series-enterprise': 'Including additional 2027 forecast',
   },
 }
@@ -145,6 +145,13 @@ function isSelfServe(product: Pick<Product, 'slug'>) {
   return Boolean(prices.value[product.slug])
 }
 
+// Sold online in its column as things stand: priced in Stripe, and the
+// column's edition choice is just the current edition (June 2027 or both
+// are requested from the cart, with the discount applied in the quote).
+function sellsOnline(product: Pick<Product, 'slug' | 'tier'>) {
+  return isSelfServe(product) && isCurrentEditionOnly(editionChoice.value[columnTier(product)])
+}
+
 const route = useRoute()
 const router = useRouter()
 const { user, ready, ensureProfileLoaded, isProfileComplete } = useAuth()
@@ -166,7 +173,7 @@ const prices = ref<Record<string, LivePrice>>({})
 const cart = useCart()
 
 // Which edition(s) each tier's column is showing, from its edition tabs
-// (only tiers with more than one edition have tabs - Enterprise, for now).
+// (only tiers with chooseEditions have tabs).
 // What's added to the cart from that column carries this choice.
 const editionChoice = ref<Record<Tier, string[]>>({
   open: [CURRENT_EDITION_ID],
@@ -703,14 +710,15 @@ const columns = computed(() =>
                         <div class="product-column-heading">
                           <h2 class="product-column-title">{{ column.label }}</h2>
                           <p class="product-column-sublabel">
-                            {{ column.editions.length > 1 ? column.users : column.sublabel }}
+                            {{ column.chooseEditions ? column.users : column.sublabel }}
                           </p>
                         </div>
                         <EditionTabs
-                          v-if="column.editions.length > 1"
+                          v-if="column.chooseEditions"
                           v-model="editionChoice[column.tier]"
                           :editions="column.editions"
                           :label="`${column.label} editions`"
+                          :discount-percent="column.bothEditionsDiscountPercent"
                           compact
                           class="product-column-editions"
                         />
@@ -848,7 +856,7 @@ const columns = computed(() =>
                                   />
                                 </div>
                               </div>
-                              <template v-else-if="isSelfServe(product)">
+                              <template v-else-if="sellsOnline(product)">
                                 <div class="product-buy">
                                   <p class="product-price">
                                     <template v-if="prices[product.slug]?.list">
@@ -964,7 +972,7 @@ const columns = computed(() =>
                           aria-hidden="true"
                         />
                         <button
-                          v-else-if="user && isSelfServe(column.bundle)"
+                          v-else-if="user && sellsOnline(column.bundle)"
                           type="button"
                           class="button product-cta"
                           :disabled="buying === column.bundle.slug"

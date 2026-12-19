@@ -307,7 +307,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'enterprise-bundle',
     'Enterprise Bundle',
-    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country Time Series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (about 9,400 corridors), for up to 10 users.',
+    'Global Remittances Report Pro (December 2026 and June 2027 editions), with 2026 estimates and a 2027 forecast, Country Time Series Enterprise (2000-2026, with a 2027 forecast), and the full bilateral remittance matrix (9,369 corridors), for up to 10 users.',
     null,
     null,
     'enterprise'
@@ -315,7 +315,7 @@ insert into public.products (slug, name, description, content_url, storage_path,
   (
     'bilateral-remittance-matrix',
     'Bilateral Remittance Matrix',
-    'The full bilateral remittance matrix, estimating flows across about 9,400 corridors - an enterprise-level item, available on request.',
+    'The full bilateral remittance matrix, estimating flows across 9,369 corridors - an enterprise-level item, available on request.',
     null,
     null,
     'enterprise'
@@ -812,7 +812,7 @@ grant execute on function public.license_number_for(uuid, uuid) to authenticated
 -- receiving country, year), not as a file in Storage. A download builds
 -- the licensed part on the fly (matrix_export_for_caller below, called
 -- by download-product), so nothing is saved per license and nothing piles
--- up in Storage. The whole matrix is about 9,400 corridors per year,
+-- up in Storage. The whole matrix is 9,369 corridors per year,
 -- which is a few MB at most.
 --
 -- Licensing: a license (see licenses above) gets one license_matrix_scopes
@@ -859,7 +859,7 @@ create table if not exists public.matrix_corridors (
 );
 
 -- The primary key serves the whole-matrix case (the dataset's rows are
--- read in order; it's ~9,400 a year). These two serve a license that
+-- read in order; it's 9,369 a year). These two serve a license that
 -- lists sending or receiving countries, without reading every row.
 create index if not exists matrix_corridors_sending_idx
   on public.matrix_corridors (dataset, sending);

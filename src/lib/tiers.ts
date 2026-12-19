@@ -21,8 +21,11 @@ export const EDITIONS: Edition[] = [
 
 export const CURRENT_EDITION_ID = '2026-12'
 
-// Taking every edition a tier offers in one go. A rate, not a price.
-export const ALL_EDITIONS_DISCOUNT_PERCENT = 33
+// True when a choice of editions is just the current one - the only
+// edition sold online (Stripe prices are for it). Anything else is requested.
+export function isCurrentEditionOnly(editions: string[]) {
+  return editions.length === 1 && editions[0] === CURRENT_EDITION_ID
+}
 
 export function editionLabel(id: string) {
   const edition = EDITIONS.find((e) => e.id === id)
@@ -37,9 +40,15 @@ export interface TierInfo {
   users: string
   // Who it's for and which editions, e.g. "1 named user · December 2026 edition".
   sublabel: string
-  // Edition ids this tier can be bought or requested for. More than one
-  // shows edition tabs on its Publications column (only Enterprise, for now).
+  // Edition ids this tier can be bought or requested for.
   editions: string[]
+  // Whether buyers pick among those editions (edition tabs on its
+  // Publications column and in the cart). Otherwise every item covers all
+  // of them.
+  chooseEditions?: boolean
+  // Taking both editions at once: this much off the total for both. A
+  // rate, not a price.
+  bothEditionsDiscountPercent?: number
 }
 
 export const TIERS: TierInfo[] = [
@@ -54,8 +63,10 @@ export const TIERS: TierInfo[] = [
     tier: 'professional',
     label: 'Professional',
     users: '1 named user',
-    sublabel: '1 named user · December 2026 edition',
-    editions: ['2026-12'],
+    sublabel: '1 named user · December 2026 and June 2027 editions',
+    editions: ['2026-12', '2027-06'],
+    chooseEditions: true,
+    bothEditionsDiscountPercent: 20,
   },
   {
     tier: 'enterprise',
@@ -63,5 +74,7 @@ export const TIERS: TierInfo[] = [
     users: 'Up to 10 named users',
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
+    chooseEditions: true,
+    bothEditionsDiscountPercent: 33,
   },
 ]

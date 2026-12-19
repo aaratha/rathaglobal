@@ -15,7 +15,7 @@
 -- receiving country, year), not as a file in Storage. A download builds
 -- the licensed part on the fly (matrix_export_for_caller below, called
 -- by download-product), so nothing is saved per license and nothing piles
--- up in Storage. The whole matrix is about 9,400 corridors per year,
+-- up in Storage. The whole matrix is 9,369 corridors per year,
 -- which is a few MB at most.
 --
 -- Licensing: a license (see licenses above) gets one license_matrix_scopes
@@ -62,7 +62,7 @@ create table if not exists public.matrix_corridors (
 );
 
 -- The primary key serves the whole-matrix case (the dataset's rows are
--- read in order; it's ~9,400 a year). These two serve a license that
+-- read in order; it's 9,369 a year). These two serve a license that
 -- lists sending or receiving countries, without reading every row.
 create index if not exists matrix_corridors_sending_idx
   on public.matrix_corridors (dataset, sending);

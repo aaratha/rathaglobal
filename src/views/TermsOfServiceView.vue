@@ -4,15 +4,15 @@
       <div class="content-container">
         <p class="eyebrow">Legal</p>
         <h1 id="terms-title">Terms of Service</h1>
-        <p class="last-updated">Last updated: December 12, 2026</p>
+        <p class="last-updated">Last updated: December 18, 2026</p>
 
         <p>
           These Terms of Service ("Terms") govern your use of rathaglobal.com and any Ratha Global
           LLC ("Ratha Global," "we," "us," or "our") account, reports, or data you access through
-          it, including the Global Remittances Report, Global Remittances Report Pro, and the
-          Global Remittances Database (together, the "Products"). By creating an account or using
-          the site, you agree to these Terms. The Products are licensed, not sold; if a notice
-          accompanying a specific download differs from these Terms, these Terms prevail.
+          it, including the Global Remittances Report, Global Remittances Report Pro, and the Global
+          Remittances Database (together, the "Products"). By creating an account or using the site,
+          you agree to these Terms. The Products are licensed, not sold; if a notice accompanying a
+          specific download differs from these Terms, these Terms prevail.
         </p>
 
         <h2>Accounts</h2>
@@ -26,13 +26,13 @@
         <h2>Acceptable use</h2>
         <p>
           You agree not to misuse the site or its content: no scraping, crawling or automated bulk
-          downloading beyond what a Product's license allows, no reselling or redistributing
-          reports or data without our written permission, no attempting to access accounts or
-          content you haven't been granted access to, and no uploading any Product, or any part of
-          one, to an artificial-intelligence or machine-learning system, or using it to train,
-          fine-tune, test, evaluate or prompt such a system, or for text or data mining. We
-          expressly reserve our rights over text and data mining, including under Article 4(3) of
-          EU Directive 2019/790, to the extent applicable.
+          downloading beyond what a Product's license allows, no reselling or redistributing reports
+          or data without our written permission, no attempting to access accounts or content you
+          haven't been granted access to, and no uploading any Product, or any part of one, to an
+          artificial-intelligence or machine-learning system, or using it to train, fine-tune, test,
+          evaluate or prompt such a system, or for text or data mining. We expressly reserve our
+          rights over text and data mining, including under Article 4(3) of EU Directive 2019/790,
+          to the extent applicable.
         </p>
 
         <h2>Global Remittances Report, Open Access</h2>
@@ -67,13 +67,12 @@
         <p>
           A Professional or Enterprise license grants a limited, non-exclusive, non-transferable,
           non-sublicensable and revocable right to read and use the purchased edition of Global
-          Remittances Report Pro, including Insights and Regional Annexes where included in your
-          purchase, for your own internal purposes. Professional is limited to one named user, who
-          may keep and use the purchased edition without time limit. Enterprise permits up to 10
-          named users within one organization (named users may be reassigned); affiliated entities,
-          external advisers and contractors aren't included unless we expressly authorize them in
-          writing. A purchase covers only the edition(s) specified at purchase, not later editions
-          or updates.
+          Remittances Report Pro, including its annexes, for your own internal purposes.
+          Professional is limited to one named user, who may keep and use the purchased edition
+          without time limit. Enterprise permits up to 10 named users within one organization (named
+          users may be reassigned); affiliated entities, external advisers and contractors aren't
+          included unless we expressly authorize them in writing. A purchase covers only the
+          edition(s) specified at purchase, not later editions or updates.
         </p>
         <p>Except as we permit in writing, you may not, in whole or in part:</p>
         <ul>
@@ -97,9 +96,8 @@
           own work, with attribution, but reproducing or publishing full tables, charts, annexes or
           substantial excerpts - including for Enterprise subscribers - requires our prior written
           permission. Attribution: Source: Ratha, Dilip. 2026. "Remittances and Diaspora Finance in
-          a Fractured World: A Trillion Dollars and Rising." Global Remittances Report Pro,
-          December 2026 edition. Ratha Global, Washington, D.C. Used under license where
-          applicable.
+          a Fractured World: A Trillion Dollars and Rising." Global Remittances Report Pro, December
+          2026 edition. Ratha Global, Washington, D.C. Used under license where applicable.
         </p>
         <p>
           Your copy may carry marks identifying you as the licensed subscriber. Unauthorized sharing
@@ -128,12 +126,12 @@
         <p>
           You may analyze the Database and use it in internal reports and presentations available
           only to authorized users. Including Database extracts, charts, tables, forecasts or
-          licensed datasets in external publications, presentations, client deliverables or
-          services - including for Enterprise subscribers - requires our prior written permission,
-          and any authorized extract must stay within the scope of that permission and not
-          reproduce a substantial part of the Database. Required attribution for an authorized
-          extract: Source: Ratha Global, Global Remittances Database, December 2026 edition,
-          reproduced with permission.
+          licensed datasets in external publications, presentations, client deliverables or services
+          - including for Enterprise subscribers - requires our prior written permission, and any
+          authorized extract must stay within the scope of that permission and not reproduce a
+          substantial part of the Database. Required attribution for an authorized extract: Source:
+          Ratha Global, Global Remittances Database, December 2026 edition, reproduced with
+          permission.
         </p>
         <p>Except as we permit in writing, you may not, in whole or in part:</p>
         <ul>
@@ -142,7 +140,9 @@
             download it beyond what the licensed service itself enables, to anyone other than an
             authorized named user;
           </li>
-          <li>post or store it anywhere accessible to anyone other than an authorized named user;</li>
+          <li>
+            post or store it anywhere accessible to anyone other than an authorized named user;
+          </li>
           <li>
             use it, or substantial extracts, to build, update or support a database, index, model,
             product or service offered to third parties or that competes with us;

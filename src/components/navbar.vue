@@ -31,11 +31,18 @@ watch(
   () => closeMenu(),
 )
 
-// Logged out, SUBSCRIBE is the bar's one solid button and goes to
-// Publications, so there's no separate PUBLICATIONS link. Once logged in,
-// ACCOUNT takes over that slot (an account holder needn't be asked to
-// subscribe) and PUBLICATIONS comes back as an ordinary link.
-const ctaTo = computed(() => (user.value ? '/account' : '/publications'))
+// Logged out, SUBSCRIBE is the bar's one solid button: like the home
+// banner's "Get the full report", it opens Publications with the Pro report
+// put in the cart (?add=, see PublicationsView) at the Professional column.
+// Once logged in, ACCOUNT takes over that slot (an account holder needn't be
+// asked to subscribe). PUBLICATIONS is an ordinary link either way.
+const SUBSCRIBE_LINK = {
+  path: '/publications',
+  query: { add: 'grr-report' },
+  hash: '#professional',
+}
+const ctaTo = computed(() => (user.value ? '/account' : SUBSCRIBE_LINK))
+const ctaPrefetch = computed(() => (user.value ? '/account' : '/publications'))
 const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
 </script>
 
@@ -64,7 +71,9 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`"
         >
           <svg class="nav-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1" />
+            <path
+              d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1"
+            />
             <circle cx="9.5" cy="19.5" r="1.3" />
             <circle cx="16.5" cy="19.5" r="1.3" />
           </svg>
@@ -75,7 +84,7 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           :to="ctaTo"
           class="nav-subscribe"
           :class="{ 'nav-subscribe-cta': !user }"
-          @mouseenter="prefetchRoute(ctaTo)"
+          @mouseenter="prefetchRoute(ctaPrefetch)"
           ><span class="nav-subscribe-label">{{ ctaLabel }}</span
           ><span v-if="!user" class="nav-subscribe-arrow" aria-hidden="true"
             >&rarr;</span
@@ -92,7 +101,6 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         aria-label="Primary navigation"
       >
         <RouterLink
-          v-if="user"
           to="/publications"
           @mouseenter="prefetchRoute('/publications')"
           @click="closeMenu"
@@ -104,6 +112,7 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         <RouterLink to="/notes" @mouseenter="prefetchRoute('/notes')" @click="closeMenu"
           >NOTES</RouterLink
         >
+        <a href="/#about" @click="closeMenu">ABOUT</a>
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <!-- Phones only: there the masthead's LOG IN / LOG OUT is hidden to
              give the site title its row, so it lives here instead. -->
@@ -384,6 +393,54 @@ header {
 
 .nav-toggle[aria-expanded='true'] .nav-toggle-bar:nth-child(3) {
   transform: translateY(-7px) rotate(-45deg);
+}
+
+/* The desktop row (PUBLICATIONS ... CONTACT on the left, SUBSCRIBE / ACCOUNT and
+   the cart on the right) needs about 1200px at full size. Below that the
+   links shrink in two steps so the two sides don't overlap before the
+   phone menu takes over at 640px. */
+@media (min-width: 641px) and (max-width: 1200px) {
+  /* The first link's text stays in line with the wordmark. */
+  .nav-drawer-clip {
+    padding-left: calc(var(--masthead-inset) - 0.85rem);
+  }
+
+  .nav-drawer {
+    gap: 0.5rem;
+  }
+
+  .nav-drawer a {
+    padding: 0.75rem 0.85rem;
+    font-size: 1.25rem;
+  }
+
+  .nav-subscribe {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 940px) {
+  .nav-drawer-clip {
+    padding-left: calc(var(--masthead-inset) - 0.6rem);
+  }
+
+  .nav-drawer {
+    gap: 0;
+  }
+
+  .nav-drawer a {
+    padding: 0.75rem 0.6rem;
+    font-size: 1rem;
+  }
+
+  .nav-subscribe {
+    padding: 0.6rem 0.9rem;
+    font-size: 1rem;
+  }
+
+  .nav-cart {
+    margin-right: 0.25rem;
+  }
 }
 
 @media (max-width: 640px) {

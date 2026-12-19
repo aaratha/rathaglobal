@@ -51,6 +51,7 @@ function onClick() {
         <path d="M5 5l6 6M11 5l-6 6" />
       </svg>
     </span>
+    <span v-if="inCart" class="cart-toggle-note" aria-hidden="true">Added to cart</span>
   </button>
 </template>
 
@@ -64,11 +65,22 @@ function onClick() {
   height: 2.25rem;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: none;
+  border-radius: 0.55rem;
+  background: transparent;
   color: var(--color-terracotta);
   cursor: pointer;
-  transition: color 220ms ease;
+  transition:
+    color 220ms ease,
+    background-color 220ms ease;
+}
+
+/* The cart and its badge together lean up and to the right (the badge
+   sits off the cart's corner), so both move down and left a little to sit
+   centred in the button and on its in-cart square. `translate`, not
+   `transform`, so the hover scale still applies. */
+.cart-toggle-cart,
+.cart-toggle-badge {
+  translate: -2.5px 2.5px;
 }
 
 .cart-toggle-cart {
@@ -124,9 +136,42 @@ function onClick() {
   outline-offset: 2px;
 }
 
-/* In the cart: moss, with a check in the badge. */
+/* A small light note under the icon while the item is in the cart. Set
+   off the button's foot, so it takes no room in the row. */
+.cart-toggle-note {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 50%;
+  translate: -50% 0;
+  color: var(--color-text-soft);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: cart-toggle-note-in 220ms ease;
+}
+
+@keyframes cart-toggle-note-in {
+  from {
+    opacity: 0;
+    translate: -50% -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-toggle-note {
+    animation: none;
+  }
+}
+
+/* In the cart: moss, with a check in the badge, on a rounded square of
+   its own colour (which follows it to terracotta on the hover cross). */
 .cart-toggle-in {
   color: var(--color-moss);
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .cart-toggle-in .cart-toggle-plus {
