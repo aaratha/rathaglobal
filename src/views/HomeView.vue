@@ -751,8 +751,10 @@ section .highlight-title::after {
    intro and Audience. */
 .row-body-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
-  gap: 2rem 4rem;
+  /* The side column narrows with the window, so the two stay side by
+     side down to tablet width. */
+  grid-template-columns: minmax(0, 1fr) clamp(12rem, 24vw, 17rem);
+  gap: 2rem clamp(2rem, 4vw, 4rem);
   max-width: none;
 }
 
@@ -764,7 +766,7 @@ section .highlight-title::after {
   margin-top: 0;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 760px) {
   .row-body-split {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1048,7 +1050,7 @@ section .highlight-title::after {
   color: var(--color-terracotta);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 760px) {
   .who-sidebar {
     position: static;
     display: grid;
