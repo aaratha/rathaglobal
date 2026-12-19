@@ -1034,10 +1034,13 @@ section {
 }
 
 /* Header and notes span the page like the tier rows below and share
-   their inset: at least 6vw, and on wide screens enough to hold the
-   content to a centred 78rem column, the bands' colour still full width. */
+   their padding, the bands' colour still full width. */
 .publications-band {
-  --board-inset: max(2.5rem, 6vw, (100vw - 78rem) / 2);
+  /* One padding for every side of a band (--band-pad); on screens wide
+     enough, the sides grow past it to hold the content to a centred
+     84rem column. */
+  --band-pad: clamp(2.5rem, 8vw, 8.5rem);
+  --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
   --page-width: clamp(16rem, 22vw, 23rem);
   width: 100vw;
   margin-left: calc(50% - 50vw);
@@ -1068,7 +1071,7 @@ section {
    eyebrow so it stays on one line. */
 @media (max-width: 760px) {
   .publications-band {
-    --board-inset: 1.5rem;
+    --band-pad: 2rem;
   }
 }
 
@@ -1200,8 +1203,8 @@ section {
 /* Under the board, as one more row: its heading at the left inset like a
    tier's, the text in the items' column beside where the pages sit. */
 .publications-notes {
-  padding-top: 7.5rem;
-  padding-bottom: 6rem;
+  padding-top: var(--band-pad);
+  padding-bottom: var(--band-pad);
   border-top: 1px solid var(--rule);
 }
 
@@ -1299,7 +1302,11 @@ section {
 /* The tiers, edge to edge out of the page's text column, with no
    frame; their own side inset lines content up clear of the edges. */
 .product-board-track {
-  --board-inset: max(2.5rem, 6vw, (100vw - 78rem) / 2);
+  /* One padding for every side of a band (--band-pad); on screens wide
+     enough, the sides grow past it to hold the content to a centred
+     84rem column. */
+  --band-pad: clamp(2.5rem, 8vw, 8.5rem);
+  --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
   position: relative;
   width: 100vw;
   margin-top: 0;
@@ -1375,9 +1382,14 @@ section {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* At least as tall as the page beside it. */
-  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 15rem);
-  padding: 7.5rem var(--board-inset, 2.75rem) 7.5rem
+  /* At least as tall as the page beside it, and on any screen most of
+     the window's height, up to 60rem: a large, steady size for every
+     tier, its content centred in it. */
+  min-height: max(
+    calc(var(--header-space, 4rem) + var(--page-height) + 2 * var(--band-pad)),
+    clamp(36rem, 88vh, 60rem)
+  );
+  padding: var(--band-pad) var(--board-inset, 2.75rem) var(--band-pad)
     calc(var(--board-inset, 2.75rem) + var(--page-width) + 4rem);
 }
 
@@ -1385,7 +1397,7 @@ section {
    observeColumn). */
 .product-column-image {
   position: absolute;
-  top: calc(7.5rem + var(--header-space, 0px));
+  top: calc(var(--band-pad) + var(--header-space, 0px));
   left: var(--board-inset, 2.75rem);
   width: var(--page-width);
   height: var(--page-height);
@@ -1421,7 +1433,7 @@ section {
   .product-column-inner {
     display: block;
     min-height: 0;
-    padding: 5rem var(--board-inset, 2rem);
+    padding: var(--band-pad) var(--board-inset, 2rem);
   }
 
   .product-column-image {
@@ -1463,11 +1475,11 @@ section {
 
 @media (max-width: 760px) {
   .product-board-track {
-    --board-inset: 1.5rem;
+    --band-pad: 2rem;
   }
 
   .product-column-inner {
-    padding: 3.5rem var(--board-inset, 1.25rem);
+    padding: var(--band-pad) var(--board-inset, 1.25rem);
   }
 }
 
@@ -1588,6 +1600,12 @@ section {
   grid-column: 1;
   grid-row: span 2;
   border-top: 2px solid var(--color-terracotta);
+}
+
+/* Spanning both rows, this item is much taller than its text: keep its
+   price and cart just under the description rather than at its foot. */
+.product-item-exclusive .product-buy {
+  margin-top: 1.25rem;
 }
 
 .product-eyebrow {
