@@ -1737,15 +1737,15 @@ section {
 /* A row at the foot of the item, under a fine rule: the cart first,
    then a small divider and the price with its note under it. */
 .product-buy {
-  /* Two parts either side of the divider, the cart's a third and the
-     price's two thirds, each hugging the divider; together no wider than
-     22rem from the left (the rule above still runs the item's width), so
-     they spread a little on a wide item and close up on a narrow one. */
+  /* Two parts either side of the divider, the cart's the smaller, each
+     hugging the divider; together about half the item's width from the
+     left (13-22rem; the rule above still runs the item's width), so they
+     spread a little on a wide item and close up on a narrow one. */
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 2fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 2.5fr);
   align-items: center;
   gap: 0.85rem 1.25rem;
-  padding-right: max(0px, calc(100% - 22rem));
+  padding-right: max(0px, calc(100% - clamp(13rem, 55%, 22rem)));
   /* At the foot of the item, so prices and buttons line up across a row. */
   margin-top: auto;
   padding-top: 0.9rem;
