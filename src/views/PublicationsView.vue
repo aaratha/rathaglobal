@@ -353,7 +353,7 @@ async function buyNow(product: Product) {
 // Each tier's report page hangs beside its text, below the tier's
 // heading, at one size for every tier (CSS --page-width). The heading's
 // height varies (edition tabs can wrap), so measure it and pass it on as
-// --header-space for the page's top. Below 1100px the page is a small
+// --header-space for the page's top. Below 761px the page is a small
 // thumbnail beside the heading instead (CSS), and this isn't used.
 const pageObserver =
   typeof ResizeObserver === 'undefined'
@@ -370,8 +370,8 @@ const pageObserver =
         scheduleEqualize()
       })
 
-// On wide screens every tier's card is as tall as the tallest one, so the
-// three read as a set. Narrower, they stack at their own heights.
+// Each tier at its own height (the bands once matched the tallest, which
+// left the shorter ones mostly empty); this clears any height set before.
 let equalizeFrame = 0
 function scheduleEqualize() {
   if (!equalizeFrame) equalizeFrame = requestAnimationFrame(equalizeCards)
@@ -380,9 +380,6 @@ function equalizeCards() {
   equalizeFrame = 0
   const cards = [...tierEls.values()]
   cards.forEach((el) => (el.style.minHeight = ''))
-  if (!window.matchMedia('(min-width: 1101px)').matches) return
-  const tallest = Math.max(...cards.map((el) => el.offsetHeight))
-  cards.forEach((el) => (el.style.minHeight = `${tallest}px`))
 }
 
 function observeColumn(el: unknown) {
@@ -1039,11 +1036,13 @@ section {
   /* One padding for every side of a band (--band-pad); on screens wide
      enough, the sides grow past it to hold the content to a centred
      84rem column. */
-  --band-pad: clamp(2.5rem, 8vw, 8.5rem);
+  --band-pad: clamp(2rem, 4.5vw, 4.5rem);
+  --page-pad: clamp(2.5rem, 4.5vw, 4.5rem);
+  --page-left: clamp(2.5rem, 5vw, 5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
-  /* The report pages at a large, steady height: most of the window's
-     height (28-38rem), as long as that's no wider than 28vw. */
-  --page-width: min(28vw, calc(clamp(28rem, 64vh, 38rem) * 935 / 1210));
+  /* The tiers' report page size and inset (see .product-column-inner),
+     so the notes below line up with the tiers' items. */
+  --page-width: min(30vw, calc(clamp(24rem, 60vh, 36rem) * 935 / 1210));
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -1051,7 +1050,7 @@ section {
 }
 
 .publications-head {
-  padding-top: 3.5rem;
+  padding-top: 2.5rem;
 }
 
 /* Same small bold caps as the tier labels and the home banner's kicker. */
@@ -1098,7 +1097,7 @@ section {
 .publications-head-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
-  gap: 2rem 5rem;
+  gap: 2rem 4rem;
   margin-top: 1.5rem;
 }
 
@@ -1243,9 +1242,10 @@ section {
   max-width: 52rem;
 }
 
-@media (min-width: 1101px) {
+/* In line with the tiers' items, beside where their pages sit. */
+@media (min-width: 761px) {
   .publications-notes-body {
-    margin-left: calc(var(--page-width) + 4rem);
+    margin-left: calc(var(--page-left) + var(--page-width) + var(--band-pad) - var(--board-inset));
   }
 }
 
@@ -1307,7 +1307,9 @@ section {
   /* One padding for every side of a band (--band-pad); on screens wide
      enough, the sides grow past it to hold the content to a centred
      84rem column. */
-  --band-pad: clamp(2.5rem, 8vw, 8.5rem);
+  --band-pad: clamp(2rem, 4.5vw, 4.5rem);
+  --page-pad: clamp(2.5rem, 4.5vw, 4.5rem);
+  --page-left: clamp(2.5rem, 5vw, 5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
   position: relative;
   width: 100vw;
@@ -1379,19 +1381,19 @@ section {
 
 .product-column-inner {
   /* The report page, one size for every tier: large, most of the
-     window's height (30-44rem) as long as that's no wider than 30vw. It
-     sits close to the band's left, top and bottom edges, --page-pad in
-     from them; the band is at least that tall, and the text, with room
-     above and below, runs beside it. */
-  --page-pad: clamp(1.5rem, 2.5vw, 2.5rem);
-  --page-width: min(30vw, calc(clamp(30rem, 72vh, 44rem) * 935 / 1210));
+     window's height (24-36rem) as long as that's no wider than 30vw.
+     It sits --page-pad from the band's top and bottom edges and
+     --page-left from its left; the band is at least that tall, and the
+     text runs beside it, its items centred between the tier's name and
+     its bundle action. */
+  --page-width: min(30vw, calc(clamp(24rem, 60vh, 36rem) * 935 / 1210));
   --page-height: calc(var(--page-width) * 1210 / 935);
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: calc(var(--page-height) + 2 * var(--page-pad));
-  padding: min(var(--band-pad), 5rem) var(--band-pad) min(var(--band-pad), 5rem)
-    calc(var(--page-pad) + var(--page-width) + var(--band-pad));
+  padding: var(--band-pad) var(--band-pad) var(--band-pad)
+    calc(var(--page-left) + var(--page-width) + var(--band-pad));
 }
 
 /* The report page, by the band's left edge and centred on its height:
@@ -1400,7 +1402,7 @@ section {
 .product-column-image {
   position: absolute;
   top: calc(50% - var(--page-height) / 2);
-  left: var(--page-pad);
+  left: var(--page-left);
   width: var(--page-width);
   height: var(--page-height);
   margin: 0;
@@ -1431,7 +1433,7 @@ section {
 }
 
 /* Narrower: a small page thumbnail beside the heading instead. */
-@media (max-width: 1100px) {
+@media (max-width: 760px) {
   .product-column-inner {
     display: block;
     min-height: 0;
@@ -1521,15 +1523,14 @@ section {
   font-size: 0.7rem;
 }
 
-/* The tier's one loud action, at the foot of the card, with a quiet
-   line beside it on what the bundle covers. */
+/* The tier's one loud action, just under its items, with a quiet line
+   beside it on what the bundle covers. */
 .product-column-bundle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.5rem;
-  margin-top: auto;
-  padding-top: 1.75rem;
+  padding-top: 2rem;
 }
 
 .product-column-bundle .product-cta {
