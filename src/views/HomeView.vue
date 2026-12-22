@@ -1334,15 +1334,12 @@ section .highlight-title::after {
   mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
 }
 
-/* The hero's colours all come from the theme. The wash behind the text
+/* The hero's colours all come from the theme. The wash over the photo
    is a dark grey tinted with the theme's primary (on the default palette
-   a slate with a trace of blue); the text is the page colour lifted
-   toward white, the kicker the third colour, the button the accent.
-   Strong behind the text, a light shade by the cover. */
+   a slate with a trace of blue), strong on the left, a light shade by
+   the cover; the text sits on a pane of the page colour (below). */
 .hero {
   --hero-wash: color-mix(in srgb, var(--color-indigo) 30%, #2c2f31);
-  --hero-text: color-mix(in srgb, var(--color-paper) 55%, #fff);
-  --hero-kicker: color-mix(in srgb, var(--color-saffron) 80%, #fff);
 }
 
 .hero-scrim {
@@ -1367,7 +1364,6 @@ section .highlight-title::after {
    instead. */
 :global(html[data-theme-mode='dark'] .hero) {
   --hero-wash: color-mix(in srgb, var(--color-paper) 60%, #3a4044);
-  --hero-text: color-mix(in srgb, var(--color-ink) 85%, #fff);
 }
 
 .hero-text,
@@ -1388,30 +1384,38 @@ section .highlight-title::after {
 }
 
 /* Frosted glass behind the text, a rounded pane floating on the photo:
-   the photo blurred and greyed through a translucent pane of the wash, a
-   fine light edge all round, and a shadow like a macOS window's: a
-   hairline dark ring, a tight contact shadow and a wide soft one falling
-   mostly below, with a faint highlight along the top inside edge.
-   Without backdrop-filter, a denser pane instead. */
+   the photo blurred and softened through a translucent pane of the
+   site's own page colour, a fine light edge all round, and a shadow like
+   a macOS window's: a hairline dark ring, a tight contact shadow and a
+   wide soft one falling mostly below, with a faint highlight along the
+   top inside edge. Without backdrop-filter, a denser pane instead.
+   The pane is the page colour, so the text on it takes the page's own
+   colours (--hero-pane-*), not the light ones meant for the photo. */
+.hero {
+  --hero-pane-text: var(--color-ink);
+  --hero-pane-soft: var(--color-text-soft);
+  --hero-pane-kicker: var(--color-terracotta);
+}
+
 .hero-text {
-  border: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-paper) 70%, #fff);
   border-radius: 16px;
-  background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 92%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hero-text) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--hero-text) 6%, transparent),
-    0 0 0 0.5px rgba(0, 0, 0, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.2),
-    0 22px 70px 4px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #fff 12%, transparent),
+    0 0 0 0.5px rgba(0, 0, 0, 0.3),
+    0 2px 6px rgba(0, 0, 0, 0.18),
+    0 22px 70px 4px rgba(0, 0, 0, 0.4);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    /* The wash deepened toward black, so the pane reads darker than the
-       photo around it. */
-    background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 80%, transparent);
-    -webkit-backdrop-filter: blur(8px) saturate(0.6);
-    backdrop-filter: blur(8px) saturate(0.6);
+    /* Enough of the page colour that the text reads like it does on the
+       page, with the photo still showing softly through. */
+    background: color-mix(in srgb, var(--color-paper) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(0.8);
+    backdrop-filter: blur(14px) saturate(0.8);
   }
 }
 
@@ -1424,23 +1428,22 @@ section .highlight-title::after {
 
 .hero .hero-kicker {
   margin: 0 0 1rem;
-  color: var(--hero-kicker);
+  color: var(--hero-pane-kicker);
 }
 
 .hero h1 {
   max-width: 14.6em;
   margin: 0;
-  color: var(--hero-text);
+  color: var(--hero-pane-text);
   font-size: clamp(2rem, 2.9vw, 2.8rem);
   line-height: 1.1;
   text-wrap: balance;
-  text-shadow: 0 1px 18px rgba(14, 20, 24, 0.35);
 }
 
 .hero-sub {
   max-width: 32rem;
   margin: 1.4rem 0 0;
-  color: color-mix(in srgb, var(--hero-text) 86%, transparent);
+  color: var(--hero-pane-soft);
   font-size: clamp(1.1rem, 1.35vw, 1.3rem);
   line-height: 1.5;
 }
@@ -1518,12 +1521,12 @@ section .highlight-title::after {
 }
 
 .hero .text-link {
-  color: var(--hero-text);
+  color: var(--hero-pane-text);
 }
 
 .hero .text-link:hover,
 .hero .text-link:focus-visible {
-  color: var(--hero-kicker);
+  color: var(--hero-pane-kicker);
 }
 
 .hero-visual {
