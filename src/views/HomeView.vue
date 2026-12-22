@@ -1680,10 +1680,14 @@ section .highlight-title::after {
     min-height: 0;
   }
 
-  /* Still on the foot of the photo, with a strip of it showing above. */
+  /* Full width and standing on the foot of the photo, with a strip of
+     the photo showing above it; no side edges, as it meets the screen's. */
   .hero-text {
-    margin: 9rem 1.25rem 0;
+    align-self: end;
+    margin: 9rem 0 0;
     padding: 1.75rem 1.5rem 2rem;
+    border-left: 0;
+    border-right: 0;
   }
 
   .hero-visual {
