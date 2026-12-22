@@ -496,8 +496,8 @@ const latestPostDate = latestPostData.date
                 <span class="who-press-title">World Banker and His Cash Return Home</span>
               </span>
               <span class="who-press-desc">
-                Jason DeParle's March 2008 profile on his work bringing remittances into the global
-                development agenda.
+                Jason DeParle's March 2008 profile of Ratha's work mainstreaming remittances in the
+                global development agenda.
               </span>
             </a>
           </aside>
