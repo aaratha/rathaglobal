@@ -4,6 +4,7 @@ import { parseFrontmatter } from '../content/parseFrontmatter'
 import { useAuth } from '../composables/useAuth'
 import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
+import ThemeToggle from './theme-toggle.vue'
 
 const router = useRouter()
 const { user, signOut } = useAuth()
@@ -28,6 +29,17 @@ const featuredPostRaw = import.meta.glob('../content/posts/*.md', {
 const featuredPostTitle = parseFrontmatter(
   featuredPostRaw[`../content/posts/${featuredPostSlug}.md`] ?? '',
 ).data.title
+
+// The scrolling topic strip. Each topic links to its solutions page, the same
+// pages the red arrows on the homepage's Services panel open; the two without
+// a page yet have no `to`, and show as plain text until one is added.
+const TICKER_TOPICS: { label: string; to?: string }[] = [
+  { label: 'Remittances', to: '/solutions/remittances' },
+  { label: 'Diaspora Bonds', to: '/solutions/diaspora-finance' },
+  { label: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
+  { label: 'Credit Ratings' },
+  { label: 'Migration & Development' },
+]
 </script>
 
 <template>
@@ -83,6 +95,7 @@ const featuredPostTitle = parseFrontmatter(
           </nav>
         </div>
 
+        <ThemeToggle />
         <button v-if="user" type="button" class="masthead-login" @click="onSignOut">
           LOG OUT
         </button>
@@ -94,17 +107,21 @@ const featuredPostTitle = parseFrontmatter(
 
     <div class="eyebrow-marquee">
       <div class="eyebrow-track">
+        <!-- The second copy only fills the loop: hidden from assistive tech, so
+             its links are also kept out of the tab order. -->
         <p v-for="n in 2" :key="n" class="eyebrow" :aria-hidden="n === 2 || undefined">
-          Remittances
-          <span class="eyebrow-divider">&middot;</span>
-          Diaspora Bonds
-          <span class="eyebrow-divider">&middot;</span>
-          Structured Finance &amp; Guarantees
-          <span class="eyebrow-divider">&middot;</span>
-          Credit Ratings
-          <span class="eyebrow-divider">&middot;</span>
-          Migration &amp; Development
-          <span class="eyebrow-divider">&middot;</span>
+          <template v-for="topic in TICKER_TOPICS" :key="topic.label">
+            <RouterLink
+              v-if="topic.to"
+              :to="topic.to"
+              class="eyebrow-link"
+              :tabindex="n === 2 ? -1 : undefined"
+              @mouseenter="prefetchRoute(topic.to)"
+              >{{ topic.label }}</RouterLink
+            >
+            <template v-else>{{ topic.label }}</template>
+            {{ ' ' }}<span class="eyebrow-divider">&middot;</span>{{ ' ' }}
+          </template>
         </p>
       </div>
     </div>
@@ -200,6 +217,21 @@ const featuredPostTitle = parseFrontmatter(
   align-items: center;
   gap: 1.5rem;
   margin-right: 2rem;
+}
+
+/* The theme toggle (theme-toggle.vue) tucked in close beside LOG IN. It
+   takes no room in the row (positioned just off this box's left edge), so
+   it can never squeeze the title or wrap anything, at any width. */
+.masthead-right {
+  position: relative;
+}
+
+.masthead-right > .theme-toggle {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  margin-right: 0.35rem;
+  transform: translateY(-50%);
 }
 
 .masthead-columns {
@@ -347,7 +379,28 @@ const featuredPostTitle = parseFrontmatter(
 .eyebrow-track {
   display: flex;
   width: max-content;
-  animation: eyebrow-scroll 22s linear infinite;
+  /* About 40px a second (one loop is roughly 1230px). */
+  animation: eyebrow-scroll 31s linear infinite;
+}
+
+/* Hovering anywhere on the strip, or tabbing to one of its links, holds it
+   still so a topic can be read and clicked. */
+.eyebrow-marquee:hover .eyebrow-track,
+.eyebrow-marquee:focus-within .eyebrow-track {
+  animation-play-state: paused;
+}
+
+.eyebrow-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.eyebrow-link:hover,
+.eyebrow-link:focus-visible {
+  color: var(--color-terracotta);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 .eyebrow-track .eyebrow {
