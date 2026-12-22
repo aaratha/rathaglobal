@@ -4,6 +4,7 @@ import { parseFrontmatter } from '../content/parseFrontmatter'
 import { useAuth } from '../composables/useAuth'
 import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
+import ThemeToggle from './theme-toggle.vue'
 
 const router = useRouter()
 const { user, signOut } = useAuth()
@@ -94,6 +95,7 @@ const TICKER_TOPICS: { label: string; to?: string }[] = [
           </nav>
         </div>
 
+        <ThemeToggle />
         <button v-if="user" type="button" class="masthead-login" @click="onSignOut">
           LOG OUT
         </button>
@@ -215,6 +217,21 @@ const TICKER_TOPICS: { label: string; to?: string }[] = [
   align-items: center;
   gap: 1.5rem;
   margin-right: 2rem;
+}
+
+/* The theme toggle (theme-toggle.vue) tucked in close beside LOG IN. It
+   takes no room in the row (positioned just off this box's left edge), so
+   it can never squeeze the title or wrap anything, at any width. */
+.masthead-right {
+  position: relative;
+}
+
+.masthead-right > .theme-toggle {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  margin-right: 0.35rem;
+  transform: translateY(-50%);
 }
 
 .masthead-columns {

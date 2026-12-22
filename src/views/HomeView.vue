@@ -1478,17 +1478,27 @@ section .highlight-title::after {
 }
 
 /* Dark themes: their primary is light, so the card keeps the page
-   colour. */
-:global(html[data-theme-mode='dark']) .hero-card-indigo {
+   colour, whichever HERO_CARD is set to; and see the card's dark-theme
+   look below. */
+:global(html[data-theme-mode='dark'] .hero-card-indigo) {
   --hero-pane-text: var(--color-ink);
   --hero-pane-soft: var(--color-text-soft);
   --hero-pane-kicker: var(--color-terracotta);
 }
 
-:global(html[data-theme-mode='dark']) .hero-card-indigo .hero-text {
-  border-color: color-mix(in srgb, var(--color-paper) 70%, #fff);
+/* Dark themes, either card: a nearly solid plate of the dark page
+   colour, so a bright sky can't show through and turn it a muddy grey,
+   edged in the theme's own rule colour rather than a light line; and the
+   photo dimmed toward the page colour, so it doesn't glare against a
+   dark page. */
+:global(html[data-theme-mode='dark'] .hero .hero-text) {
+  border-color: var(--rule);
   border-top-color: var(--color-terracotta);
-  background: color-mix(in srgb, var(--color-paper) 78%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+}
+
+:global(html[data-theme-mode='dark'] .hero .hero-scrim) {
+  background: color-mix(in srgb, var(--color-paper) 42%, transparent);
 }
 
 /* Balanced wrapping shortens the lines but not the heading's box, so the
