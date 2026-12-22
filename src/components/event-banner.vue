@@ -86,8 +86,8 @@ const HEADLINE = 'Remittances Hit Record Highs in 2026; Outlook Uncertain for 20
 .event-banner-track {
   display: flex;
   width: max-content;
-  /* About 40px a second: six copies make a group roughly 3600px wide. */
-  animation: event-banner-scroll 90s linear infinite;
+  /* About 28px a second: six copies make a group roughly 3600px wide. */
+  animation: event-banner-scroll 130s linear infinite;
 }
 
 .event-banner-group {
