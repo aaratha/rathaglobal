@@ -4,7 +4,13 @@
 // contrast one (lib/themes.ts). Deliberately quiet: barely there until
 // hovered or focused. The choice is remembered in this browser.
 import { computed } from 'vue'
-import { DARK_THEME_ID, DEFAULT_THEME_ID, applyTheme, currentThemeId } from '../lib/themes'
+import {
+  DARK_THEME_ID,
+  DEFAULT_THEME_ID,
+  applyTheme,
+  currentThemeId,
+  darkNoticeOpen,
+} from '../lib/themes'
 
 const isDark = computed(() => currentThemeId.value === DARK_THEME_ID)
 const label = computed(() =>
@@ -12,7 +18,10 @@ const label = computed(() =>
 )
 
 function toggle() {
-  applyTheme(isDark.value ? DEFAULT_THEME_ID : DARK_THEME_ID)
+  const toDark = !isDark.value
+  applyTheme(toDark ? DARK_THEME_ID : DEFAULT_THEME_ID)
+  // Say so when it goes dark, in case the click was a slip.
+  darkNoticeOpen.value = toDark
 }
 </script>
 

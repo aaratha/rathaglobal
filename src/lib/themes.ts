@@ -200,6 +200,11 @@ const STORAGE_KEY = 'site-theme'
 /** The theme showing now. */
 export const currentThemeId = ref(DEFAULT_THEME_ID)
 
+/** Whether the note saying the dark theme is on is showing: opened when
+    the theme toggle switches to it (in case that was a slip), closed by
+    its ×, its "switch back" button, or switching back any other way. */
+export const darkNoticeOpen = ref(false)
+
 export function applyTheme(id: string) {
   const theme = THEMES.find((t) => t.id === id)
   if (!theme) return
