@@ -119,15 +119,21 @@ let ticking = false
 // the viewport to its bottom leaving at the top - wherever the hero starts
 // on the page and on every screen size. Read from the hero's live position
 // once per animation frame, so it stays right after fonts, images or a
-// resize move things; the photo overhangs the hero by 38% top and bottom
-// (.hero-bg), and moves at most 36% of the hero's height either way.
+// resize move things; the photo overhangs its frame by 38% top and bottom
+// (.hero-bg), and moves at most 36% of the frame's height either way. On
+// phones, where the photo is a band above the card, only 7% and 6%: a
+// bigger overhang would zoom the photo in to a single flag.
+const PHONE_QUERY = '(max-width: 760px)'
+
 function updateParallax() {
   ticking = false
   if (!heroEl.value || !heroBgEl.value) return
   const rect = heroEl.value.getBoundingClientRect()
+  const frame = heroBgEl.value.parentElement?.getBoundingClientRect().height ?? rect.height
+  const travel = window.matchMedia(PHONE_QUERY).matches ? 0.06 : 0.36
   const viewport = window.innerHeight || document.documentElement.clientHeight
   const progress = Math.max(0, Math.min(1, (viewport - rect.top) / (viewport + rect.height || 1)))
-  const offset = (progress - 0.5) * 2 * rect.height * 0.36
+  const offset = (progress - 0.5) * 2 * frame * travel
   heroBgEl.value.style.transform = `translate3d(0, ${offset}px, 0)`
 }
 
@@ -1455,6 +1461,7 @@ section .highlight-title::after {
    both read on the dark glass. */
 .hero-card-indigo {
   --hero-card-indigo: color-mix(in srgb, var(--color-indigo) 72%, #000);
+  --hero-card-solid: var(--hero-card-indigo);
   --hero-pane-text: var(--color-paper);
   --hero-pane-soft: color-mix(in srgb, var(--color-paper) 78%, var(--color-indigo));
   --hero-pane-kicker: color-mix(in srgb, var(--color-terracotta) 62%, #fff);
@@ -1481,6 +1488,7 @@ section .highlight-title::after {
    colour, whichever HERO_CARD is set to; and see the card's dark-theme
    look below. */
 :global(html[data-theme-mode='dark'] .hero-card-indigo) {
+  --hero-card-solid: var(--color-paper);
   --hero-pane-text: var(--color-ink);
   --hero-pane-soft: var(--color-text-soft);
   --hero-pane-kicker: var(--color-terracotta);
@@ -1680,14 +1688,41 @@ section .highlight-title::after {
     min-height: 0;
   }
 
-  /* Full width and standing on the foot of the photo, with a strip of
-     the photo showing above it; no side edges, as it meets the screen's. */
-  .hero-text {
-    align-self: end;
-    margin: 9rem 0 0;
-    padding: 1.75rem 1.5rem 2rem;
+  /* Phones: stacked like an article's lead, the photo as a band across
+     the top and the card a solid full-width block directly under it,
+     rather than a card covering most of a narrow photo. */
+  .hero {
+    --hero-band: clamp(12rem, 56vw, 18rem);
+  }
+
+  .hero-photo,
+  .hero-scrim,
+  .hero-grain {
+    bottom: auto;
+    height: var(--hero-band);
+  }
+
+  .hero-bg {
+    top: -7%;
+    bottom: -7%;
+  }
+
+  .hero .hero-text {
+    align-self: start;
+    margin: var(--hero-band) 0 0;
+    padding: 1.75rem 1.5rem 2.25rem;
     border-left: 0;
     border-right: 0;
+    border-bottom: 0;
+    /* Solid: there's no photo behind it here to frost. */
+    background: var(--hero-card-solid, var(--color-paper));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
   }
 
   .hero-visual {
