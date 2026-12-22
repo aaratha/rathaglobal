@@ -363,6 +363,13 @@ header {
   display: none;
 }
 
+/* The row holding the phone menu's LOG IN and theme toggle: hidden with
+   them on wider screens, where the masthead has its own (the phone rule
+   below, at the same specificity, shows it). */
+.nav-drawer-auth-row {
+  display: none;
+}
+
 .nav-toggle {
   display: none;
   flex-direction: column;
