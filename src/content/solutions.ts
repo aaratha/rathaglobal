@@ -296,7 +296,9 @@ export const solutions: Record<string, SolutionPage> = {
       {
         heading: 'Ratings uplift',
         bullets: [
-          { text: 'Structure future-flow securitizations that can be rated above the sovereign ceiling' },
+          {
+            text: 'Structure future-flow securitizations that can be rated above the sovereign ceiling',
+          },
           {
             text: 'Secure partial credit and political risk guarantees from development finance institutions',
           },
