@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
@@ -10,9 +9,11 @@ const HERO_BUTTONS = {
   free: 'Download the free edition',
 }
 
-// Shown when the buy button is hovered or focused.
+// Shown when the buy button is hovered or focused: a small label, then
+// the text.
+const HERO_BUY_TIP_TITLE = 'Global Remittances Report Pro (GRR Pro)'
 const HERO_BUY_TIP =
-  'Global Remittances Report Pro (GRR Pro): The subscriber edition of this report adds more data and analytical details on country outlooks, risks, and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings; potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
+  'The subscriber edition of this report adds more data and analytical details on country outlooks, risks, and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings; potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
 
 // The report cover on the banner's right. Off for now; set true to bring
 // it back (its styles are kept). The photo shows in its place.
@@ -30,6 +31,10 @@ const BUY_REPORT_LINK = {
   query: { add: 'grr-report' },
   hash: '#professional',
 }
+
+// The free link goes to the Open Access card on Publications, where the
+// free edition can be downloaded, rather than straight to the PDF.
+const FREE_REPORT_LINK = { path: '/publications', hash: '#open-access' }
 
 // The first highlight: the report's headline numbers, as the December 16
 // news release gives them (content/posts/remittances-hit-record-highs-2026.md
@@ -253,12 +258,18 @@ const latestPostDate = latestPostData.date
                 >{{ HERO_BUTTONS.buy }}</RouterLink
               >
               <span id="hero-buy-tip" role="tooltip" class="hero-tip">
-                <span class="hero-tip-box">{{ HERO_BUY_TIP }}</span>
+                <span class="hero-tip-box">
+                  <span class="hero-tip-title">{{ HERO_BUY_TIP_TITLE }}</span>
+                  <span class="hero-tip-text">{{ HERO_BUY_TIP }}</span>
+                </span>
               </span>
             </span>
-            <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
-              HERO_BUTTONS.free
-            }}</a>
+            <RouterLink
+              :to="FREE_REPORT_LINK"
+              class="text-link"
+              @mouseenter="prefetchRoute(FREE_REPORT_LINK.path)"
+              >{{ HERO_BUTTONS.free }}</RouterLink
+            >
           </div>
         </div>
       </div>
@@ -1549,15 +1560,40 @@ section .highlight-title::after {
   transition-delay: 0s;
 }
 
+/* In the site's own style, like the card it rises from: square, the
+   page colour, a terracotta rule along the top, and a small uppercase
+   label over the text. Always the page colour, whichever colour the card
+   is, so it reads as a note laid over it. */
 .hero-tip-box {
   display: block;
-  padding: 0.9rem 1.1rem;
-  border-radius: 6px;
+  padding: 1rem 1.2rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--color-terracotta);
+  border-radius: 0;
   background: var(--color-paper);
-  color: var(--color-ink);
-  font-size: 0.92rem;
-  line-height: 1.5;
-  box-shadow: 0 10px 28px rgba(14, 20, 24, 0.35);
+  color: var(--color-text-soft);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-align: left;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.12),
+    0 14px 36px rgba(14, 20, 24, 0.28);
+}
+
+.hero-tip-title {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--color-terracotta);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.hero-tip-text {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
