@@ -6,7 +6,7 @@ import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
-  buy: 'Get the full, PRO version',
+  buy: 'Get the full version',
   free: 'Download free version',
 }
 
@@ -17,6 +17,11 @@ const HERO_BUY_TIP =
 // The report cover on the banner's right. Off for now; set true to bring
 // it back (its styles are kept). The photo shows in its place.
 const SHOW_HERO_COVER = false
+
+// The colour of the card over the photo: 'paper', the page colour with
+// ink text, or 'indigo', the theme's primary with page-coloured text.
+// Dark themes always use the page colour, as their primary is light.
+const HERO_CARD: 'paper' | 'indigo' = 'indigo'
 
 // Publications with the Pro report put in the cart (?add=, see
 // PublicationsView) and scrolled to the Professional column.
@@ -109,15 +114,15 @@ let ticking = false
 // the viewport to its bottom leaving at the top - wherever the hero starts
 // on the page and on every screen size. Read from the hero's live position
 // once per animation frame, so it stays right after fonts, images or a
-// resize move things; the photo overhangs the hero by 14% top and bottom
-// (.hero-bg), and moves at most 12% of the hero's height either way.
+// resize move things; the photo overhangs the hero by 38% top and bottom
+// (.hero-bg), and moves at most 36% of the hero's height either way.
 function updateParallax() {
   ticking = false
   if (!heroEl.value || !heroBgEl.value) return
   const rect = heroEl.value.getBoundingClientRect()
   const viewport = window.innerHeight || document.documentElement.clientHeight
   const progress = Math.max(0, Math.min(1, (viewport - rect.top) / (viewport + rect.height || 1)))
-  const offset = (progress - 0.5) * 2 * rect.height * 0.12
+  const offset = (progress - 0.5) * 2 * rect.height * 0.36
   heroBgEl.value.style.transform = `translate3d(0, ${offset}px, 0)`
 }
 
@@ -222,11 +227,12 @@ const latestPostDate = latestPostData.date
 
 <template>
   <main class="page-content">
-    <section ref="heroEl" class="hero" aria-labelledby="hero-title">
+    <section ref="heroEl" :class="['hero', `hero-card-${HERO_CARD}`]" aria-labelledby="hero-title">
       <div class="hero-photo" aria-hidden="true">
         <div ref="heroBgEl" class="hero-bg" />
       </div>
       <div class="hero-scrim" aria-hidden="true" />
+      <div class="hero-grain" aria-hidden="true" />
       <div class="hero-text">
         <div class="hero-pane">
           <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
@@ -1307,57 +1313,54 @@ section .highlight-title::after {
 
 .hero-bg {
   position: absolute;
-  top: -14%;
-  bottom: -14%;
+  top: -38%;
+  bottom: -38%;
   left: 0;
   right: 0;
   background-image: url('/flags_on_sky.jpg');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  /* Close to natural colour at the right edge, though not quite: a muted
-     copy laid over it (::after, moving with it) covers the left and fades
-     out across the middle, so the colour comes up gradually toward the
-     right. */
-  filter: saturate(var(--hero-saturation-right, 0.9));
+  /* The photo as it is, unfiltered; only a faint even wash goes over it
+     (.hero-scrim). The frosted pane gives the text its contrast. */
   will-change: transform;
 }
 
-.hero-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: inherit;
-  /* Inside the photo's own filter, so the two multiply: about 0.55. */
-  filter: saturate(var(--hero-saturation-left, 0.6));
-  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
-  mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
-}
-
-/* The hero's colours all come from the theme. The wash over the photo
-   is a dark grey tinted with the theme's primary (on the default palette
-   a slate with a trace of blue), strong on the left, a light shade by
-   the cover; the text sits on a pane of the page colour (below). */
+/* The hero's colours all come from the theme: a dark grey tinted with
+   the theme's primary (on the default palette a slate with a trace of
+   blue), seen behind the photo until it loads and faintly over it after;
+   the text sits on a card (below). */
 .hero {
   --hero-wash: color-mix(in srgb, var(--color-indigo) 30%, #2c2f31);
 }
 
+/* A faint, even wash of that grey over the whole photo: a little darker,
+   with a trace of the theme's colour, but no gradient and no colour
+   change in the photo itself. */
 .hero-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  /* A dark wash over the whole photo, a little deeper toward the left
-   and the foot so the floating pane sits on a calmer ground; the pane
-   gives the text its contrast. */
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--hero-wash) 66%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 56%, transparent) 50%,
-      color-mix(in srgb, var(--hero-wash) 32%, transparent) 100%
-    ),
-    linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 22%, transparent), transparent 45%);
+  background: color-mix(in srgb, var(--hero-wash) 30%, transparent);
+}
+
+/* Fine monochrome noise, for the matte finish. */
+.hero {
+  --hero-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* A fine grain over the whole photo, so it and the wash read as one
+   near-matte surface rather than a glossy print. */
+.hero-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--hero-grain);
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.4;
 }
 
 /* Dark themes' primary is a light colour: draw the grey from their page
@@ -1377,20 +1380,23 @@ section .highlight-title::after {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  /* Floating over the photo, clear of every edge of the banner. */
-  margin: clamp(1.75rem, 5vh, 3.5rem) 0 clamp(1.75rem, 5vh, 3.5rem) clamp(2rem, 6vw, 5.5rem);
-  /* Only a little more room than the text needs, on any screen width. */
-  padding: 3.25rem 2.75rem 3.25rem clamp(1.75rem, 3.5vw, 3.25rem);
+  /* A caption plate standing on the foot of the photo, its left edge on
+     the masthead's (App.vue's --masthead-inset, so it lines up with the
+     logo), and only as tall as its text, so the photo stays open above it
+     and to the right. */
+  align-self: end;
+  margin: 0 0 0 max(2rem, 3.5vw);
+  padding: 3rem 3.25rem 3.25rem clamp(2rem, 3vw, 3rem);
 }
 
-/* Frosted glass behind the text, a rounded pane floating on the photo:
-   the photo blurred and softened through a translucent pane of the
-   site's own page colour, a fine light edge all round, and a shadow like
-   a macOS window's: a hairline dark ring, a tight contact shadow and a
-   wide soft one falling mostly below, with a faint highlight along the
-   top inside edge. Without backdrop-filter, a denser pane instead.
-   The pane is the page colour, so the text on it takes the page's own
-   colours (--hero-pane-*), not the light ones meant for the photo. */
+/* Frosted glass behind the text: the photo blurred and softened through
+   a translucent card of the site's own page colour (or indigo, below).
+   Square, like the rest of the site, with a terracotta rule along the
+   top that echoes the news banner's, a fine light edge at the sides, a
+   tight contact shadow and a wide soft drop shadow, and the same grain
+   as the photo, so the glass is near-matte. Without backdrop-filter, a
+   denser card instead. The text takes its colours from --hero-pane-*,
+   set for the card's colour. */
 .hero {
   --hero-pane-text: var(--color-ink);
   --hero-pane-soft: var(--color-text-soft);
@@ -1399,14 +1405,27 @@ section .highlight-title::after {
 
 .hero-text {
   border: 1px solid color-mix(in srgb, var(--color-paper) 70%, #fff);
-  border-radius: 16px;
+  border-top: 3px solid var(--color-terracotta);
+  border-bottom: 0;
+  border-radius: 0;
   background: color-mix(in srgb, var(--color-paper) 94%, transparent);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, #fff 12%, transparent),
-    0 0 0 0.5px rgba(0, 0, 0, 0.3),
-    0 2px 6px rgba(0, 0, 0, 0.18),
-    0 22px 70px 4px rgba(0, 0, 0, 0.4);
+    0 2px 6px rgba(0, 0, 0, 0.16),
+    0 22px 70px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* The pane's grain: under its text, blended into its own fill. */
+.hero-text::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--hero-grain);
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1417,6 +1436,48 @@ section .highlight-title::after {
     -webkit-backdrop-filter: blur(14px) saturate(0.8);
     backdrop-filter: blur(14px) saturate(0.8);
   }
+}
+
+/* The indigo card (HERO_CARD): the theme's primary taken a shade deeper
+   toward black, a little of the photo still showing through, with the
+   page colour for its text and a lightened terracotta for the kicker, so
+   both read on the dark glass. */
+.hero-card-indigo {
+  --hero-card-indigo: color-mix(in srgb, var(--color-indigo) 72%, #000);
+  --hero-pane-text: var(--color-paper);
+  --hero-pane-soft: color-mix(in srgb, var(--color-paper) 78%, var(--color-indigo));
+  --hero-pane-kicker: color-mix(in srgb, var(--color-terracotta) 62%, #fff);
+}
+
+.hero-card-indigo .hero-text {
+  border-color: color-mix(in srgb, var(--color-indigo) 75%, #fff);
+  border-top-color: var(--color-terracotta);
+  background: color-mix(in srgb, var(--hero-card-indigo) 97%, transparent);
+}
+
+/* Less grain on the dark glass, where it would grey the colour. */
+.hero-card-indigo .hero-text::before {
+  opacity: 0.1;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-card-indigo .hero-text {
+    background: color-mix(in srgb, var(--hero-card-indigo) 92%, transparent);
+  }
+}
+
+/* Dark themes: their primary is light, so the card keeps the page
+   colour. */
+:global(html[data-theme-mode='dark']) .hero-card-indigo {
+  --hero-pane-text: var(--color-ink);
+  --hero-pane-soft: var(--color-text-soft);
+  --hero-pane-kicker: var(--color-terracotta);
+}
+
+:global(html[data-theme-mode='dark']) .hero-card-indigo .hero-text {
+  border-color: color-mix(in srgb, var(--color-paper) 70%, #fff);
+  border-top-color: var(--color-terracotta);
+  background: color-mix(in srgb, var(--color-paper) 78%, transparent);
 }
 
 /* Balanced wrapping shortens the lines but not the heading's box, so the
@@ -1435,7 +1496,7 @@ section .highlight-title::after {
   max-width: 14.6em;
   margin: 0;
   color: var(--hero-pane-text);
-  font-size: clamp(2rem, 2.9vw, 2.8rem);
+  font-size: clamp(2.05rem, 3vw, 2.9rem);
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -1573,17 +1634,10 @@ section .highlight-title::after {
     min-height: 0;
   }
 
+  /* Still on the foot of the photo, with a strip of it showing above. */
   .hero-text {
-    margin: 1.25rem;
-    padding: 2.25rem 1.5rem 2rem;
-  }
-
-  .hero-scrim {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--hero-wash) 86%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 74%, transparent) 100%
-    );
+    margin: 9rem 1.25rem 0;
+    padding: 1.75rem 1.5rem 2rem;
   }
 
   .hero-visual {

@@ -70,7 +70,10 @@ const preview =
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 1.1rem 1.5rem 0.95rem;
+  /* Side padding, shared with the ticker so it can reach back out to the
+     banner's edges. */
+  --event-banner-pad-x: 1.5rem;
+  padding: 1.1rem var(--event-banner-pad-x) 0.95rem;
   border-bottom: 1px solid var(--color-terracotta);
   /* Solid, not a translucent tint: the vine has to stay hidden behind it.
      8% of the accent mixed into the page colour, so it follows the theme
@@ -130,19 +133,29 @@ const preview =
   color: var(--color-terracotta);
 }
 
-/* The window the preview scrolls through, with soft edges. */
+/* The window the preview scrolls through. It runs the banner's full
+   width, out through the side padding, so the text comes in and leaves at
+   the banner's own edges, softened there by a short fade. */
 .event-banner-ticker {
+  --event-banner-fade: 1.25rem;
   display: block;
   min-width: 0;
+  margin-inline: calc(-1 * var(--event-banner-pad-x));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent,
-    #000 2rem,
-    #000 calc(100% - 2rem),
+    #000 var(--event-banner-fade),
+    #000 calc(100% - var(--event-banner-fade)),
     transparent
   );
-  mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--event-banner-fade),
+    #000 calc(100% - var(--event-banner-fade)),
+    transparent
+  );
 }
 
 .event-banner-track {
@@ -160,10 +173,18 @@ const preview =
 
 .event-banner-detail {
   flex-shrink: 0;
-  padding-right: 5rem;
   color: var(--color-text-soft);
   font-size: 0.95rem;
   white-space: nowrap;
+}
+
+/* Each copy ends with a small dot, so the repeats run on as one line
+   instead of leaving a gap between them. Every copy has one, so the
+   groups stay identical and the loop stays seamless. */
+.event-banner-detail::after {
+  content: '\2022';
+  margin: 0 1.1rem;
+  color: var(--color-terracotta);
 }
 
 /* Reading the preview or reaching for the link stops the scroll. */
@@ -186,6 +207,7 @@ const preview =
    lines. */
 @media (prefers-reduced-motion: reduce) {
   .event-banner-ticker {
+    margin-inline: 0;
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -206,15 +228,19 @@ const preview =
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    padding-right: 0;
     white-space: normal;
+  }
+
+  .event-banner-detail::after {
+    content: none;
   }
 }
 
 @media (max-width: 640px) {
   .event-banner {
     gap: 0.45rem;
-    padding: 0.9rem 1.25rem 0.8rem;
+    --event-banner-pad-x: 1.25rem;
+    padding: 0.9rem var(--event-banner-pad-x) 0.8rem;
   }
 
   /* The label above the headline, so the headline keeps the full width. */
