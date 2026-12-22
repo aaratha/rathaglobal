@@ -30,14 +30,14 @@ const featuredPostTitle = parseFrontmatter(
 ).data.title
 
 // The scrolling topic strip. Each topic links to its solutions page, the same
-// pages the red arrows on the homepage's Services panel open; the two without
-// a page yet have no `to`, and show as plain text until one is added.
+// pages the red arrows on the homepage's Services panel open. A topic without
+// a `to` shows as plain text until it has a page.
 const TICKER_TOPICS: { label: string; to?: string }[] = [
   { label: 'Remittances', to: '/solutions/remittances' },
   { label: 'Diaspora Bonds', to: '/solutions/diaspora-finance' },
   { label: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
-  { label: 'Credit Ratings' },
-  { label: 'Migration & Development' },
+  { label: 'Credit Ratings', to: '/solutions/credit-ratings' },
+  { label: 'Migration & Development', to: '/solutions/migration-development' },
 ]
 </script>
 
