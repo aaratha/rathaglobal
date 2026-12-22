@@ -7,7 +7,7 @@ import { prefetchRoute } from '../utils/prefetchRoute'
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
   buy: 'Get the full version',
-  free: 'Download free, shorter version',
+  free: 'Download the free edition',
 }
 
 // Shown when the buy button is hovered or focused.
