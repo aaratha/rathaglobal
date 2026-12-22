@@ -1,23 +1,37 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+
+const HEADLINE = 'Remittances Hit Record Highs in 2026; Outlook Uncertain for 2027'
 </script>
 
 <template>
-  <RouterLink to="/notes/remittances-hit-record-highs-2026" class="event-banner">
-    <span class="event-banner-label">News Release</span>
-    <span class="event-banner-detail"
-      >Remittances Hit Record Highs in 2026; Outlook Uncertain for 2027&nbsp;&rarr;</span
-    >
+  <RouterLink
+    to="/notes/remittances-hit-record-highs-2026"
+    class="event-banner"
+    :aria-label="`News Release: ${HEADLINE}`"
+  >
+    <span class="event-banner-label" aria-hidden="true">News Release</span>
+    <!-- The headline scrolls as a ticker. The track is two identical groups
+         and slides by exactly one group's width, so the loop has no seam;
+         each group repeats the headline enough to be wider than any screen.
+         The copies are decorative: the link's aria-label carries the text. -->
+    <span class="event-banner-ticker" aria-hidden="true">
+      <span class="event-banner-track">
+        <span v-for="group in 2" :key="group" class="event-banner-group">
+          <span v-for="copy in 6" :key="copy" class="event-banner-detail"
+            >{{ HEADLINE }}&nbsp;&rarr;</span
+          >
+        </span>
+      </span>
+    </span>
   </RouterLink>
 </template>
 
 <style scoped>
 .event-banner {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: center;
-  gap: 0.5rem 1.25rem;
+  gap: 1.25rem;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--color-terracotta);
   /* Solid, not a translucent tint: the vine has to stay hidden behind it.
@@ -41,7 +55,6 @@ import { RouterLink } from 'vue-router'
   z-index: 5;
   color: var(--color-ink);
   text-decoration: none;
-  text-align: center;
   cursor: pointer;
 }
 
@@ -61,8 +74,79 @@ import { RouterLink } from 'vue-router'
   font-size: 0.95rem;
 }
 
+/* The window the headline scrolls through, with soft edges. */
+.event-banner-ticker {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+
+.event-banner-track {
+  display: flex;
+  width: max-content;
+  /* About 40px a second: six copies make a group roughly 3600px wide. */
+  animation: event-banner-scroll 90s linear infinite;
+}
+
+.event-banner-group {
+  display: flex;
+  flex-shrink: 0;
+}
+
 .event-banner-detail {
+  flex-shrink: 0;
+  padding-right: 4rem;
   font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+/* Reading the headline or reaching for the link stops the scroll. */
+.event-banner:hover .event-banner-track,
+.event-banner:focus-visible .event-banner-track {
+  animation-play-state: paused;
+}
+
+/* One full group has gone past when the track has moved half its width. */
+@keyframes event-banner-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* No motion: show a single, still headline. */
+@media (prefers-reduced-motion: reduce) {
+  .event-banner {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .event-banner-ticker {
+    flex: 0 1 auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .event-banner-track {
+    width: auto;
+    animation: none;
+  }
+
+  .event-banner-group:nth-child(2),
+  .event-banner-detail:nth-child(n + 2) {
+    display: none;
+  }
+
+  .event-banner-detail {
+    padding-right: 0;
+    white-space: normal;
+  }
 }
 
 @media (max-width: 640px) {

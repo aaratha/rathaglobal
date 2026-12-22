@@ -231,7 +231,7 @@ const latestPostDate = latestPostData.date
             Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
           </h1>
           <p class="hero-sub">
-            See the latest trends and forecasts on remittance flows, corridors, and costs for 218
+            Find the latest trends and forecasts on remittance flows, corridors, and costs for 218
             economies
           </p>
           <div class="hero-actions">
@@ -801,8 +801,9 @@ section .highlight-title::after {
 .service-name {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  /* The arrow sits just after its service name, not pushed to the far edge. */
+  justify-content: flex-start;
+  gap: 0.6rem;
   padding: 0.85rem 0;
   font-family: var(--font-serif);
   font-size: 1.15rem;
