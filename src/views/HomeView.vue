@@ -55,8 +55,8 @@ const SERVICES: { name: string; to?: string }[] = [
   { name: 'Remittances & Payments', to: '/solutions/remittances' },
   { name: 'Diaspora Bonds & Finance', to: '/solutions/diaspora-finance' },
   { name: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
-  { name: 'Credit Ratings' },
-  { name: 'Migration & Development' },
+  { name: 'Credit Ratings', to: '/solutions/credit-ratings' },
+  { name: 'Migration & Development', to: '/solutions/migration-development' },
 ]
 
 const CLIENTS = [

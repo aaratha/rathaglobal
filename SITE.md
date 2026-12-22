@@ -34,7 +34,7 @@ profile.
 | `/notes/:slug` | Note | Individual post page; a `pdf` front-matter field adds a Print button |
 | `/blog`, `/blog/:slug` | — | Redirect to `/notes` and `/notes/:slug` (old URLs) |
 | `/subscribe` | Subscribe | Global Remittances Report & Database: tiers, audience, author |
-| `/solutions/:slug` | Solutions | `remittances`, `diaspora-finance`, `structured-finance` |
+| `/solutions/:slug` | Solutions | `remittances`, `diaspora-finance`, `structured-finance`, `credit-ratings`, `migration-development` |
 | `/privacy`, `/terms` | Legal | Privacy Notice, Terms of Service |
 | `/login`, `/signup`, `/complete-profile` | Auth | Magic link, Google, Microsoft; signup collects name/company/country |
 | `/account`, `/account/purchases`, `/account/owned` | Account | Signed-in only |
