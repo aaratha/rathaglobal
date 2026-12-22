@@ -101,16 +101,12 @@ function contactMailto(title: string) {
 }
 
 /* Two newspaper columns (not a grid), so the categories read down the
-   first column and then the second, in the source documents' order. */
+   first column and then the second, in the source documents' order. Two
+   whenever each can be at least 17rem wide (down to about 600px, so on
+   tablets and narrow windows too), one on phones. */
 .solution-categories {
-  column-count: 2;
-  column-gap: 3rem;
-}
-
-@media (max-width: 1100px) {
-  .solution-categories {
-    column-count: 1;
-  }
+  columns: 17rem 2;
+  column-gap: clamp(2rem, 4vw, 3rem);
 }
 
 .solution-category {
