@@ -6,9 +6,13 @@ import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
-  buy: 'Get the full report',
+  buy: 'Get the full, PRO version',
   free: 'Download free version',
 }
+
+// Shown when the buy button is hovered or focused.
+const HERO_BUY_TIP =
+  'Global Remittances Report Pro (GRR Pro): The subscriber edition of this report adds more data and analytical details on country outlooks, risks, and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings; potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
 
 // The report cover on the banner's right. Off for now; set true to bring
 // it back (its styles are kept). The photo shows in its place.
@@ -39,7 +43,7 @@ const NEWS_RELEASE = {
 // The page's lists, kept here so the wording is easy to change.
 const SERVICES: { name: string; to?: string }[] = [
   { name: 'Remittances & Payments', to: '/solutions/remittances' },
-  { name: 'Diaspora Bonds & Nonresident Deposits', to: '/solutions/diaspora-finance' },
+  { name: 'Diaspora Bonds & Finance', to: '/solutions/diaspora-finance' },
   { name: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
   { name: 'Credit Ratings' },
   { name: 'Migration & Development' },
@@ -235,9 +239,17 @@ const latestPostDate = latestPostData.date
             economies
           </p>
           <div class="hero-actions">
-            <RouterLink :to="BUY_REPORT_LINK" class="button button-primary hero-buy">{{
-              HERO_BUTTONS.buy
-            }}</RouterLink>
+            <span class="hero-buy-wrap">
+              <RouterLink
+                :to="BUY_REPORT_LINK"
+                class="button button-primary hero-buy"
+                aria-describedby="hero-buy-tip"
+                >{{ HERO_BUTTONS.buy }}</RouterLink
+              >
+              <span id="hero-buy-tip" role="tooltip" class="hero-tip">
+                <span class="hero-tip-box">{{ HERO_BUY_TIP }}</span>
+              </span>
+            </span>
             <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
               HERO_BUTTONS.free
             }}</a>
@@ -1439,6 +1451,56 @@ section .highlight-title::after {
   align-items: center;
   gap: 1rem 2rem;
   margin-top: 2.25rem;
+}
+
+/* The description above the buy button, on hover or keyboard focus. The
+   tooltip's own bottom padding bridges the gap to the button, so moving
+   the pointer onto it doesn't close it. */
+.hero-buy-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-tip {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 3;
+  width: min(25rem, calc(100vw - 4rem));
+  padding-bottom: 0.7rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+
+.hero-buy-wrap:hover .hero-tip,
+.hero-buy-wrap:focus-within .hero-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.hero-tip-box {
+  display: block;
+  padding: 0.9rem 1.1rem;
+  border-radius: 6px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  box-shadow: 0 10px 28px rgba(14, 20, 24, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-tip {
+    transition: none;
+    transform: none;
+  }
 }
 
 .hero .hero-buy {
