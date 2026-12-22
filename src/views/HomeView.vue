@@ -38,11 +38,11 @@ const NEWS_RELEASE = {
 
 // The page's lists, kept here so the wording is easy to change.
 const SERVICES: { name: string; to?: string }[] = [
-  { name: 'Remittances, Payments, and Fintechs', to: '/solutions/remittances' },
-  { name: 'Diaspora Finances', to: '/solutions/diaspora-finance' },
+  { name: 'Remittances & Payments', to: '/solutions/remittances' },
+  { name: 'Diaspora Bonds & Nonresident Deposits', to: '/solutions/diaspora-finance' },
   { name: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
   { name: 'Credit Ratings' },
-  { name: 'Migration, Diasporas & Development' },
+  { name: 'Migration & Development' },
 ]
 
 const CLIENTS = [
