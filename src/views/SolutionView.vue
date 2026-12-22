@@ -102,10 +102,10 @@ function contactMailto(title: string) {
 
 /* Two newspaper columns (not a grid), so the categories read down the
    first column and then the second, in the source documents' order. Two
-   whenever each can be at least 17rem wide (down to about 600px, so on
-   tablets and narrow windows too), one on phones. */
+   whenever each can be at least 21rem wide (from about 790px, so on
+   tablets and narrow windows too), one below that. */
 .solution-categories {
-  columns: 17rem 2;
+  columns: 21rem 2;
   column-gap: clamp(2rem, 4vw, 3rem);
 }
 
