@@ -45,7 +45,7 @@ function toggle() {
   border: none;
   background: none;
   color: var(--color-ink);
-  opacity: 0.22;
+  opacity: 0.12;
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
