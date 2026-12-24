@@ -6,8 +6,8 @@ import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
-  buy: 'Get the full report',
-  free: 'Download free version',
+  buy: 'Get the Full Report',
+  free: 'Download Free Version',
 }
 
 // The report cover on the banner's right. Off for now; set true to bring
@@ -28,7 +28,7 @@ const BUY_REPORT_LINK = {
 const NEWS_RELEASE = {
   to: '/notes/remittances-hit-record-highs-2026',
   date: 'December 16, 2026',
-  title: 'Remittances hit record highs in 2026',
+  title: 'Remittances Hit Record Highs in 2026',
   figures: [
     { value: '$1.16tn', label: 'Worldwide in 2026, up 8.4%' },
     { value: '$910bn', label: 'To low- and middle-income countries, up 9.3%' },
@@ -57,15 +57,15 @@ const CLIENTS = [
 
 const HELP = [
   {
-    title: 'Facilitation of remittances and payments',
+    title: 'Facilitation of Remittances and Payments',
     text: 'Data and analytics, Global Remittances Report and databases, supporting the remittances and payments industry.',
   },
   {
-    title: 'Capital market access, stronger credit profiles, and credit enhancement',
+    title: 'Capital Market Access, Stronger Credit Profiles, and Credit Enhancement',
     text: 'Diaspora bonds, future-flow securitization and guarantees, blended finance, and co-funding; leveraging predictable cash flows such as remittances; where, when and how to issue, register and list bonds.',
   },
   {
-    title: 'Sovereign ratings',
+    title: 'Sovereign Ratings',
     text: 'Models to estimate shadow sovereign ratings where none exist or are outdated.',
   },
   {
@@ -274,7 +274,7 @@ const latestPostDate = latestPostData.date
               <span class="lead-figure-label">{{ figure.label }}</span>
             </li>
           </ul>
-          <span class="text-link highlight-cta">Read the newest release</span>
+          <span class="text-link highlight-cta">Read the Newest Release</span>
         </RouterLink>
 
         <RouterLink
@@ -376,7 +376,7 @@ const latestPostDate = latestPostData.date
     <section class="row row-stacked band-1" aria-labelledby="help-title">
       <div class="row-inner">
         <header class="row-head">
-          <h2 id="help-title" class="row-title">How we can help</h2>
+          <h2 id="help-title" class="row-title">How We Can Help</h2>
           <p class="row-sublabel">For governments, markets and the industry</p>
         </header>
         <div class="row-body row-body-full">
@@ -390,7 +390,7 @@ const latestPostDate = latestPostData.date
             <div class="data-feature-text">
               <p class="eyebrow">Data and analytics</p>
               <h3 class="data-feature-title">
-                Authoritative data on remittance flows and diaspora savings
+                Authoritative Data on Remittance Flows and Diaspora Savings
               </h3>
               <p>
                 Time-series and bilateral data for 200 countries, Global Finance Factsheets for
@@ -401,7 +401,7 @@ const latestPostDate = latestPostData.date
                 to="/publications"
                 class="text-link"
                 @mouseenter="prefetchRoute('/publications')"
-                >See the report and databases</RouterLink
+                >See the Report and Databases</RouterLink
               >
             </div>
             <figure class="data-feature-figure">
@@ -425,7 +425,7 @@ const latestPostDate = latestPostData.date
     <section id="who-we-are" class="row row-stacked" aria-labelledby="who-title">
       <div class="row-inner">
         <header class="row-head">
-          <h2 id="who-title" class="row-title">Who we are</h2>
+          <h2 id="who-title" class="row-title">Who We Are</h2>
           <p class="row-sublabel">Founded by Dilip Ratha</p>
         </header>
         <div class="row-body row-body-split">
@@ -522,7 +522,7 @@ const latestPostDate = latestPostData.date
               href="https://scholar.google.com/citations?user=9Y4tm18AAAAJ&hl=en"
               target="_blank"
               rel="noopener"
-              >Research and policy resources</a
+              >Research and Policy Resources</a
             >
             <RouterLink class="text-link" to="/notes" @mouseenter="prefetchRoute('/notes')"
               >Notes</RouterLink
@@ -542,7 +542,7 @@ const latestPostDate = latestPostData.date
           <ul class="contact-grid">
             <li>
               <h3 class="help-title">
-                <RouterLink to="/publications">Subscribe to data &amp; reports</RouterLink>
+                <RouterLink to="/publications">Subscribe to Data &amp; Reports</RouterLink>
               </h3>
               <p>
                 Regular and customized data, reports, analysis, projections and strategic briefs
@@ -550,14 +550,14 @@ const latestPostDate = latestPostData.date
               </p>
             </li>
             <li>
-              <h3 class="help-title">Book a consultation</h3>
+              <h3 class="help-title">Book a Consultation</h3>
               <p>
                 Reach out for advisory work on remittances, diaspora bonds, structured finance, and
                 guarantees.
               </p>
             </li>
             <li>
-              <h3 class="help-title">Media and speaking requests</h3>
+              <h3 class="help-title">Media and Speaking Requests</h3>
               <p>Contact Dilip Ratha for keynote presentations or media interviews.</p>
             </li>
           </ul>

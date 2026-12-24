@@ -72,7 +72,7 @@ async function onDeleteAccount() {
     <section aria-labelledby="account-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="account-title">Your account</h1>
+        <h1 id="account-title">Your Account</h1>
         <p v-if="user">Logged in as {{ user.email }}</p>
 
         <nav class="account-links" aria-label="Account sections">
@@ -85,12 +85,12 @@ async function onDeleteAccount() {
             <span class="account-link-desc">Access the reports and data you own.</span>
           </RouterLink>
           <RouterLink to="/publications" class="account-link">
-            <span class="account-link-title">Browse publications</span>
+            <span class="account-link-title">Browse Publications</span>
             <span class="account-link-desc">See what's available to purchase.</span>
           </RouterLink>
         </nav>
 
-        <button type="button" class="button" @click="onSignOut">Log out</button>
+        <button type="button" class="button" @click="onSignOut">Log Out</button>
 
         <div class="account-delete">
           <button
@@ -99,11 +99,11 @@ async function onDeleteAccount() {
             class="account-delete-link"
             @click="openDeleteConfirm"
           >
-            Delete your account
+            Delete Your Account
           </button>
 
           <form v-else class="account-delete-panel" @submit.prevent="onDeleteAccount">
-            <h2 class="account-delete-title">Delete your account</h2>
+            <h2 class="account-delete-title">Delete Your Account</h2>
             <p>
               This permanently deletes your account and profile, and you will lose access to every
               report and dataset in it, including anything you bought. It can't be undone. We keep
@@ -126,7 +126,7 @@ async function onDeleteAccount() {
             <p v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</p>
             <div class="account-delete-actions">
               <button type="submit" class="button account-delete-confirm" :disabled="!canDelete">
-                {{ deleting ? 'Deleting…' : 'Delete my account' }}
+                {{ deleting ? 'Deleting…' : 'Delete My Account' }}
               </button>
               <button
                 type="button"

@@ -43,7 +43,7 @@ function contactMailto(title: string) {
       <section class="row row-stacked band-1" aria-labelledby="solution-what-title">
         <div class="row-inner">
           <header class="row-head">
-            <h2 id="solution-what-title" class="row-title">What we do</h2>
+            <h2 id="solution-what-title" class="row-title">What We Do</h2>
             <p class="row-sublabel">{{ solution.categories.length }} areas of work</p>
           </header>
           <div class="row-body solution-body">
@@ -68,7 +68,7 @@ function contactMailto(title: string) {
       <section class="row row-stacked" aria-labelledby="solution-contact-title">
         <div class="row-inner">
           <header class="row-head">
-            <h2 id="solution-contact-title" class="row-title">Get in touch</h2>
+            <h2 id="solution-contact-title" class="row-title">Get in Touch</h2>
             <p class="row-sublabel">contact@rathaglobal.com</p>
           </header>
           <div class="row-body">
@@ -76,7 +76,7 @@ function contactMailto(title: string) {
             <a
               class="button button-primary solution-contact-button"
               :href="contactMailto(solution.title)"
-              >Contact us</a
+              >Contact Us</a
             >
           </div>
         </div>
@@ -86,9 +86,9 @@ function contactMailto(title: string) {
     <section v-else class="row page-head" aria-labelledby="solution-not-found-title">
       <div class="row-inner">
         <div>
-          <h1 id="solution-not-found-title">Solution not found</h1>
+          <h1 id="solution-not-found-title">Solution Not Found</h1>
           <p class="lede">This page may have been moved or removed.</p>
-          <RouterLink class="text-link" to="/">Back to home</RouterLink>
+          <RouterLink class="text-link" to="/">Back to Home</RouterLink>
         </div>
       </div>
     </section>

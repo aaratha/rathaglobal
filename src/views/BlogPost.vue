@@ -48,8 +48,8 @@ const pressReleaseSlugs = new Set(
 
 const backLink = computed(() =>
   pressReleaseSlugs.has(String(route.params.slug))
-    ? { to: '/media', label: 'All media' }
-    : { to: '/notes', label: 'All notes' },
+    ? { to: '/media', label: 'All Media' }
+    : { to: '/notes', label: 'All Notes' },
 )
 
 const loadPost = async (slug: string) => {
@@ -237,9 +237,9 @@ watch(
         <p v-if="loading" aria-live="polite">Loading&hellip;</p>
 
         <div v-else-if="notFound">
-          <h2>Post not found</h2>
+          <h2>Post Not Found</h2>
           <p>This post may have been moved or removed.</p>
-          <RouterLink to="/notes">Back to notes</RouterLink>
+          <RouterLink to="/notes">Back to Notes</RouterLink>
         </div>
 
         <article v-else-if="post">

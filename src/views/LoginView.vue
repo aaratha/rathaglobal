@@ -60,7 +60,7 @@ async function onOAuth(provider: OAuthProvider) {
     <section aria-labelledby="login-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="login-title">Log in</h1>
+        <h1 id="login-title">Log In</h1>
 
         <div class="oauth-buttons">
           <button
@@ -76,7 +76,7 @@ async function onOAuth(provider: OAuthProvider) {
         <p class="auth-divider"><span>or</span></p>
 
         <div v-if="magicLinkSent" class="link-sent" role="status">
-          <p class="link-sent-title">Check your email</p>
+          <p class="link-sent-title">Check Your Email</p>
           <p>
             We sent a sign-in link to <strong>{{ email }}</strong>. Open it to log in. The link
             works once and expires soon.
@@ -87,7 +87,7 @@ async function onOAuth(provider: OAuthProvider) {
             normally.
           </p>
           <button type="button" class="link-sent-retry" @click="magicLinkSent = false">
-            Use a different email
+            Use a Different Email
           </button>
         </div>
         <form v-else class="auth-form" @submit.prevent="onSubmit">
@@ -97,7 +97,7 @@ async function onOAuth(provider: OAuthProvider) {
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
           <button type="submit" class="button auth-submit" :disabled="submitting">
-            {{ submitting ? 'Sending…' : 'Email me a magic link' }}
+            {{ submitting ? 'Sending…' : 'Email Me a Magic Link' }}
           </button>
         </form>
 

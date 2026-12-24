@@ -74,7 +74,7 @@ const loggedIn = computed(() => Boolean(user.value))
     <section aria-labelledby="invite-title">
       <div class="content-container">
         <p class="eyebrow">Invite</p>
-        <h1 id="invite-title">Claim your access</h1>
+        <h1 id="invite-title">Claim Your Access</h1>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
@@ -92,7 +92,7 @@ const loggedIn = computed(() => Boolean(user.value))
               License number: <strong>{{ claimed.license_number }}</strong>
             </p>
             <RouterLink to="/account/owned" class="button product-cta"
-              >Go to your products</RouterLink
+              >Go to Your Products</RouterLink
             >
           </template>
 
@@ -108,15 +108,15 @@ const loggedIn = computed(() => Boolean(user.value))
             <template v-else-if="!loggedIn">
               <p>Log in or create an account to claim it.</p>
               <p class="invite-actions">
-                <RouterLink :to="loginPath" class="button product-cta">Log in</RouterLink>
+                <RouterLink :to="loginPath" class="button product-cta">Log In</RouterLink>
                 <RouterLink :to="signupPath" class="button product-secondary-cta"
-                  >Create an account</RouterLink
+                  >Create an Account</RouterLink
                 >
               </p>
             </template>
             <template v-else>
               <button type="button" class="button product-cta" :disabled="claiming" @click="claim">
-                {{ claiming ? 'Claiming…' : 'Claim this invite' }}
+                {{ claiming ? 'Claiming…' : 'Claim This Invite' }}
               </button>
               <p v-if="claimError" class="form-error" role="alert">{{ claimError }}</p>
             </template>

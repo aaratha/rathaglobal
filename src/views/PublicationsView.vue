@@ -827,14 +827,14 @@ const columns = computed(() =>
                                 :to="`/publications/${product.slug}`"
                                 class="button product-item-cta"
                               >
-                                Preview &amp; download
+                                Preview &amp; Download
                               </RouterLink>
                               <RouterLink
                                 v-else-if="isOwned(product.id)"
                                 to="/account/owned"
                                 class="product-text-link"
                               >
-                                View in your account<span
+                                View in Your Account<span
                                   class="product-text-link-arrow"
                                   aria-hidden="true"
                                   >&nbsp;&rarr;</span
@@ -882,7 +882,7 @@ const columns = computed(() =>
                                       @click="buyNow(product)"
                                     >
                                       {{
-                                        buying === product.slug ? 'Starting checkout…' : 'Buy now'
+                                        buying === product.slug ? 'Starting checkout…' : 'Buy Now'
                                       }}
                                     </button>
                                     <CartToggle
@@ -898,7 +898,7 @@ const columns = computed(() =>
                                 to="/signup"
                                 class="product-text-link"
                               >
-                                Sign up for free access<span
+                                Sign Up for Free Access<span
                                   class="product-text-link-arrow"
                                   aria-hidden="true"
                                   >&nbsp;&rarr;</span
@@ -931,7 +931,7 @@ const columns = computed(() =>
                                   :to="{ path: '/signup', query: { redirect: '/publications' } }"
                                   class="product-text-link"
                                 >
-                                  Sign up<span class="product-text-link-arrow" aria-hidden="true"
+                                  Sign Up<span class="product-text-link-arrow" aria-hidden="true"
                                     >&nbsp;&rarr;</span
                                   >
                                 </RouterLink>
@@ -948,7 +948,7 @@ const columns = computed(() =>
                           rel="noopener"
                           class="button product-cta"
                         >
-                          Download the report
+                          Download the Report
                         </a>
                       </div>
                       <div v-else-if="loading" class="product-column-bundle" aria-hidden="true">
@@ -960,7 +960,7 @@ const columns = computed(() =>
                           to="/account/owned"
                           class="product-text-link"
                         >
-                          View in your account<span
+                          View in Your Account<span
                             class="product-text-link-arrow"
                             aria-hidden="true"
                             >&nbsp;&rarr;</span
@@ -978,14 +978,14 @@ const columns = computed(() =>
                           :disabled="buying === column.bundle.slug"
                           @click="buyNow(column.bundle)"
                         >
-                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
+                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy Bundle' }}
                         </button>
                         <RouterLink
                           v-else-if="cart.has(column.bundle.slug)"
                           to="/cart"
                           class="button product-cta"
                         >
-                          In cart · view cart
+                          In Cart · View Cart
                         </RouterLink>
                         <button
                           v-else
@@ -993,7 +993,7 @@ const columns = computed(() =>
                           class="button product-cta"
                           @click="addToCart(column.bundle)"
                         >
-                          Add bundle to cart
+                          Add Bundle to Cart
                         </button>
                         <p class="product-column-bundle-note">
                           Bundles everything above.{{
@@ -1010,7 +1010,7 @@ const columns = computed(() =>
 
           <div class="publications-band publications-notes">
             <div class="publications-notes-heading">
-              <h2 class="publications-notes-title">Custom work</h2>
+              <h2 class="publications-notes-title">Custom Work</h2>
               <p class="publications-notes-sublabel">Priced on request</p>
             </div>
             <div class="publications-notes-body">
@@ -1022,7 +1022,7 @@ const columns = computed(() =>
               <a
                 href="mailto:contact@rathaglobal.com?subject=Custom%20work"
                 class="product-text-link"
-                >Ask about custom work<span class="product-text-link-arrow" aria-hidden="true"
+                >Ask About Custom Work<span class="product-text-link-arrow" aria-hidden="true"
                   >&nbsp;&rarr;</span
                 ></a
               >
