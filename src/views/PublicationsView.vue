@@ -2054,11 +2054,17 @@ button.product-item-cta:disabled {
     flex-basis: 100%;
   }
 
-  /* An item's price at the left and its cart (and Buy now) at the right
-     edge, across the item's width, instead of both bunched at the left. */
+  /* An item's price, then its cart (and Buy now) just after it.
+     No rule of its own above them: next to the rules between items it
+     read as the divider to the next item, so the price looked like the
+     start of the item below. */
   .product-buy {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 1.5rem;
+    padding-top: 0.35rem;
     padding-right: 0;
+    border-top: none;
   }
 
   .product-price {
@@ -2068,6 +2074,7 @@ button.product-item-cta:disabled {
 
   .product-actions {
     order: 0;
+    justify-content: flex-start;
   }
 
   /* A thin rule between a tier's items, the one Enterprise's items
