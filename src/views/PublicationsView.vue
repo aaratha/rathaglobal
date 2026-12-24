@@ -7,6 +7,7 @@ import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
 import { CURRENT_EDITION_ID, TIERS, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
+import { goToCheckout } from '../lib/checkoutRedirect'
 import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
 import { splitName } from '../lib/productName'
@@ -370,7 +371,7 @@ async function buyNow(product: Product) {
       "We couldn't start checkout. Please try again, or email contact@rathaglobal.com."
     return
   }
-  window.location.href = data.url
+  goToCheckout(data.url)
 }
 
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
@@ -840,8 +841,8 @@ const columns = computed(() =>
                                   >&nbsp;&rarr;</span
                                 >
                               </RouterLink>
-                              <!-- On sale online: the live price, Buy now (or sign up to buy,
-                         signed out), and the cart as the other way to buy it. -->
+                              <!-- On sale online: the live price and the cart, which is where
+                         it's bought (Check Out). -->
                               <!-- Its live price is still on the way. -->
                               <div v-else-if="priceLoading(product)" class="product-buy">
                                 <p class="product-price" aria-label="Loading price">
@@ -874,17 +875,6 @@ const columns = computed(() =>
                                     </template>
                                   </p>
                                   <div class="product-actions">
-                                    <button
-                                      v-if="user"
-                                      type="button"
-                                      class="button product-item-cta product-buy-now"
-                                      :disabled="buying === product.slug"
-                                      @click="buyNow(product)"
-                                    >
-                                      {{
-                                        buying === product.slug ? 'Starting checkout…' : 'Buy Now'
-                                      }}
-                                    </button>
                                     <CartToggle
                                       :in-cart="cart.has(product.slug)"
                                       :name="product.name"
@@ -1926,30 +1916,6 @@ section {
   order: -1;
 }
 
-/* Buy now: a small solid button with no border, quieter than the tier's
-   terracotta bundle action and in the same small-caps type as the tabs. */
-.product-item-cta.product-buy-now {
-  margin: 0;
-  padding: 0.6rem 1.1rem;
-  border: 0;
-  background: var(--color-indigo);
-  color: var(--color-on-accent);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  transition: background-color 180ms ease;
-}
-
-.product-item-cta.product-buy-now:hover,
-.product-item-cta.product-buy-now:focus-visible {
-  border: 0;
-  background: var(--color-indigo-deep);
-  color: var(--color-on-accent);
-}
-
 /* Not sold online: the same slot as a price, but quieter. */
 .product-price-request {
   color: var(--color-indigo);
@@ -1978,10 +1944,10 @@ section {
   background: var(--color-terracotta-deep);
 }
 
-/* Per-item actions (Buy now / Preview & download) - plain .button
-   (paper/indigo, brass border, content-width) rather than product-cta's
-   solid terracotta fill, so an item's own purchase reads as a smaller,
-   quieter choice than buying the whole column's bundle. */
+/* Per-item actions (Preview & download) - plain .button (paper/indigo,
+   brass border, content-width) rather than product-cta's solid
+   terracotta fill, so they read as smaller, quieter choices than the
+   column's bundle. */
 .product-item-cta {
   align-self: flex-start;
   margin-top: 0.3rem;

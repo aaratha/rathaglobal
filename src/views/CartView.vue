@@ -8,6 +8,7 @@ import { useCart } from '../composables/useCart'
 import { fetchLivePrice, formatCents, type LivePrice } from '../lib/livePrices'
 import { TIERS, editionLabel, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import EditionTabs from '../components/edition-tabs.vue'
+import { goToCheckout } from '../lib/checkoutRedirect'
 
 // The cart, in two parts:
 //   Buy now        - items sold online (product-price returns a price for
@@ -217,7 +218,7 @@ async function checkout() {
       body?.error || `We couldn't start checkout. Please try again, or email ${CONTACT_EMAIL}.`
     return
   }
-  window.location.href = data.url
+  goToCheckout(data.url)
 }
 
 const requestMailto = computed(() => {
