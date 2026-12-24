@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { marked } from 'marked'
 import { setMeta } from '../composables/useMeta'
@@ -29,6 +29,28 @@ const allPosts = import.meta.glob('../content/posts/*.md', {
   query: '?raw',
   import: 'default',
 }) as Record<string, () => Promise<string>>
+
+// A press release published as a post (its src/content/press/ entry's url
+// names this post, as on the Notes index) is reached from Media, so its
+// back link goes there rather than to Notes.
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+const pressReleaseSlugs = new Set(
+  Object.values(rawPressReleases)
+    .map((raw) => String(parseFrontmatter(raw).data.url ?? ''))
+    .map((url) => url.match(/^\/(?:notes|blog)\/([^/?#]+)/)?.[1] ?? '')
+    .filter((slug) => slug !== ''),
+)
+
+const backLink = computed(() =>
+  pressReleaseSlugs.has(String(route.params.slug))
+    ? { to: '/media', label: 'All Media' }
+    : { to: '/notes', label: 'All Notes' },
+)
 
 const loadPost = async (slug: string) => {
   loading.value = true
@@ -184,7 +206,7 @@ watch(
       <div class="post-container">
         <div class="post-meta">
           <p class="back-link">
-            <RouterLink to="/notes">All notes</RouterLink>
+            <RouterLink :to="backLink.to">{{ backLink.label }}</RouterLink>
           </p>
 
           <p v-if="post" class="post-actions">
@@ -215,9 +237,9 @@ watch(
         <p v-if="loading" aria-live="polite">Loading&hellip;</p>
 
         <div v-else-if="notFound">
-          <h2>Post not found</h2>
+          <h2>Post Not Found</h2>
           <p>This post may have been moved or removed.</p>
-          <RouterLink to="/notes">Back to notes</RouterLink>
+          <RouterLink to="/notes">Back to Notes</RouterLink>
         </div>
 
         <article v-else-if="post">
@@ -591,6 +613,23 @@ watch(
 
 .prose :deep(tr:last-child td) {
   border-bottom: 2px solid var(--color-brass);
+}
+
+/* Narrow screens: a table too wide for the column (a data table of many
+   years, say) scrolls sideways in its own box, rather than making the
+   whole page wider than the screen. */
+@media (max-width: 640px) {
+  .prose :deep(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Row labels wide enough not to break into three or four lines. */
+  .prose :deep(th:first-child),
+  .prose :deep(td:first-child) {
+    min-width: 8.5rem;
+  }
 }
 
 @media (max-width: 640px) {

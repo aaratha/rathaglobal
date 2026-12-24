@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A "More info" link under an item on Publications that opens its longer
+// A "More Info" link under an item on Publications that opens its longer
 // description (content/productInfo.ts) in a modal dialog. Native <dialog>:
 // it traps focus, closes on Escape and returns focus to the link by itself.
 import { onBeforeUnmount, ref } from 'vue'
@@ -44,7 +44,7 @@ onBeforeUnmount(onClose)
     @click="open"
   >
     <span class="product-info-icon" aria-hidden="true">i</span>
-    More info
+    More Info
   </button>
 
   <Teleport to="body">

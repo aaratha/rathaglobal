@@ -982,8 +982,9 @@ li::marker {
 }
 
 @media (max-width: 640px) {
+  /* The same 1.5rem side gutter as the rows (section.row's --row-inset). */
   section {
-    padding: 2.75rem 1.25rem;
+    padding: 2.75rem 1.5rem;
   }
 
   .growth-line-fill {

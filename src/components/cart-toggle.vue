@@ -30,7 +30,7 @@ function onClick() {
     :class="{ 'cart-toggle-in': inCart, 'cart-toggle-fresh': fresh }"
     :aria-pressed="inCart"
     :aria-label="inCart ? `Remove ${name} from cart` : `Add ${name} to cart`"
-    :title="inCart ? 'In cart' : 'Add to cart'"
+    :title="inCart ? 'In Cart' : 'Add to Cart'"
     @click="onClick"
     @mouseleave="fresh = false"
     @blur="fresh = false"
@@ -51,7 +51,7 @@ function onClick() {
         <path d="M5 5l6 6M11 5l-6 6" />
       </svg>
     </span>
-    <span v-if="inCart" class="cart-toggle-note" aria-hidden="true">Added to cart</span>
+    <span v-if="inCart" class="cart-toggle-note" aria-hidden="true">Added to Cart</span>
   </button>
 </template>
 

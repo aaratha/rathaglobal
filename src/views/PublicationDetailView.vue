@@ -91,12 +91,12 @@ watch(
   <main class="page-content">
     <section aria-labelledby="product-title">
       <div class="content-container">
-        <p class="back-link"><RouterLink to="/publications">All publications</RouterLink></p>
+        <p class="back-link"><RouterLink to="/publications">All Publications</RouterLink></p>
 
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="notFound">
-          This item doesn't exist. <RouterLink to="/publications">Browse publications</RouterLink>.
+          This item doesn't exist. <RouterLink to="/publications">Browse Publications</RouterLink>.
         </p>
         <template v-else-if="product">
           <p class="eyebrow">Publications</p>
@@ -130,14 +130,14 @@ watch(
                 :href="product.content_url"
                 target="_blank"
                 rel="noopener"
-                >Open in new tab</a
+                >Open in New Tab</a
               >
             </div>
           </template>
 
           <template v-else>
             <p class="products-note">This item isn't self-serve yet.</p>
-            <a class="button product-cta" :href="contactMailto(product.name)">Request via email</a>
+            <a class="button product-cta" :href="contactMailto(product.name)">Request via Email</a>
           </template>
         </template>
       </div>

@@ -156,7 +156,7 @@ onUnmounted(() => {
         <p class="eyebrow">Checkout</p>
 
         <template v-if="state === 'missing'">
-          <h1 id="checkout-title">We couldn't find this checkout</h1>
+          <h1 id="checkout-title">We Couldn't Find This Checkout</h1>
           <p>
             This link is missing its payment details. If you've just paid, your purchase will be
             listed in <RouterLink to="/account/owned">Your Products</RouterLink> once Stripe confirms
@@ -169,7 +169,7 @@ onUnmounted(() => {
         </template>
 
         <template v-else>
-          <h1 id="checkout-title">Thank you for your purchase</h1>
+          <h1 id="checkout-title">Thank You for Your Purchase</h1>
 
           <div v-if="state === 'waiting'" class="checkout-status" role="status">
             <span class="checkout-spinner" aria-hidden="true" />
@@ -194,7 +194,7 @@ onUnmounted(() => {
             </p>
             <div class="checkout-actions">
               <button type="button" class="button checkout-primary" @click="startPolling">
-                Check again
+                Check Again
               </button>
               <RouterLink to="/account/owned" class="button">Your Products</RouterLink>
             </div>
@@ -226,13 +226,13 @@ onUnmounted(() => {
                   :disabled="downloading === product.id"
                   @click="download(product)"
                 >
-                  {{ downloading === product.id ? 'Preparing your copy…' : 'Download your copy' }}
+                  {{ downloading === product.id ? 'Preparing your copy…' : 'Download Your Copy' }}
                 </button>
               </div>
             </div>
             <p v-if="downloadError" class="form-error" role="alert">{{ downloadError }}</p>
 
-            <h2 class="checkout-next-title">What happens next</h2>
+            <h2 class="checkout-next-title">What Happens Next</h2>
             <ul class="checkout-next">
               <li>
                 Your copy is personalized<template v-if="licenseeName">
@@ -249,7 +249,7 @@ onUnmounted(() => {
                   :disabled="receiptPending"
                   @click="viewReceipt"
                 >
-                  {{ receiptPending ? 'Opening…' : 'View it now' }}
+                  {{ receiptPending ? 'Opening…' : 'View It Now' }}
                 </button>
                 <span v-if="receiptError" class="form-error checkout-receipt-error" role="alert">{{
                   receiptError

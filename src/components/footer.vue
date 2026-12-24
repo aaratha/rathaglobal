@@ -143,15 +143,39 @@ nav a:focus-visible {
     max-width: none;
   }
 
-  nav {
-    flex-direction: column;
-    align-items: flex-start;
-    margin-left: calc(36px + 0.85rem);
-    gap: 0.75rem;
+  /* Two columns across the full width, not one indented column that
+     leaves the right half of the footer empty; the email, the longest,
+     takes a row of its own. */
+  .footer-content > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.85rem 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule-soft);
   }
 
   nav a {
     overflow-wrap: anywhere;
+  }
+
+  nav a[href^='mailto:'] {
+    grid-column: 1 / -1;
+  }
+
+  /* The copyright and legal links left-aligned like everything above,
+     the links on a line of their own. */
+  .copyright {
+    margin-top: 1.75rem;
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  .legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0.4rem 0 0;
   }
 }
 </style>

@@ -97,7 +97,7 @@ async function viewReceipt(purchase: PurchaseRow) {
         <p v-if="loading">Loading…</p>
         <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-else-if="purchases.length === 0">
-          You haven't purchased anything yet. <RouterLink to="/publications">Browse publications</RouterLink>.
+          You haven't purchased anything yet. <RouterLink to="/publications">Browse Publications</RouterLink>.
         </p>
         <ul v-else class="purchase-list">
           <li v-for="purchase in purchases" :key="purchase.id">
@@ -114,7 +114,7 @@ async function viewReceipt(purchase: PurchaseRow) {
                 :disabled="receiptPending.has(purchase.id)"
                 @click="viewReceipt(purchase)"
               >
-                {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View receipt' }}
+                {{ receiptPending.has(purchase.id) ? 'Opening…' : 'View Receipt' }}
               </button>
             </div>
             <p v-if="receiptError[purchase.id]" class="form-error purchase-receipt-error" role="alert">

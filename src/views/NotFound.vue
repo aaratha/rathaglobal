@@ -6,13 +6,13 @@ import { RouterLink } from 'vue-router'
   <main class="page-content">
     <section>
       <p class="eyebrow">404</p>
-      <h1>Page not found</h1>
+      <h1>Page Not Found</h1>
       <p>
         The page you're looking for doesn't exist or may have been moved.
       </p>
       <p>
-        <RouterLink to="/" class="button">Back to home</RouterLink>
-        <RouterLink to="/notes" class="button">Read notes</RouterLink>
+        <RouterLink to="/" class="button">Back to Home</RouterLink>
+        <RouterLink to="/notes" class="button">Read Notes</RouterLink>
       </p>
     </section>
   </main>

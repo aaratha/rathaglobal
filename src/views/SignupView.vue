@@ -69,10 +69,10 @@ async function onOAuth(provider: OAuthProvider) {
     <section aria-labelledby="signup-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="signup-title">Create an account</h1>
+        <h1 id="signup-title">Create an Account</h1>
 
         <div v-if="magicLinkSent" class="link-sent" role="status">
-          <p class="link-sent-title">Check your email</p>
+          <p class="link-sent-title">Check Your Email</p>
           <p>
             We sent a link to <strong>{{ email }}</strong>. Open it to finish creating your
             account. The link works once and expires soon.
@@ -83,7 +83,7 @@ async function onOAuth(provider: OAuthProvider) {
             normally.
           </p>
           <button type="button" class="link-sent-retry" @click="magicLinkSent = false">
-            Use a different email
+            Use a Different Email
           </button>
         </div>
 
@@ -135,7 +135,7 @@ async function onOAuth(provider: OAuthProvider) {
             <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
             <button type="submit" class="button auth-submit" :disabled="submitting">
-              {{ submitting ? 'Sending…' : 'Send magic link to create account' }}
+              {{ submitting ? 'Sending…' : 'Send Magic Link to Create Account' }}
             </button>
           </form>
 
