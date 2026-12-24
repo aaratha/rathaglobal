@@ -26,7 +26,7 @@ export const solutions: Record<string, SolutionPage> = {
       'Ratha Global is a one-stop shop for remittance data, analysis and advice. Led by Dilip Ratha, the firm helps remittance companies find and size growth opportunities, base decisions on reliable evidence, and build the partnerships, products and policy support they need to grow.',
     categories: [
       {
-        heading: 'Know your markets',
+        heading: 'Know Your Markets',
         bullets: [
           {
             bold: 'Global Remittances Database',
@@ -51,7 +51,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Target growth corridors',
+        heading: 'Target Growth Corridors',
         bullets: [
           { text: 'Identify and prioritize high-growth corridors' },
           { text: 'Build business cases with custom projections' },
@@ -61,14 +61,14 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Shape the policy agenda',
+        heading: 'Shape the Policy Agenda',
         bullets: [
           { text: 'Make your case to central banks and regulators with independent evidence' },
           { text: 'Navigate remittance and diaspora finance policy' },
         ],
       },
       {
-        heading: 'Find the right partners',
+        heading: 'Find the Right Partners',
         bullets: [
           { text: 'Identify and vet payout, banking and investment partners' },
           {
@@ -77,7 +77,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Offer more than transfers',
+        heading: 'Offer More Than Transfers',
         bullets: [
           {
             text: 'Add savings, investment and diaspora bond products to your remittance channels',
@@ -85,14 +85,14 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Raise capital',
+        heading: 'Raise Capital',
         bullets: [
           { text: 'Back your fundraising with credible market evidence' },
           { text: 'Connect with investors and development finance institutions' },
         ],
       },
       {
-        heading: 'Show your impact',
+        heading: 'Show Your Impact',
         bullets: [
           { text: 'Measure and report the development impact of the flows you carry' },
           {
@@ -101,7 +101,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Lead the conversation',
+        heading: 'Lead the Conversation',
         bullets: [
           {
             text: 'Keynotes by Dilip Ratha at your events, and briefings for your board and leadership',
@@ -121,7 +121,7 @@ export const solutions: Record<string, SolutionPage> = {
       'Ratha Global helps governments, banks and development institutions turn diaspora savings into development finance. Led by Dilip Ratha, who pioneered the implementation of diaspora bonds, the firm combines authoritative data, deep market experience and a worldwide network to design, price and place diaspora finance instruments.',
     categories: [
       {
-        heading: 'Size the opportunity',
+        heading: 'Size the Opportunity',
         bullets: [
           {
             bold: 'Diaspora savings',
@@ -135,7 +135,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Design the instrument',
+        heading: 'Design the Instrument',
         bullets: [
           { text: 'Estimate shadow sovereign ratings where none exist or are outdated' },
           { text: 'Decide where, when and how to issue, register and list bonds' },
@@ -143,14 +143,14 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Lower the cost of capital',
+        heading: 'Lower the Cost of Capital',
         bullets: [
           { text: 'Use guarantees, co-funding and blended finance to enhance credit' },
           { text: 'Raise funds against future remittance flows through securitization' },
         ],
       },
       {
-        heading: 'Reach diaspora investors',
+        heading: 'Reach Diaspora Investors',
         bullets: [
           {
             text: 'Connect with investment banks, development finance institutions and guarantors',
@@ -159,7 +159,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Build capacity',
+        heading: 'Build Capacity',
         bullets: [
           { text: 'Training for finance ministries, central banks and debt managers' },
           { text: 'Keynotes by Dilip Ratha at your events, and briefings for your leadership' },
@@ -177,7 +177,7 @@ export const solutions: Record<string, SolutionPage> = {
       'Ratha Global helps governments, banks and companies in emerging and developing economies raise capital on better terms, especially when conventional market access is constrained. Led by Dilip Ratha, whose career spans the World Bank, MIGA and investment banking, the firm designs securitizations, guarantees and other credit enhancements that meet the requirements of international investors.',
     categories: [
       {
-        heading: 'Market size and trends',
+        heading: 'Market Size and Trends',
         bullets: [
           {
             text: 'Estimate the size of the market for infrastructure, green and other specific types of finance',
@@ -187,7 +187,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Unlock future flows',
+        heading: 'Unlock Future Flows',
         bullets: [
           {
             bold: 'Future-flow securitization',
@@ -204,7 +204,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Enhance credit',
+        heading: 'Enhance Credit',
         bullets: [
           {
             text: 'Secure partial credit and political risk guarantees from development finance institutions',
@@ -214,14 +214,14 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Credit ratings',
+        heading: 'Credit Ratings',
         bullets: [
           { text: 'Estimate shadow sovereign ratings where none exist or are outdated' },
           { text: 'Prepare for first-time or improved credit ratings' },
         ],
       },
       {
-        heading: 'Access capital markets',
+        heading: 'Access Capital Markets',
         bullets: [
           {
             text: 'Decide where, when and how to issue, register and list bonds, drawing on research on bond spreads',
@@ -230,7 +230,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Find the right partners',
+        heading: 'Find the Right Partners',
         bullets: [
           {
             text: 'Connect with investment banks, guarantors, development finance institutions and investors',
@@ -238,7 +238,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Build capacity',
+        heading: 'Build Capacity',
         bullets: [
           { text: 'Training for finance ministries, debt managers and banks' },
           { text: 'Keynotes by Dilip Ratha at your events, and briefings for your leadership' },
@@ -256,7 +256,7 @@ export const solutions: Record<string, SolutionPage> = {
       'Ratha Global helps governments, development banks and guarantee agencies measure and price credit risk, especially where ratings are missing, outdated or hard to compare. Led by Dilip Ratha, who built models to predict sovereign ratings for countries that lack them, the firm combines rigorous models, authoritative data and deep market experience to support better-priced access to capital.',
     categories: [
       {
-        heading: 'Shadow sovereign ratings',
+        heading: 'Shadow Sovereign Ratings',
         bullets: [
           {
             bold: 'Prediction',
@@ -270,7 +270,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Relative risk ratings',
+        heading: 'Relative Risk Ratings',
         bullets: [
           { text: 'Compare risk across countries, sectors and instruments on a common scale' },
           { text: 'Rank borrowers and projects that lack agency ratings' },
@@ -278,7 +278,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Internal ratings review',
+        heading: 'Internal Ratings Review',
         bullets: [
           { text: 'Assess the internal rating models of development banks and guarantee agencies' },
           { text: 'Test ratings against agency ratings, market spreads and default history' },
@@ -286,7 +286,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Risk-based pricing',
+        heading: 'Risk-Based Pricing',
         bullets: [
           { text: 'Review loan and guarantee pricing against risk and market benchmarks' },
           { text: 'Price credit enhancements and guarantees' },
@@ -294,7 +294,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Ratings uplift',
+        heading: 'Ratings Uplift',
         bullets: [
           {
             text: 'Structure future-flow securitizations that can be rated above the sovereign ceiling',
@@ -306,7 +306,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Access capital markets',
+        heading: 'Access Capital Markets',
         bullets: [
           {
             text: 'Decide where, when and how to issue, register and list bonds, drawing on research on bond spreads',
@@ -314,7 +314,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Build capacity',
+        heading: 'Build Capacity',
         bullets: [
           { text: 'Training for finance ministries, debt managers and risk teams' },
           { text: 'Keynotes by Dilip Ratha at your events, and briefings for your leadership' },
@@ -332,7 +332,7 @@ export const solutions: Record<string, SolutionPage> = {
       "Ratha Global helps governments, development institutions and other stakeholders make migration work for development. Led by Dilip Ratha, who compiled the first global tally of remittances and led 40 editions of the World Bank's Migration and Development Brief, the firm combines authoritative data, original research and a worldwide network to turn evidence into policy and action.",
     categories: [
       {
-        heading: 'Data and evidence',
+        heading: 'Data and Evidence',
         bullets: [
           {
             bold: 'Bilateral migration matrix',
@@ -353,14 +353,14 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Trends and outlook',
+        heading: 'Trends and Outlook',
         bullets: [
           { text: 'Analyze trends in migration and remittances' },
           { text: 'Assess shifts driven by aging, income gaps, technology, climate and conflict' },
         ],
       },
       {
-        heading: 'Reduce recruitment costs',
+        heading: 'Reduce Recruitment Costs',
         bullets: [
           { text: 'Measure worker-paid recruitment costs (SDG indicator 10.7.1)' },
           { text: 'Design surveys to monitor costs by corridor' },
@@ -368,7 +368,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Development strategies',
+        heading: 'Development Strategies',
         bullets: [
           { text: 'Design national strategies on migration, remittances and diaspora engagement' },
           {
@@ -377,7 +377,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Facilitate remittances',
+        heading: 'Facilitate Remittances',
         bullets: [
           { text: 'Lower the cost of sending money and widen access to formal channels' },
           {
@@ -387,7 +387,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Find the right partners',
+        heading: 'Find the Right Partners',
         bullets: [
           {
             text: 'Connect with governments, central banks, development institutions, UN agencies and the private sector',
@@ -395,7 +395,7 @@ export const solutions: Record<string, SolutionPage> = {
         ],
       },
       {
-        heading: 'Build capacity',
+        heading: 'Build Capacity',
         bullets: [
           {
             text: 'Training for statistical offices, central banks and ministries on migration and remittance data',

@@ -30,7 +30,7 @@ watch(currentThemeId, (id) => {
       <p class="theme-notice-text">
         You&rsquo;re viewing the dark theme.
         <button type="button" class="theme-notice-back" @click="switchBack">
-          Switch back to light
+          Switch Back to Light
         </button>
       </p>
       <button
