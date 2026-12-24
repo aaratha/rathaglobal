@@ -466,16 +466,23 @@ header {
     margin-right: 0;
   }
 
-  /* Hidden outright on mobile, not just while the drawer is open - the
-     drawer has its own SUBSCRIBE button at the bottom, so this is the only
-     place to find it on mobile at any time. Qualified with the ancestor
-     class (not `.nav-subscribe` alone) because the global `.button` rule
-     (App.vue) sets `display` too, at equal specificity, and is emitted
-     later in the final stylesheet than this component's scoped styles -
-     an unqualified `.nav-subscribe { display: none }` here was silently
-     losing that tie and the button never actually disappeared. */
+  /* Phones: a smaller SUBSCRIBE (or ACCOUNT) at the bar's right end, so
+     the menu button doesn't sit alone at the left of an empty bar. The
+     drawer keeps its own full-width one too. Qualified with the ancestor
+     class to win over the base rule at equal specificity. */
   .nav-right .nav-subscribe {
-    display: none;
+    margin: 0;
+    padding: 0.35rem 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .nav-right .nav-subscribe.nav-subscribe-cta {
+    gap: 0.35rem;
+    margin-right: 0;
+  }
+
+  .nav-right .nav-subscribe-arrow {
+    font-size: 1rem;
   }
 
   .nav-toggle {

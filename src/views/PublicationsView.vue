@@ -2033,4 +2033,59 @@ button.product-item-cta:disabled {
   cursor: default;
   opacity: 0.6;
 }
+
+/* Phones. */
+@media (max-width: 640px) {
+  /* The same 1.5rem side gutter as the rest of the site's pages. */
+  .publications-band,
+  .product-board-track {
+    --band-pad: 1.5rem;
+  }
+
+  /* Each tier's one loud action across the full width, rather than a
+     fixed 16rem block at the left with empty space beside it. */
+  .product-column-bundle .product-cta,
+  .product-column-bundle .skeleton-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .product-column-bundle-note {
+    flex-basis: 100%;
+  }
+
+  /* An item's price at the left and its cart (and Buy now) at the right
+     edge, across the item's width, instead of both bunched at the left. */
+  .product-buy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-right: 0;
+  }
+
+  .product-price {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .product-actions {
+    order: 0;
+  }
+
+  /* Three tier tabs spread across the width, on one line. */
+  .tier-tabs {
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+/* The narrowest phones: tighter tab type so ENTERPRISE isn't clipped. */
+@media (max-width: 360px) {
+  .tier-tabs {
+    gap: 0.75rem;
+  }
+
+  .tier-tab {
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+  }
+}
 </style>

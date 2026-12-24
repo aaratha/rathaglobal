@@ -232,6 +232,21 @@ section {
   color: var(--color-moss);
 }
 
+/* Phones: the first column may wrap, so the table fits the screen instead
+   of pushing the whole page wider than it (which zooms the page out). */
+@media (max-width: 640px) {
+  .privacy-table th,
+  .privacy-table td {
+    padding: 0.65rem 0.6rem;
+    font-size: 0.88rem;
+  }
+
+  .privacy-table tbody td:first-child {
+    width: 38%;
+    white-space: normal;
+  }
+}
+
 .privacy-use-list li {
   margin-bottom: 0.5rem;
 }

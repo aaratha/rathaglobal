@@ -1077,13 +1077,22 @@ section .highlight-title::after {
   }
 }
 
+/* Phones: a smaller portrait with the press piece still beside it, so the
+   two fill the width rather than a lone fixed-width photo at the left. */
 @media (max-width: 640px) {
   .who-sidebar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+    gap: 1.25rem;
   }
 
-  .who-portrait {
-    max-width: 16rem;
+  .who-press-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .who-press-logo {
+    height: 24px;
   }
 }
 

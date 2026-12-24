@@ -593,6 +593,23 @@ watch(
   border-bottom: 2px solid var(--color-brass);
 }
 
+/* Narrow screens: a table too wide for the column (a data table of many
+   years, say) scrolls sideways in its own box, rather than making the
+   whole page wider than the screen. */
+@media (max-width: 640px) {
+  .prose :deep(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Row labels wide enough not to break into three or four lines. */
+  .prose :deep(th:first-child),
+  .prose :deep(td:first-child) {
+    min-width: 8.5rem;
+  }
+}
+
 @media (max-width: 640px) {
   .prose :deep(table) {
     font-size: 0.82rem;
