@@ -110,7 +110,7 @@ const posts = computed<Post[]>(() =>
     <section class="row row-narrow row-stacked" aria-labelledby="more-title">
       <div class="row-inner">
         <header class="row-head">
-          <h2 id="more-title" class="row-title">More resources</h2>
+          <h2 id="more-title" class="row-title">More Resources</h2>
           <p class="row-sublabel">Papers, books and articles</p>
         </header>
         <div class="row-body">

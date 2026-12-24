@@ -83,7 +83,7 @@ const mentions = computed(() =>
     <section class="row row-narrow row-stacked band-1" aria-labelledby="releases-title">
       <div class="row-inner">
         <header class="row-head">
-          <h2 id="releases-title" class="row-title">Press releases</h2>
+          <h2 id="releases-title" class="row-title">Press Releases</h2>
           <p class="row-sublabel">From Ratha Global</p>
         </header>
         <div class="row-body">
@@ -115,7 +115,7 @@ const mentions = computed(() =>
     <section class="row row-narrow row-stacked" aria-labelledby="mentions-title">
       <div class="row-inner">
         <header class="row-head">
-          <h2 id="mentions-title" class="row-title">In the media</h2>
+          <h2 id="mentions-title" class="row-title">In the Media</h2>
           <p class="row-sublabel">Interviews, op-eds and coverage</p>
         </header>
         <div class="row-body">

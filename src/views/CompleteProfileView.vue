@@ -56,7 +56,7 @@ async function onSubmit() {
     <section aria-labelledby="complete-profile-title">
       <div class="content-container">
         <p class="eyebrow">Account</p>
-        <h1 id="complete-profile-title">Complete your profile</h1>
+        <h1 id="complete-profile-title">Complete Your Profile</h1>
         <p>A few more details before you can access reports and data.</p>
 
         <p v-if="loading">Loading…</p>

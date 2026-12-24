@@ -56,7 +56,7 @@ const products = ref<OwnedProduct[]>([])
 // that bundle's tier (Report Pro in an Enterprise Bundle shows under
 // Enterprise).
 const viaBundle = ref<Record<string, { name: string; tier: Tier }>>({})
-// Storage paths whose file isn't uploaded yet ("Coming soon").
+// Storage paths whose file isn't uploaded yet ("Coming Soon").
 const missingFiles = ref<Set<string>>(new Set())
 // The user's Enterprise seat numbers, e.g. RG-1A5F0F04-01.
 const seatNumbers = ref<string[]>([])
@@ -158,10 +158,10 @@ function actionFor(product: OwnedProduct): Action {
     if (missingFiles.value.has(product.storage_path)) return { kind: 'soon' }
     return {
       kind: 'download',
-      label: product.storage_path.endsWith('.pdf') ? 'Download PDF' : 'Download zip',
+      label: product.storage_path.endsWith('.pdf') ? 'Download PDF' : 'Download Zip',
     }
   }
-  if (product.slug === MATRIX_SLUG) return { kind: 'download', label: 'Download zip' }
+  if (product.slug === MATRIX_SLUG) return { kind: 'download', label: 'Download Zip' }
   const subject = `Access request – ${product.name}`
   return {
     kind: 'contact',
@@ -276,8 +276,8 @@ async function download(product: OwnedProduct) {
                     >
                       {{ pending.has(product.id) ? 'Preparing…' : action.label }}
                     </button>
-                    <p v-else-if="action.kind === 'soon'" class="owned-product-soon">Coming soon</p>
-                    <a v-else class="button" :href="action.href">Contact us for access</a>
+                    <p v-else-if="action.kind === 'soon'" class="owned-product-soon">Coming Soon</p>
+                    <a v-else class="button" :href="action.href">Contact Us for Access</a>
                   </template>
                 </div>
                 <p v-if="itemError[product.id]" class="form-error owned-product-error" role="alert">

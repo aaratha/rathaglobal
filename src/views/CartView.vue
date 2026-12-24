@@ -8,13 +8,14 @@ import { useCart } from '../composables/useCart'
 import { fetchLivePrice, formatCents, type LivePrice } from '../lib/livePrices'
 import { TIERS, editionLabel, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import EditionTabs from '../components/edition-tabs.vue'
+import { goToCheckout } from '../lib/checkoutRedirect'
 
 // The cart, in two parts:
 //   Buy now        - items sold online (product-price returns a price for
 //                    them), paid together in one Stripe Checkout
 //                    (create-checkout-session with slugs). Needs an account.
 //   Request access - everything else (Enterprise, and Professional items
-//                    not sold online yet). "Send request" opens the
+//                    not sold online yet). "Send Request" opens the
 //                    visitor's own email app with the items, editions and
 //                    their details filled in, addressed to us - nothing is
 //                    sent from the site itself. No account needed.
@@ -217,7 +218,7 @@ async function checkout() {
       body?.error || `We couldn't start checkout. Please try again, or email ${CONTACT_EMAIL}.`
     return
   }
-  window.location.href = data.url
+  goToCheckout(data.url)
 }
 
 const requestMailto = computed(() => {
@@ -260,7 +261,7 @@ function clearRequested() {
     <section aria-labelledby="cart-title">
       <div class="content-container">
         <p class="eyebrow">Publications</p>
-        <h1 id="cart-title">Your cart</h1>
+        <h1 id="cart-title">Your Cart</h1>
 
         <p v-if="cancelled" class="cart-notice">
           Checkout cancelled. You haven't been charged; your cart is as you left it.
@@ -276,7 +277,7 @@ function clearRequested() {
         </template>
         <template v-else>
           <section v-if="buyRows.length" class="cart-section" aria-labelledby="cart-buy-title">
-            <h2 id="cart-buy-title" class="cart-section-title">Buy now</h2>
+            <h2 id="cart-buy-title" class="cart-section-title">Buy Now</h2>
             <p class="cart-section-intro">Paid by card through Stripe, then ready to download.</p>
             <ul class="cart-list">
               <li v-for="row in buyRows" :key="row.product.slug" class="cart-row">
@@ -324,17 +325,17 @@ function clearRequested() {
                   :disabled="checkingOut"
                   @click="checkout"
                 >
-                  {{ checkingOut ? 'Starting checkout…' : 'Check out' }}
+                  {{ checkingOut ? 'Starting checkout…' : 'Check Out' }}
                 </button>
               </template>
               <div v-else class="cart-auth">
                 <RouterLink
                   :to="{ path: '/signup', query: { redirect: '/cart' } }"
                   class="button cart-cta"
-                  >Sign up to check out</RouterLink
+                  >Sign Up to Check Out</RouterLink
                 >
                 <RouterLink :to="{ path: '/login', query: { redirect: '/cart' } }" class="cart-text-link"
-                  >Log in<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
+                  >Log In<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
                 >
               </div>
               <p v-if="checkoutError" class="form-error" role="alert">{{ checkoutError }}</p>
@@ -346,7 +347,7 @@ function clearRequested() {
             class="cart-section"
             aria-labelledby="cart-request-title"
           >
-            <h2 id="cart-request-title" class="cart-section-title">Request access</h2>
+            <h2 id="cart-request-title" class="cart-section-title">Request Access</h2>
             <p class="cart-section-intro">
               Not sold online. Send us a request and we'll reply by email with pricing and next
               steps. No account needed.
@@ -399,7 +400,7 @@ function clearRequested() {
                 Anything else (optional)
                 <textarea v-model="form.notes" rows="3" />
               </label>
-              <button type="submit" class="button cart-cta">Send request</button>
+              <button type="submit" class="button cart-cta">Send Request</button>
               <p class="cart-section-intro">
                 Opens your email app with the request filled in, addressed to {{ CONTACT_EMAIL }}.
               </p>
@@ -411,7 +412,7 @@ function clearRequested() {
                 <a :href="requestMailto">{{ CONTACT_EMAIL }}</a>.
               </p>
               <button type="button" class="cart-text-link cart-link-button" @click="clearRequested">
-                Sent it - remove these from my cart
+                Sent It - Remove These from My Cart
               </button>
             </div>
           </section>
@@ -443,7 +444,7 @@ function clearRequested() {
           </section>
 
           <RouterLink to="/publications" class="cart-text-link"
-            >Keep browsing<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
+            >Keep Browsing<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
           >
         </template>
       </div>

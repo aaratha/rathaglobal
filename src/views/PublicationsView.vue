@@ -7,6 +7,7 @@ import { useAuth } from '../composables/useAuth'
 import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
 import { CURRENT_EDITION_ID, TIERS, isCurrentEditionOnly, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
+import { goToCheckout } from '../lib/checkoutRedirect'
 import { useCart } from '../composables/useCart'
 import EditionTabs from '../components/edition-tabs.vue'
 import { splitName } from '../lib/productName'
@@ -370,7 +371,7 @@ async function buyNow(product: Product) {
       "We couldn't start checkout. Please try again, or email contact@rathaglobal.com."
     return
   }
-  window.location.href = data.url
+  goToCheckout(data.url)
 }
 
 // Ungrouped/unrecognized tiers fall back to 'professional' rather than
@@ -795,7 +796,7 @@ const columns = computed(() =>
                                   >
                                 </h3>
                                 <p v-if="product.tier === 'open'" class="product-open-access-tag">
-                                  Open access
+                                  Open access &middot; Free, shorter version
                                 </p>
                                 <p v-else-if="isOwned(product.id)" class="product-owned-tag">
                                   Owned
@@ -827,21 +828,21 @@ const columns = computed(() =>
                                 :to="`/publications/${product.slug}`"
                                 class="button product-item-cta"
                               >
-                                Preview &amp; download
+                                Preview &amp; Download
                               </RouterLink>
                               <RouterLink
                                 v-else-if="isOwned(product.id)"
                                 to="/account/owned"
                                 class="product-text-link"
                               >
-                                View in your account<span
+                                View in Your Account<span
                                   class="product-text-link-arrow"
                                   aria-hidden="true"
                                   >&nbsp;&rarr;</span
                                 >
                               </RouterLink>
-                              <!-- On sale online: the live price, Buy now (or sign up to buy,
-                         signed out), and the cart as the other way to buy it. -->
+                              <!-- On sale online: the live price and the cart, which is where
+                         it's bought (Check Out). -->
                               <!-- Its live price is still on the way. -->
                               <div v-else-if="priceLoading(product)" class="product-buy">
                                 <p class="product-price" aria-label="Loading price">
@@ -874,17 +875,6 @@ const columns = computed(() =>
                                     </template>
                                   </p>
                                   <div class="product-actions">
-                                    <button
-                                      v-if="user"
-                                      type="button"
-                                      class="button product-item-cta product-buy-now"
-                                      :disabled="buying === product.slug"
-                                      @click="buyNow(product)"
-                                    >
-                                      {{
-                                        buying === product.slug ? 'Starting checkout…' : 'Buy now'
-                                      }}
-                                    </button>
                                     <CartToggle
                                       :in-cart="cart.has(product.slug)"
                                       :name="product.name"
@@ -898,7 +888,7 @@ const columns = computed(() =>
                                 to="/signup"
                                 class="product-text-link"
                               >
-                                Sign up for free access<span
+                                Sign Up for Free Access<span
                                   class="product-text-link-arrow"
                                   aria-hidden="true"
                                   >&nbsp;&rarr;</span
@@ -931,7 +921,7 @@ const columns = computed(() =>
                                   :to="{ path: '/signup', query: { redirect: '/publications' } }"
                                   class="product-text-link"
                                 >
-                                  Sign up<span class="product-text-link-arrow" aria-hidden="true"
+                                  Sign Up<span class="product-text-link-arrow" aria-hidden="true"
                                     >&nbsp;&rarr;</span
                                   >
                                 </RouterLink>
@@ -948,7 +938,7 @@ const columns = computed(() =>
                           rel="noopener"
                           class="button product-cta"
                         >
-                          Download the report
+                          Download the Report
                         </a>
                       </div>
                       <div v-else-if="loading" class="product-column-bundle" aria-hidden="true">
@@ -960,7 +950,7 @@ const columns = computed(() =>
                           to="/account/owned"
                           class="product-text-link"
                         >
-                          View in your account<span
+                          View in Your Account<span
                             class="product-text-link-arrow"
                             aria-hidden="true"
                             >&nbsp;&rarr;</span
@@ -978,14 +968,14 @@ const columns = computed(() =>
                           :disabled="buying === column.bundle.slug"
                           @click="buyNow(column.bundle)"
                         >
-                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy bundle' }}
+                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy Bundle' }}
                         </button>
                         <RouterLink
                           v-else-if="cart.has(column.bundle.slug)"
                           to="/cart"
                           class="button product-cta"
                         >
-                          In cart · view cart
+                          In Cart · View Cart
                         </RouterLink>
                         <button
                           v-else
@@ -993,7 +983,7 @@ const columns = computed(() =>
                           class="button product-cta"
                           @click="addToCart(column.bundle)"
                         >
-                          Add bundle to cart
+                          Add Bundle to Cart
                         </button>
                         <p class="product-column-bundle-note">
                           Bundles everything above.{{
@@ -1010,7 +1000,7 @@ const columns = computed(() =>
 
           <div class="publications-band publications-notes">
             <div class="publications-notes-heading">
-              <h2 class="publications-notes-title">Custom work</h2>
+              <h2 class="publications-notes-title">Custom Work</h2>
               <p class="publications-notes-sublabel">Priced on request</p>
             </div>
             <div class="publications-notes-body">
@@ -1022,7 +1012,7 @@ const columns = computed(() =>
               <a
                 href="mailto:contact@rathaglobal.com?subject=Custom%20work"
                 class="product-text-link"
-                >Ask about custom work<span class="product-text-link-arrow" aria-hidden="true"
+                >Ask About Custom Work<span class="product-text-link-arrow" aria-hidden="true"
                   >&nbsp;&rarr;</span
                 ></a
               >
@@ -1926,30 +1916,6 @@ section {
   order: -1;
 }
 
-/* Buy now: a small solid button with no border, quieter than the tier's
-   terracotta bundle action and in the same small-caps type as the tabs. */
-.product-item-cta.product-buy-now {
-  margin: 0;
-  padding: 0.6rem 1.1rem;
-  border: 0;
-  background: var(--color-indigo);
-  color: var(--color-on-accent);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  transition: background-color 180ms ease;
-}
-
-.product-item-cta.product-buy-now:hover,
-.product-item-cta.product-buy-now:focus-visible {
-  border: 0;
-  background: var(--color-indigo-deep);
-  color: var(--color-on-accent);
-}
-
 /* Not sold online: the same slot as a price, but quieter. */
 .product-price-request {
   color: var(--color-indigo);
@@ -1978,10 +1944,10 @@ section {
   background: var(--color-terracotta-deep);
 }
 
-/* Per-item actions (Buy now / Preview & download) - plain .button
-   (paper/indigo, brass border, content-width) rather than product-cta's
-   solid terracotta fill, so an item's own purchase reads as a smaller,
-   quieter choice than buying the whole column's bundle. */
+/* Per-item actions (Preview & download) - plain .button (paper/indigo,
+   brass border, content-width) rather than product-cta's solid
+   terracotta fill, so they read as smaller, quieter choices than the
+   column's bundle. */
 .product-item-cta {
   align-self: flex-start;
   margin-top: 0.3rem;
@@ -2032,5 +1998,69 @@ button.product-cta:disabled,
 button.product-item-cta:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+/* Phones. */
+@media (max-width: 640px) {
+  /* The same 1.5rem side gutter as the rest of the site's pages. */
+  .publications-band,
+  .product-board-track {
+    --band-pad: 1.5rem;
+  }
+
+  /* Each tier's one loud action across the full width, rather than a
+     fixed 16rem block at the left with empty space beside it. */
+  .product-column-bundle .product-cta,
+  .product-column-bundle .skeleton-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .product-column-bundle-note {
+    flex-basis: 100%;
+  }
+
+  /* An item's cart and price as on wider screens (cart, a short upright
+     rule, then the price), kept together and centred across the item.
+     No rule of its own above them: next to the rules between
+     items it read as the divider to the next item, so the price looked
+     like the start of the item below. */
+  .product-buy {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    padding-top: 0.35rem;
+    padding-right: 0;
+    border-top: none;
+  }
+
+  /* A thin rule between a tier's items, the one Enterprise's items
+     already have (none above the first or below the last), with the gap
+     split either side of it. */
+  .product-column-list:not(.product-column-list-featured) {
+    row-gap: 1.5rem;
+  }
+
+  .product-column-list:not(.product-column-list-featured) > .product-item + .product-item {
+    padding-top: 1.5rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+  }
+
+  /* Three tier tabs spread across the width, on one line. */
+  .tier-tabs {
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+/* The narrowest phones: tighter tab type so ENTERPRISE isn't clipped. */
+@media (max-width: 360px) {
+  .tier-tabs {
+    gap: 0.75rem;
+  }
+
+  .tier-tab {
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+  }
 }
 </style>
