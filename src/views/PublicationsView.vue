@@ -2070,6 +2070,18 @@ button.product-item-cta:disabled {
     order: 0;
   }
 
+  /* A thin rule between a tier's items, the one Enterprise's items
+     already have (none above the first or below the last), with the gap
+     split either side of it. */
+  .product-column-list:not(.product-column-list-featured) {
+    row-gap: 1.5rem;
+  }
+
+  .product-column-list:not(.product-column-list-featured) > .product-item + .product-item {
+    padding-top: 1.5rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+  }
+
   /* Three tier tabs spread across the width, on one line. */
   .tier-tabs {
     justify-content: space-between;
