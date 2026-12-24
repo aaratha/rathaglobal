@@ -1,18 +1,28 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { OPEN_ACCESS_REPORT_PDF } from '../lib/openAccess'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's two buttons. Wording kept here so it's easy to change.
 const HERO_BUTTONS = {
-  buy: 'Get the Full Report',
-  free: 'Download Free Version',
+  buy: 'Get the Full Version',
+  free: 'Download the Free Edition',
 }
+
+// Shown when the buy button is hovered or focused: a small label, then
+// the text.
+const HERO_BUY_TIP_TITLE = 'Global Remittances Report Pro (GRR Pro)'
+const HERO_BUY_TIP =
+  'The subscriber edition of this report adds more data and analytical details on country outlooks, risks, and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings; potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
 
 // The report cover on the banner's right. Off for now; set true to bring
 // it back (its styles are kept). The photo shows in its place.
 const SHOW_HERO_COVER = false
+
+// The colour of the card over the photo: 'paper', the page colour with
+// ink text, or 'indigo', the theme's primary with page-coloured text.
+// Dark themes always use the page colour, as their primary is light.
+const HERO_CARD: 'paper' | 'indigo' = 'indigo'
 
 // Publications with the Pro report put in the cart (?add=, see
 // PublicationsView) and scrolled to the Professional column.
@@ -21,6 +31,10 @@ const BUY_REPORT_LINK = {
   query: { add: 'grr-report' },
   hash: '#professional',
 }
+
+// The free link goes to the Open Access card on Publications, where the
+// free edition can be downloaded, rather than straight to the PDF.
+const FREE_REPORT_LINK = { path: '/publications', hash: '#open-access' }
 
 // The first highlight: the report's headline numbers, as the December 16
 // news release gives them (content/posts/remittances-hit-record-highs-2026.md
@@ -38,11 +52,11 @@ const NEWS_RELEASE = {
 
 // The page's lists, kept here so the wording is easy to change.
 const SERVICES: { name: string; to?: string }[] = [
-  { name: 'Remittances, Payments, and Fintechs', to: '/solutions/remittances' },
-  { name: 'Diaspora Finances', to: '/solutions/diaspora-finance' },
+  { name: 'Remittances & Payments', to: '/solutions/remittances' },
+  { name: 'Diaspora Bonds & Finance', to: '/solutions/diaspora-finance' },
   { name: 'Structured Finance & Guarantees', to: '/solutions/structured-finance' },
-  { name: 'Credit Ratings' },
-  { name: 'Migration, Diasporas & Development' },
+  { name: 'Credit Ratings', to: '/solutions/credit-ratings' },
+  { name: 'Migration & Development', to: '/solutions/migration-development' },
 ]
 
 const CLIENTS = [
@@ -105,15 +119,21 @@ let ticking = false
 // the viewport to its bottom leaving at the top - wherever the hero starts
 // on the page and on every screen size. Read from the hero's live position
 // once per animation frame, so it stays right after fonts, images or a
-// resize move things; the photo overhangs the hero by 14% top and bottom
-// (.hero-bg), and moves at most 12% of the hero's height either way.
+// resize move things; the photo overhangs its frame by 38% top and bottom
+// (.hero-bg), and moves at most 36% of the frame's height either way. On
+// phones, where the photo is a band above the card, only 7% and 6%: a
+// bigger overhang would zoom the photo in to a single flag.
+const PHONE_QUERY = '(max-width: 760px)'
+
 function updateParallax() {
   ticking = false
   if (!heroEl.value || !heroBgEl.value) return
   const rect = heroEl.value.getBoundingClientRect()
+  const frame = heroBgEl.value.parentElement?.getBoundingClientRect().height ?? rect.height
+  const travel = window.matchMedia(PHONE_QUERY).matches ? 0.06 : 0.36
   const viewport = window.innerHeight || document.documentElement.clientHeight
   const progress = Math.max(0, Math.min(1, (viewport - rect.top) / (viewport + rect.height || 1)))
-  const offset = (progress - 0.5) * 2 * rect.height * 0.12
+  const offset = (progress - 0.5) * 2 * frame * travel
   heroBgEl.value.style.transform = `translate3d(0, ${offset}px, 0)`
 }
 
@@ -218,11 +238,12 @@ const latestPostDate = latestPostData.date
 
 <template>
   <main class="page-content">
-    <section ref="heroEl" class="hero" aria-labelledby="hero-title">
+    <section ref="heroEl" :class="['hero', `hero-card-${HERO_CARD}`]" aria-labelledby="hero-title">
       <div class="hero-photo" aria-hidden="true">
         <div ref="heroBgEl" class="hero-bg" />
       </div>
       <div class="hero-scrim" aria-hidden="true" />
+      <div class="hero-grain" aria-hidden="true" />
       <div class="hero-text">
         <div class="hero-pane">
           <!-- Wording from Ratha Global's communications adviser (Dec 18). -->
@@ -231,16 +252,30 @@ const latestPostDate = latestPostData.date
             Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
           </h1>
           <p class="hero-sub">
-            See the latest trends and forecasts on remittance flows, corridors, and costs for 218
+            Find the latest trends and forecasts on remittance flows, corridors, and costs for 218
             economies
           </p>
           <div class="hero-actions">
-            <RouterLink :to="BUY_REPORT_LINK" class="button button-primary hero-buy">{{
-              HERO_BUTTONS.buy
-            }}</RouterLink>
-            <a :href="OPEN_ACCESS_REPORT_PDF" class="text-link" target="_blank" rel="noopener">{{
-              HERO_BUTTONS.free
-            }}</a>
+            <span class="hero-buy-wrap">
+              <RouterLink
+                :to="BUY_REPORT_LINK"
+                class="button button-primary hero-buy"
+                aria-describedby="hero-buy-tip"
+                >{{ HERO_BUTTONS.buy }}</RouterLink
+              >
+              <span id="hero-buy-tip" role="tooltip" class="hero-tip">
+                <span class="hero-tip-box">
+                  <span class="hero-tip-title">{{ HERO_BUY_TIP_TITLE }}</span>
+                  <span class="hero-tip-text">{{ HERO_BUY_TIP }}</span>
+                </span>
+              </span>
+            </span>
+            <RouterLink
+              :to="FREE_REPORT_LINK"
+              class="text-link"
+              @mouseenter="prefetchRoute(FREE_REPORT_LINK.path)"
+              >{{ HERO_BUTTONS.free }}</RouterLink
+            >
           </div>
         </div>
       </div>
@@ -484,8 +519,8 @@ const latestPostDate = latestPostData.date
                 <span class="who-press-title">World Banker and His Cash Return Home</span>
               </span>
               <span class="who-press-desc">
-                Jason DeParle's March 2008 profile on his work bringing remittances into the global
-                development agenda.
+                Jason DeParle's March 2008 profile of Ratha's work mainstreaming remittances in the
+                global development agenda.
               </span>
             </a>
           </aside>
@@ -801,8 +836,9 @@ section .highlight-title::after {
 .service-name {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  /* The arrow sits just after its service name, not pushed to the far edge. */
+  justify-content: flex-start;
+  gap: 0.6rem;
   padding: 0.85rem 0;
   font-family: var(--font-serif);
   font-size: 1.15rem;
@@ -1303,67 +1339,60 @@ section .highlight-title::after {
 
 .hero-bg {
   position: absolute;
-  top: -14%;
-  bottom: -14%;
+  top: -38%;
+  bottom: -38%;
   left: 0;
   right: 0;
   background-image: url('/flags_on_sky.jpg');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  /* Close to natural colour at the right edge, though not quite: a muted
-     copy laid over it (::after, moving with it) covers the left and fades
-     out across the middle, so the colour comes up gradually toward the
-     right. */
-  filter: saturate(var(--hero-saturation-right, 0.9));
+  /* The photo as it is, unfiltered; only a faint even wash goes over it
+     (.hero-scrim). The frosted pane gives the text its contrast. */
   will-change: transform;
 }
 
-.hero-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: inherit;
-  /* Inside the photo's own filter, so the two multiply: about 0.55. */
-  filter: saturate(var(--hero-saturation-left, 0.6));
-  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
-  mask-image: linear-gradient(90deg, #000 35%, transparent 85%);
-}
-
-/* The hero's colours all come from the theme. The wash behind the text
-   is a dark grey tinted with the theme's primary (on the default palette
-   a slate with a trace of blue); the text is the page colour lifted
-   toward white, the kicker the third colour, the button the accent.
-   Strong behind the text, a light shade by the cover. */
+/* The hero's colours all come from the theme: a dark grey tinted with
+   the theme's primary (on the default palette a slate with a trace of
+   blue), seen behind the photo until it loads and faintly over it after;
+   the text sits on a card (below). */
 .hero {
   --hero-wash: color-mix(in srgb, var(--color-indigo) 30%, #2c2f31);
-  --hero-text: color-mix(in srgb, var(--color-paper) 55%, #fff);
-  --hero-kicker: color-mix(in srgb, var(--color-saffron) 80%, #fff);
 }
 
+/* A faint, even wash of that grey over the whole photo: a little darker,
+   with a trace of the theme's colour, but no gradient and no colour
+   change in the photo itself. */
 .hero-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  /* A dark wash over the whole photo, a little deeper toward the left
-   and the foot so the floating pane sits on a calmer ground; the pane
-   gives the text its contrast. */
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--hero-wash) 66%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 56%, transparent) 50%,
-      color-mix(in srgb, var(--hero-wash) 32%, transparent) 100%
-    ),
-    linear-gradient(0deg, color-mix(in srgb, var(--hero-wash) 22%, transparent), transparent 45%);
+  background: color-mix(in srgb, var(--hero-wash) 30%, transparent);
+}
+
+/* Fine monochrome noise, for the matte finish. */
+.hero {
+  --hero-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* A fine grain over the whole photo, so it and the wash read as one
+   near-matte surface rather than a glossy print. */
+.hero-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--hero-grain);
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.4;
 }
 
 /* Dark themes' primary is a light colour: draw the grey from their page
    instead. */
 :global(html[data-theme-mode='dark'] .hero) {
   --hero-wash: color-mix(in srgb, var(--color-paper) 60%, #3a4044);
-  --hero-text: color-mix(in srgb, var(--color-ink) 85%, #fff);
 }
 
 .hero-text,
@@ -1377,38 +1406,116 @@ section .highlight-title::after {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  /* Floating over the photo, clear of every edge of the banner. */
-  margin: clamp(1.75rem, 5vh, 3.5rem) 0 clamp(1.75rem, 5vh, 3.5rem) clamp(2rem, 6vw, 5.5rem);
-  /* Only a little more room than the text needs, on any screen width. */
-  padding: 3.25rem 2.75rem 3.25rem clamp(1.75rem, 3.5vw, 3.25rem);
+  /* A caption plate standing on the foot of the photo, its left edge on
+     the masthead's (App.vue's --masthead-inset, so it lines up with the
+     logo), and only as tall as its text, so the photo stays open above it
+     and to the right. */
+  align-self: end;
+  margin: 0 0 0 max(2rem, 3.5vw);
+  padding: 3rem 3.25rem 3.25rem clamp(2rem, 3vw, 3rem);
 }
 
-/* Frosted glass behind the text, a rounded pane floating on the photo:
-   the photo blurred and greyed through a translucent pane of the wash, a
-   fine light edge all round, and a shadow like a macOS window's: a
-   hairline dark ring, a tight contact shadow and a wide soft one falling
-   mostly below, with a faint highlight along the top inside edge.
-   Without backdrop-filter, a denser pane instead. */
+/* Frosted glass behind the text: the photo blurred and softened through
+   a translucent card of the site's own page colour (or indigo, below).
+   Square, like the rest of the site, with a terracotta rule along the
+   top that echoes the news banner's, a fine light edge at the sides, a
+   tight contact shadow and a wide soft drop shadow, and the same grain
+   as the photo, so the glass is near-matte. Without backdrop-filter, a
+   denser card instead. The text takes its colours from --hero-pane-*,
+   set for the card's colour. */
+.hero {
+  --hero-pane-text: var(--color-ink);
+  --hero-pane-soft: var(--color-text-soft);
+  --hero-pane-kicker: var(--color-terracotta);
+}
+
 .hero-text {
-  border: 1px solid color-mix(in srgb, var(--hero-text) 16%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-paper) 70%, #fff);
+  border-top: 3px solid var(--color-terracotta);
+  border-bottom: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hero-text) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--hero-text) 6%, transparent),
-    0 0 0 0.5px rgba(0, 0, 0, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.2),
-    0 22px 70px 4px rgba(0, 0, 0, 0.45);
+    0 2px 6px rgba(0, 0, 0, 0.16),
+    0 22px 70px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* The pane's grain: under its text, blended into its own fill. */
+.hero-text::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--hero-grain);
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .hero-text {
-    /* The wash deepened toward black, so the pane reads darker than the
-       photo around it. */
-    background: color-mix(in srgb, color-mix(in srgb, var(--hero-wash) 75%, #000) 80%, transparent);
-    -webkit-backdrop-filter: blur(8px) saturate(0.6);
-    backdrop-filter: blur(8px) saturate(0.6);
+    /* Enough of the page colour that the text reads like it does on the
+       page, with the photo still showing softly through. */
+    background: color-mix(in srgb, var(--color-paper) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(0.8);
+    backdrop-filter: blur(14px) saturate(0.8);
   }
+}
+
+/* The indigo card (HERO_CARD): the theme's primary taken a shade deeper
+   toward black, a little of the photo still showing through, with the
+   page colour for its text and a lightened terracotta for the kicker, so
+   both read on the dark glass. */
+.hero-card-indigo {
+  --hero-card-indigo: color-mix(in srgb, var(--color-indigo) 72%, #000);
+  --hero-card-solid: var(--hero-card-indigo);
+  --hero-pane-text: var(--color-paper);
+  --hero-pane-soft: color-mix(in srgb, var(--color-paper) 78%, var(--color-indigo));
+  --hero-pane-kicker: color-mix(in srgb, var(--color-terracotta) 62%, #fff);
+}
+
+.hero-card-indigo .hero-text {
+  border-color: color-mix(in srgb, var(--color-indigo) 75%, #fff);
+  border-top-color: var(--color-terracotta);
+  background: color-mix(in srgb, var(--hero-card-indigo) 97%, transparent);
+}
+
+/* Less grain on the dark glass, where it would grey the colour. */
+.hero-card-indigo .hero-text::before {
+  opacity: 0.1;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-card-indigo .hero-text {
+    background: color-mix(in srgb, var(--hero-card-indigo) 92%, transparent);
+  }
+}
+
+/* Dark themes: their primary is light, so the card keeps the page
+   colour, whichever HERO_CARD is set to; and see the card's dark-theme
+   look below. */
+:global(html[data-theme-mode='dark'] .hero-card-indigo) {
+  --hero-card-solid: var(--color-paper);
+  --hero-pane-text: var(--color-ink);
+  --hero-pane-soft: var(--color-text-soft);
+  --hero-pane-kicker: var(--color-terracotta);
+}
+
+/* Dark themes, either card: a nearly solid plate of the dark page
+   colour, so a bright sky can't show through and turn it a muddy grey,
+   edged in the theme's own rule colour rather than a light line; and the
+   photo dimmed toward the page colour, so it doesn't glare against a
+   dark page. */
+:global(html[data-theme-mode='dark'] .hero .hero-text) {
+  border-color: var(--rule);
+  border-top-color: var(--color-terracotta);
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+}
+
+:global(html[data-theme-mode='dark'] .hero .hero-scrim) {
+  background: color-mix(in srgb, var(--color-paper) 42%, transparent);
 }
 
 /* Balanced wrapping shortens the lines but not the heading's box, so the
@@ -1420,23 +1527,22 @@ section .highlight-title::after {
 
 .hero .hero-kicker {
   margin: 0 0 1rem;
-  color: var(--hero-kicker);
+  color: var(--hero-pane-kicker);
 }
 
 .hero h1 {
   max-width: 14.6em;
   margin: 0;
-  color: var(--hero-text);
-  font-size: clamp(2rem, 2.9vw, 2.8rem);
+  color: var(--hero-pane-text);
+  font-size: clamp(2.05rem, 3vw, 2.9rem);
   line-height: 1.1;
   text-wrap: balance;
-  text-shadow: 0 1px 18px rgba(14, 20, 24, 0.35);
 }
 
 .hero-sub {
   max-width: 32rem;
   margin: 1.4rem 0 0;
-  color: color-mix(in srgb, var(--hero-text) 86%, transparent);
+  color: var(--hero-pane-soft);
   font-size: clamp(1.1rem, 1.35vw, 1.3rem);
   line-height: 1.5;
 }
@@ -1447,6 +1553,81 @@ section .highlight-title::after {
   align-items: center;
   gap: 1rem 2rem;
   margin-top: 2.25rem;
+}
+
+/* The description above the buy button, on hover or keyboard focus. The
+   tooltip's own bottom padding bridges the gap to the button, so moving
+   the pointer onto it doesn't close it. */
+.hero-buy-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-tip {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 3;
+  width: min(25rem, calc(100vw - 4rem));
+  padding-bottom: 0.7rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+
+.hero-buy-wrap:hover .hero-tip,
+.hero-buy-wrap:focus-within .hero-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* In the site's own style, like the card it rises from: square, the
+   page colour, a terracotta rule along the top, and a small uppercase
+   label over the text. Always the page colour, whichever colour the card
+   is, so it reads as a note laid over it. */
+.hero-tip-box {
+  display: block;
+  padding: 1rem 1.2rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--color-terracotta);
+  border-radius: 0;
+  background: var(--color-paper);
+  color: var(--color-text-soft);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-align: left;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.12),
+    0 14px 36px rgba(14, 20, 24, 0.28);
+}
+
+.hero-tip-title {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--color-terracotta);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.hero-tip-text {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-tip {
+    transition: none;
+    transform: none;
+  }
 }
 
 .hero .hero-buy {
@@ -1464,12 +1645,12 @@ section .highlight-title::after {
 }
 
 .hero .text-link {
-  color: var(--hero-text);
+  color: var(--hero-pane-text);
 }
 
 .hero .text-link:hover,
 .hero .text-link:focus-visible {
-  color: var(--hero-kicker);
+  color: var(--hero-pane-kicker);
 }
 
 .hero-visual {
@@ -1516,17 +1697,41 @@ section .highlight-title::after {
     min-height: 0;
   }
 
-  .hero-text {
-    margin: 1.25rem;
-    padding: 2.25rem 1.5rem 2rem;
+  /* Phones: stacked like an article's lead, the photo as a band across
+     the top and the card a solid full-width block directly under it,
+     rather than a card covering most of a narrow photo. */
+  .hero {
+    --hero-band: clamp(12rem, 56vw, 18rem);
   }
 
-  .hero-scrim {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--hero-wash) 86%, transparent) 0%,
-      color-mix(in srgb, var(--hero-wash) 74%, transparent) 100%
-    );
+  .hero-photo,
+  .hero-scrim,
+  .hero-grain {
+    bottom: auto;
+    height: var(--hero-band);
+  }
+
+  .hero-bg {
+    top: -7%;
+    bottom: -7%;
+  }
+
+  .hero .hero-text {
+    align-self: start;
+    margin: var(--hero-band) 0 0;
+    padding: 1.75rem 1.5rem 2.25rem;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    /* Solid: there's no photo behind it here to frost. */
+    background: var(--hero-card-solid, var(--color-paper));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
   }
 
   .hero-visual {

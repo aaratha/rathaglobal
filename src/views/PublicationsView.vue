@@ -795,7 +795,7 @@ const columns = computed(() =>
                                   >
                                 </h3>
                                 <p v-if="product.tier === 'open'" class="product-open-access-tag">
-                                  Open access
+                                  Open access &middot; Free, shorter version
                                 </p>
                                 <p v-else-if="isOwned(product.id)" class="product-owned-tag">
                                   Owned

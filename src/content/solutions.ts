@@ -246,4 +246,163 @@ export const solutions: Record<string, SolutionPage> = {
       },
     ],
   },
+
+  'credit-ratings': {
+    slug: 'credit-ratings',
+    title: 'Solutions for Credit Ratings',
+    description:
+      'Ratha Global helps governments, development banks and guarantee agencies estimate shadow ratings, compare risk, review internal ratings, price risk, lift ratings, and access capital markets.',
+    intro:
+      'Ratha Global helps governments, development banks and guarantee agencies measure and price credit risk, especially where ratings are missing, outdated or hard to compare. Led by Dilip Ratha, who built models to predict sovereign ratings for countries that lack them, the firm combines rigorous models, authoritative data and deep market experience to support better-priced access to capital.',
+    categories: [
+      {
+        heading: 'Shadow sovereign ratings',
+        bullets: [
+          {
+            bold: 'Prediction',
+            text: 'estimate ratings for countries that have none or have outdated ones',
+          },
+          {
+            bold: 'Scenarios',
+            text: 'see how ratings could change with economic, fiscal and external shocks',
+          },
+          { bold: 'Market debut', text: 'prepare for a first rating or a return to markets' },
+        ],
+      },
+      {
+        heading: 'Relative risk ratings',
+        bullets: [
+          { text: 'Compare risk across countries, sectors and instruments on a common scale' },
+          { text: 'Rank borrowers and projects that lack agency ratings' },
+          { text: 'Factor remittances and diaspora flows into assessments of external resilience' },
+        ],
+      },
+      {
+        heading: 'Internal ratings review',
+        bullets: [
+          { text: 'Assess the internal rating models of development banks and guarantee agencies' },
+          { text: 'Test ratings against agency ratings, market spreads and default history' },
+          { text: 'Recommend improvements to calibration and governance' },
+        ],
+      },
+      {
+        heading: 'Risk-based pricing',
+        bullets: [
+          { text: 'Review loan and guarantee pricing against risk and market benchmarks' },
+          { text: 'Price credit enhancements and guarantees' },
+          { text: 'Benchmark bond pricing against comparable issuers' },
+        ],
+      },
+      {
+        heading: 'Ratings uplift',
+        bullets: [
+          {
+            text: 'Structure future-flow securitizations that can be rated above the sovereign ceiling',
+          },
+          {
+            text: 'Secure partial credit and political risk guarantees from development finance institutions',
+          },
+          { text: 'Choose the enhancement that lowers cost the most' },
+        ],
+      },
+      {
+        heading: 'Access capital markets',
+        bullets: [
+          {
+            text: 'Decide where, when and how to issue, register and list bonds, drawing on research on bond spreads',
+          },
+        ],
+      },
+      {
+        heading: 'Build capacity',
+        bullets: [
+          { text: 'Training for finance ministries, debt managers and risk teams' },
+          { text: 'Keynotes by Dilip Ratha at your events, and briefings for your leadership' },
+        ],
+      },
+    ],
+  },
+
+  'migration-development': {
+    slug: 'migration-development',
+    title: 'Solutions for Migration and Development',
+    description:
+      'Ratha Global helps governments and development institutions use data and evidence, reduce recruitment costs, design strategies, facilitate remittances, and find partners.',
+    intro:
+      "Ratha Global helps governments, development institutions and other stakeholders make migration work for development. Led by Dilip Ratha, who compiled the first global tally of remittances and led 40 editions of the World Bank's Migration and Development Brief, the firm combines authoritative data, original research and a worldwide network to turn evidence into policy and action.",
+    categories: [
+      {
+        heading: 'Data and evidence',
+        bullets: [
+          {
+            bold: 'Bilateral migration matrix',
+            text: 'migrant stocks by origin and destination for 217 economies',
+          },
+          {
+            bold: 'Bilateral remittance matrix',
+            text: 'remittance flows by sending and receiving country',
+          },
+          {
+            bold: 'Migration and Remittances Factbook',
+            text: 'country profiles for 217 economies',
+          },
+          {
+            bold: 'Global Remittances Report and Database',
+            text: 'remittance flows, estimates and forecasts for every country',
+          },
+        ],
+      },
+      {
+        heading: 'Trends and outlook',
+        bullets: [
+          { text: 'Analyze trends in migration and remittances' },
+          { text: 'Assess shifts driven by aging, income gaps, technology, climate and conflict' },
+        ],
+      },
+      {
+        heading: 'Reduce recruitment costs',
+        bullets: [
+          { text: 'Measure worker-paid recruitment costs (SDG indicator 10.7.1)' },
+          { text: 'Design surveys to monitor costs by corridor' },
+          { text: 'Identify policies that lower costs for workers' },
+        ],
+      },
+      {
+        heading: 'Development strategies',
+        bullets: [
+          { text: 'Design national strategies on migration, remittances and diaspora engagement' },
+          {
+            text: 'Mobilize diaspora savings and investment, including through diaspora bonds',
+          },
+        ],
+      },
+      {
+        heading: 'Facilitate remittances',
+        bullets: [
+          { text: 'Lower the cost of sending money and widen access to formal channels' },
+          {
+            text: 'Promote competition and digital channels, and link remittances to financial inclusion',
+          },
+          { text: 'Improve the measurement of remittances in the balance of payments' },
+        ],
+      },
+      {
+        heading: 'Find the right partners',
+        bullets: [
+          {
+            text: 'Connect with governments, central banks, development institutions, UN agencies and the private sector',
+          },
+        ],
+      },
+      {
+        heading: 'Build capacity',
+        bullets: [
+          {
+            text: 'Training for statistical offices, central banks and ministries on migration and remittance data',
+          },
+          { text: 'Keynotes by Dilip Ratha at your events, and briefings for your leadership' },
+        ],
+      },
+    ],
+  },
 }

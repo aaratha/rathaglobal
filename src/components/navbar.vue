@@ -5,6 +5,7 @@ import { useAuth } from '../composables/useAuth'
 import { useCart } from '../composables/useCart'
 import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
+import ThemeToggle from './theme-toggle.vue'
 
 const menuOpen = ref(false)
 const route = useRoute()
@@ -115,17 +116,21 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
         <a href="/#about" @click="closeMenu">ABOUT</a>
         <a href="/#contact" @click="closeMenu">CONTACT</a>
         <!-- Phones only: there the masthead's LOG IN / LOG OUT is hidden to
-             give the site title its row, so it lives here instead. -->
-        <button v-if="user" type="button" class="nav-drawer-auth" @click="onSignOut">
-          LOG OUT
-        </button>
-        <RouterLink
-          v-else
-          :to="{ path: '/login', query: loginLinkQuery }"
-          class="nav-drawer-auth"
-          @click="closeMenu"
-          >LOG IN</RouterLink
-        >
+             give the site title its row, so it lives here instead, with
+             the theme toggle at the end of its line. -->
+        <div class="nav-drawer-auth-row">
+          <button v-if="user" type="button" class="nav-drawer-auth" @click="onSignOut">
+            LOG OUT
+          </button>
+          <RouterLink
+            v-else
+            :to="{ path: '/login', query: loginLinkQuery }"
+            class="nav-drawer-auth"
+            @click="closeMenu"
+            >LOG IN</RouterLink
+          >
+          <ThemeToggle />
+        </div>
         <RouterLink :to="ctaTo" class="nav-drawer-subscribe" @click="closeMenu">{{
           ctaLabel
         }}</RouterLink>
@@ -358,6 +363,13 @@ header {
   display: none;
 }
 
+/* The row holding the phone menu's LOG IN and theme toggle: hidden with
+   them on wider screens, where the masthead has its own (the phone rule
+   below, at the same specificity, shows it). */
+.nav-drawer-auth-row {
+  display: none;
+}
+
 .nav-toggle {
   display: none;
   flex-direction: column;
@@ -545,6 +557,25 @@ header {
   .nav-drawer .nav-drawer-auth:hover,
   .nav-drawer .nav-drawer-auth:focus-visible {
     color: var(--color-terracotta);
+  }
+
+  /* LOG IN and the theme toggle on one line: the link keeps its full
+     width as a tap target, the toggle sits at the line's far end. */
+  .nav-drawer-auth-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-drawer-auth-row .nav-drawer-auth {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .nav-drawer-auth-row > .theme-toggle {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: 0.75rem;
   }
 
   .nav-drawer a.nav-drawer-subscribe {
