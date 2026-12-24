@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { marked } from 'marked'
 import { setMeta } from '../composables/useMeta'
@@ -29,6 +29,28 @@ const allPosts = import.meta.glob('../content/posts/*.md', {
   query: '?raw',
   import: 'default',
 }) as Record<string, () => Promise<string>>
+
+// A press release published as a post (its src/content/press/ entry's url
+// names this post, as on the Notes index) is reached from Media, so its
+// back link goes there rather than to Notes.
+const rawPressReleases = import.meta.glob('../content/press/*.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+const pressReleaseSlugs = new Set(
+  Object.values(rawPressReleases)
+    .map((raw) => String(parseFrontmatter(raw).data.url ?? ''))
+    .map((url) => url.match(/^\/(?:notes|blog)\/([^/?#]+)/)?.[1] ?? '')
+    .filter((slug) => slug !== ''),
+)
+
+const backLink = computed(() =>
+  pressReleaseSlugs.has(String(route.params.slug))
+    ? { to: '/media', label: 'All media' }
+    : { to: '/notes', label: 'All notes' },
+)
 
 const loadPost = async (slug: string) => {
   loading.value = true
@@ -184,7 +206,7 @@ watch(
       <div class="post-container">
         <div class="post-meta">
           <p class="back-link">
-            <RouterLink to="/notes">All notes</RouterLink>
+            <RouterLink :to="backLink.to">{{ backLink.label }}</RouterLink>
           </p>
 
           <p v-if="post" class="post-actions">
