@@ -27,10 +27,9 @@ const VIDEO_SRC = 'https://www.youtube-nocookie.com/embed/m2xKSD7zBCk'
             referrerpolicy="strict-origin-when-cross-origin"
             allowfullscreen
           />
-          <p class="recording-links">
-            <RouterLink to="/publications#open-access" class="text-link">Get the report</RouterLink>
-            <RouterLink to="/notes/remittances-hit-record-highs-2026" class="text-link"
-              >Read the news release</RouterLink
+          <p class="recording-cta">
+            <RouterLink to="/publications#open-access" class="button button-primary"
+              >Get the Report</RouterLink
             >
           </p>
         </div>
@@ -50,10 +49,12 @@ const VIDEO_SRC = 'https://www.youtube-nocookie.com/embed/m2xKSD7zBCk'
   background: var(--band-1);
 }
 
-.recording-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2rem;
+.recording-cta {
   margin: 1.75rem 0 0;
+}
+
+.recording-cta .button {
+  padding: 0.9rem 2rem;
+  font-size: 1.1rem;
 }
 </style>
