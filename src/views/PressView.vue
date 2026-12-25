@@ -26,7 +26,7 @@ const releases = computed(() =>
         title: item.title,
         description: item.description,
         url,
-        cta: item.cta || 'Read',
+        recording: String(item.recording ?? '').trim(),
         internal: url.startsWith('/'),
         displayDate: date
           ? new Date(`${date}T00:00:00`).toLocaleDateString('en-US', {
@@ -90,22 +90,31 @@ const mentions = computed(() =>
         <div class="row-body">
           <ul v-if="releases.length" class="entries">
             <li v-for="item in releases" :key="item.title + item.displayDate">
-              <component
-                :is="!item.url ? 'div' : item.internal ? RouterLink : 'a'"
-                v-bind="
-                  item.url
-                    ? item.internal
-                      ? { to: item.url }
-                      : { href: item.url, target: '_blank', rel: 'noopener' }
-                    : {}
-                "
-                class="entry"
-              >
+              <div class="entry release-entry">
                 <p class="eyebrow">{{ item.displayDate }}</p>
                 <h3 v-if="item.title" class="entry-title">{{ item.title }}</h3>
                 <p v-if="item.description" class="entry-text">{{ item.description }}</p>
-                <span v-if="item.url" class="text-link">{{ item.cta }}</span>
-              </component>
+                <div v-if="item.url || item.recording" class="release-links">
+                  <component
+                    :is="item.internal ? RouterLink : 'a'"
+                    v-if="item.url"
+                    v-bind="
+                      item.internal
+                        ? { to: item.url }
+                        : { href: item.url, target: '_blank', rel: 'noopener' }
+                    "
+                    class="text-link release-read"
+                    :aria-label="`Read: ${item.title}`"
+                    >Read</component
+                  >
+                  <RouterLink
+                    v-if="item.recording"
+                    :to="item.recording"
+                    class="text-link release-recording"
+                    >Watch report launch event</RouterLink
+                  >
+                </div>
+              </div>
             </li>
           </ul>
           <p v-else class="entry-text">No press releases yet. Check back soon.</p>
@@ -164,6 +173,35 @@ const mentions = computed(() =>
 
 .entries > li:last-child {
   border-bottom: none;
+}
+
+/* A release can carry two links, so the entry isn't one itself: "Read"
+   stretches over the whole entry, and the recording's link sits above it. */
+.release-entry {
+  position: relative;
+}
+
+.release-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+}
+
+.release-read::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.release-recording {
+  position: relative;
+  z-index: 1;
+}
+
+/* Only the arrow of the link under the pointer moves. */
+.release-entry:hover .release-recording:not(:hover)::after,
+.release-entry:has(.release-recording:hover) .release-read::after {
+  transform: none;
 }
 
 /* Coverage: the outlet's picture beside each entry. */
