@@ -30,6 +30,7 @@ profile.
 | `/publications/:slug` | Publication detail | Only for items with a direct preview file |
 | `/press` | Press | Press releases + In the Media |
 | `/media` | — | Redirects to `/press` |
+| `/launch-event/recording` | Launch event recording | The December 16, 2026 report launch, embedded from YouTube. Linked from the site banner and Press |
 | `/notes` | Notes | Posts only (no press releases), newest first, plus a hand-picked featured post |
 | `/notes/:slug` | Note | Individual post page; a `pdf` front-matter field adds a Print button |
 | `/blog`, `/blog/:slug` | — | Redirect to `/notes` and `/notes/:slug` (old URLs) |
@@ -55,8 +56,8 @@ runtime):
   `v-lightbox` directive (`src/composables/useLightbox.ts`, viewer in
   `src/components/image-lightbox.vue`).
 - **Press releases** (`src/content/press/*.md`) — front matter `title`, `date`, `description`,
-  `url`. A press release gets its own page by publishing it as an ordinary post (above) and
-  pointing `url` at that post's `/notes/:slug` path (an older `/blog/:slug` url still works); the
+  `url`, optional `cta` (the link's wording, "Read" by default). A press release gets its own
+  page by publishing it as an ordinary post (above) and pointing `url` at that post's `/notes/:slug` path (an older `/blog/:slug` url still works); the
   Press page renders an internal `url` (one starting with `/`) as a same-site link rather than a
   new tab, and the Notes index excludes
   any post a press release's `url` points at, so it doesn't appear in both places as unrelated
