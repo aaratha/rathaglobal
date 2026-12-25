@@ -26,6 +26,7 @@ const releases = computed(() =>
         title: item.title,
         description: item.description,
         url,
+        cta: item.cta || 'Read',
         internal: url.startsWith('/'),
         displayDate: date
           ? new Date(`${date}T00:00:00`).toLocaleDateString('en-US', {
@@ -103,7 +104,7 @@ const mentions = computed(() =>
                 <p class="eyebrow">{{ item.displayDate }}</p>
                 <h3 v-if="item.title" class="entry-title">{{ item.title }}</h3>
                 <p v-if="item.description" class="entry-text">{{ item.description }}</p>
-                <span v-if="item.url" class="text-link">Read</span>
+                <span v-if="item.url" class="text-link">{{ item.cta }}</span>
               </component>
             </li>
           </ul>

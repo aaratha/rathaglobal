@@ -69,6 +69,15 @@ const router = createRouter({
       }),
     },
     {
+      path: '/launch-event/recording',
+      component: () => import('../views/LaunchEventRecordingView.vue'),
+      meta: {
+        title: 'Watch the Launch Event | Ratha Global',
+        description:
+          'Recording of the December 16, 2026 launch of the Global Remittances Report, Remittances and Diaspora Finance in a Fractured World.',
+      },
+    },
+    {
       path: '/privacy',
       component: () => import('../views/PrivacyPolicyView.vue'),
       meta: {
