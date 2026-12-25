@@ -30,7 +30,7 @@ profile.
 | `/publications/:slug` | Publication detail | Only for items with a direct preview file |
 | `/press` | Press | Press releases + In the Media |
 | `/media` | — | Redirects to `/press` |
-| `/launch-event/recording` | Launch event recording | The December 16, 2026 report launch, embedded from YouTube. Linked from the site banner and Press |
+| `/launch-event/recording` | Launch event recording | The December 16, 2026 report launch, embedded from YouTube. Linked from Press |
 | `/notes` | Notes | Posts only (no press releases), newest first, plus a hand-picked featured post |
 | `/notes/:slug` | Note | Individual post page; a `pdf` front-matter field adds a Print button |
 | `/blog`, `/blog/:slug` | — | Redirect to `/notes` and `/notes/:slug` (old URLs) |

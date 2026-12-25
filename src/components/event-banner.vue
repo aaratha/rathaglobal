@@ -2,13 +2,9 @@
 import { RouterLink } from 'vue-router'
 import { parseFrontmatter } from '../content/parseFrontmatter'
 
-// What the banner announces and where it links.
-const LABEL = 'Launch Event'
-const HEADLINE = 'Watch the Recording of the Global Remittances Report Launch'
-const LINK = '/launch-event/recording'
-
-// The line scrolling under the headline comes from the report's news
-// release, so editing the post (or the CMS entry) updates the banner too.
+// The release this banner points to. Its headline is the post's title, and
+// the line scrolling under it is the post's description, so editing the post
+// (or the CMS entry) updates the banner too.
 const POST_SLUG = 'remittances-hit-record-highs-2026'
 
 // Which text scrolls under the headline: the post's `description`, or the
@@ -38,25 +34,27 @@ function firstParagraph(markdown: string): string {
     .trim()
 }
 
+const headline = data.title ?? ''
 const preview =
   (PREVIEW_SOURCE === 'description' ? data.description : '') || firstParagraph(content)
 </script>
 
 <template>
   <RouterLink
-    :to="LINK"
+    v-if="headline"
+    :to="`/notes/${POST_SLUG}`"
     class="event-banner"
-    :aria-label="`${LABEL}: ${HEADLINE}`"
+    :aria-label="`News Release: ${headline}`"
   >
     <span class="event-banner-head">
-      <span class="event-banner-label" aria-hidden="true">{{ LABEL }}</span>
-      <span class="event-banner-headline" aria-hidden="true">{{ HEADLINE }}&nbsp;&rarr;</span>
+      <span class="event-banner-label" aria-hidden="true">News Release</span>
+      <span class="event-banner-headline" aria-hidden="true">{{ headline }}&nbsp;&rarr;</span>
     </span>
     <!-- The preview scrolls as a ticker under the still headline. The track
          is two identical groups and slides by exactly one group's width, so
          the loop has no seam; each group repeats the text enough to be wider
          than any screen. The copies are decorative: the link's aria-label
-         carries the headline, and the news release has the full text. -->
+         carries the headline, and the release itself has the full text. -->
     <span v-if="preview" class="event-banner-ticker" aria-hidden="true">
       <span class="event-banner-track">
         <span v-for="group in 2" :key="group" class="event-banner-group">
