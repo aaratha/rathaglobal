@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 
-// The recording, on Microsoft Stream (SharePoint): the src of the "Embed"
-// code from the video's Share menu. Signed-out visitors can play it only
-// while the file has an "Anyone" link in Microsoft 365.
+// The recording, on Microsoft Stream (SharePoint). `share` is the token from
+// the file's "Anyone" link (the part after /:v:/p/dratha/), which lets
+// signed-out visitors in. Neither of the addresses Microsoft hands out works
+// here: the "Embed" code (UniqueId=...) asks for a login, and the share link
+// itself refuses to load inside another site. Playback stops if the "Anyone"
+// link is removed or expires.
 const VIDEO_SRC =
-  'https://rathaglobal-my.sharepoint.com/personal/dratha_rathaglobal_com/_layouts/15/embed.aspx?UniqueId=573efce4-9b58-40f7-8a7d-4c6f978451f5&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create'
+  'https://rathaglobal-my.sharepoint.com/personal/dratha_rathaglobal_com/_layouts/15/embed.aspx?share=IQDk_D5XWJv3QIp9TG-XhFH1AXVJwJN8IGeja3GEZ6UKn10&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D'
 </script>
 
 <template>
