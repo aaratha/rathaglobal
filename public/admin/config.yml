@@ -128,6 +128,13 @@ collections:
         required: false
         hint: "Where the full release lives (an external wire service, a hosted PDF, or a path starting with '/' for an on-site page). Leave blank to list the release without a link."
 
+      - name: cta
+        label: Call to Action
+        widget: select
+        options: ['Listen', 'Read', 'Watch']
+        default: Read
+        required: false
+
   - name: media
     label: Press - In the Media
     label_singular: Media mention
