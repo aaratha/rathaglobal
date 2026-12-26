@@ -3,11 +3,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
-// The banner's two buttons. Wording kept here so it's easy to change.
-const HERO_BUTTONS = {
-  buy: 'Get the Full Version',
-  free: 'Download the Free Edition',
-}
+// The banner's button. Wording kept here so it's easy to change.
+const HERO_BUTTON = 'Get the Full Version'
 
 // Shown when the buy button is hovered or focused: a small label, then
 // the text.
@@ -31,10 +28,6 @@ const BUY_REPORT_LINK = {
   query: { add: 'grr-report' },
   hash: '#professional',
 }
-
-// The free link goes to the Open Access card on Publications, where the
-// free edition can be downloaded, rather than straight to the PDF.
-const FREE_REPORT_LINK = { path: '/publications', hash: '#open-access' }
 
 // The first highlight: the report's headline numbers, as the December 16
 // news release gives them (content/posts/remittances-hit-record-highs-2026.md
@@ -261,7 +254,7 @@ const latestPostDate = latestPostData.date
                 :to="BUY_REPORT_LINK"
                 class="button button-primary hero-buy"
                 aria-describedby="hero-buy-tip"
-                >{{ HERO_BUTTONS.buy }}</RouterLink
+                >{{ HERO_BUTTON }}</RouterLink
               >
               <span id="hero-buy-tip" role="tooltip" class="hero-tip">
                 <span class="hero-tip-box">
@@ -270,12 +263,6 @@ const latestPostDate = latestPostData.date
                 </span>
               </span>
             </span>
-            <RouterLink
-              :to="FREE_REPORT_LINK"
-              class="text-link"
-              @mouseenter="prefetchRoute(FREE_REPORT_LINK.path)"
-              >{{ HERO_BUTTONS.free }}</RouterLink
-            >
           </div>
         </div>
       </div>
@@ -1642,15 +1629,6 @@ section .highlight-title::after {
   border-color: var(--color-terracotta-deep);
   background: var(--color-terracotta-deep);
   color: var(--color-on-accent);
-}
-
-.hero .text-link {
-  color: var(--hero-pane-text);
-}
-
-.hero .text-link:hover,
-.hero .text-link:focus-visible {
-  color: var(--hero-pane-kicker);
 }
 
 .hero-visual {
