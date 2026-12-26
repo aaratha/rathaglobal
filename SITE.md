@@ -56,7 +56,7 @@ runtime):
   `v-lightbox` directive (`src/composables/useLightbox.ts`, viewer in
   `src/components/image-lightbox.vue`).
 - **Press releases** (`src/content/press/*.md`) — front matter `title`, `date`, `description`,
-  `url`, optional `cta` (the link's wording, "Read" by default). A press release gets its own
+  `url`, optional `recording` (on-site path of a launch event video, linked beside "Read"). A press release gets its own
   page by publishing it as an ordinary post (above) and pointing `url` at that post's `/notes/:slug` path (an older `/blog/:slug` url still works); the
   Press page renders an internal `url` (one starting with `/`) as a same-site link rather than a
   new tab, and the Notes index excludes

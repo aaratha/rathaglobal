@@ -128,12 +128,11 @@ collections:
         required: false
         hint: "Where the full release lives (an external wire service, a hosted PDF, or a path starting with '/' for an on-site page). Leave blank to list the release without a link."
 
-      - name: cta
-        label: Call to Action
-        widget: select
-        options: ['Listen', 'Read', 'Watch']
-        default: Read
+      - name: recording
+        label: Launch Event Recording
+        widget: string
         required: false
+        hint: "Optional. The on-site path of the launch event's video page, e.g. /launch-event/recording. Adds a link to it beside Read."
 
   - name: media
     label: Press - In the Media
