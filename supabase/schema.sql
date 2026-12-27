@@ -1183,3 +1183,49 @@ $$;
 
 revoke all on function public.license_files_for_caller(uuid) from public, anon;
 grant execute on function public.license_files_for_caller(uuid) to authenticated;
+
+-- Pay-first checkout (supabase/pay-first-checkout.sql, which also has the
+-- optional daily reminder job): a signed-out buyer's payment, saved by
+-- stripe-webhook under the email they gave Stripe until claim-purchases
+-- moves it into purchases for the account that proves it owns that
+-- email. Server only: RLS on, no policies.
+create table if not exists public.pending_purchases (
+  id uuid primary key default gen_random_uuid(),
+  stripe_checkout_session_id text not null unique,
+  stripe_payment_intent_id text,
+  -- As typed at checkout; matched case-insensitively at claim time.
+  email text not null,
+  -- Checkout's "Full name for your license" and optional organization.
+  -- They become the new account's profile name and company; an existing
+  -- account keeps its own profile name.
+  license_name text,
+  organization text,
+  -- What was paid for (the Checkout Session's product_ids). Bundles are
+  -- expanded at claim time, the same way stripe-webhook does it.
+  product_ids uuid[] not null,
+  -- The sign-in link email: first sent, and the one reminder after three
+  -- days (remind-pending-purchases).
+  link_sent_at timestamptz,
+  reminded_at timestamptz,
+  -- Set once, by claim-purchases, when the purchase reaches an account.
+  claimed_at timestamptz,
+  claimed_by uuid references auth.users (id) on delete set null,
+  -- Items the account already owned at claim time, refunded in Stripe
+  -- (amount in the currency's smallest unit, e.g. cents).
+  refunded_product_ids uuid[] not null default '{}',
+  refunded_amount integer,
+  -- A full refund or a dispute before the claim: the purchase can no
+  -- longer be claimed.
+  cancelled_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists pending_purchases_open_email_idx
+  on public.pending_purchases (lower(email))
+  where claimed_at is null and cancelled_at is null;
+
+create index if not exists pending_purchases_payment_intent_idx
+  on public.pending_purchases (stripe_payment_intent_id);
+
+alter table public.pending_purchases enable row level security;
+revoke all on public.pending_purchases from anon, authenticated;

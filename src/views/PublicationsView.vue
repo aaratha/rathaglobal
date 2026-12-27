@@ -285,6 +285,11 @@ function isSelfServe(product: Pick<Product, 'slug'>) {
 
 const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
+// Pay-first checkout (PAY_FIRST_CHECKOUT, read through product-price): a
+// signed-out Buy Now goes straight to Stripe, and the account comes by
+// email afterwards. Off, it goes to sign-up first.
+const payFirst = computed(() => Object.values(prices.value).some((price) => price.payFirst))
+
 function isOwned(productId: string) {
   return ownedIds.value.has(productId)
 }
@@ -299,8 +304,11 @@ function isOwned(productId: string) {
 // create-checkout-session refuses them too, as a backstop.
 async function buyNow(product: Product) {
   buyError.value = ''
-  await ensureProfileLoaded()
-  if (!isProfileComplete()) {
+  // Signed out with pay-first on: Stripe asks for the email and license
+  // name, so there's no profile to check here.
+  const guest = !user.value && payFirst.value
+  if (!guest) await ensureProfileLoaded()
+  if (!guest && !isProfileComplete()) {
     router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
     return
   }
@@ -718,7 +726,7 @@ function sendRequest() {
                         </template>
                       </p>
                       <button
-                        v-if="user"
+                        v-if="user || payFirst"
                         type="button"
                         class="button product-item-cta catalogue-buy"
                         :disabled="buying === card.slug"
@@ -860,7 +868,7 @@ function sendRequest() {
                         </template>
                       </p>
                       <button
-                        v-if="user"
+                        v-if="user || payFirst"
                         type="button"
                         class="button product-item-cta catalogue-buy"
                         :disabled="buying === card.slug"

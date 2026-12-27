@@ -12,7 +12,7 @@ The site is organized into four top-level sections, in nav order:
   two bundles (Professional, Enterprise), a request form, then the free Open Access report (hidden
   for now: `SHOW_OPEN_ACCESS` in `src/lib/openAccess.ts` brings it back). An item
   sold online (the Pro report) has Buy Now on its card, straight to Stripe Checkout (sign-up first
-  when signed out). Everything else is requested by ticking it in the form, which opens the
+  when signed out, unless pay-first checkout is on: see below). Everything else is requested by ticking it in the form, which opens the
   visitor's email app; the form also offers the upcoming edition (33% off it for Professional
   items, Enterprise editions quoted on request).
   There is no cart; `/cart` redirects to the form.
@@ -48,6 +48,32 @@ profile.
 | `/account`, `/account/purchases`, `/account/owned` | Account | Signed-in only |
 | `/invite/:token` | Invite | Enterprise seat claim |
 | `/checkout/success` | Checkout | Stripe's return URL after a successful payment |
+| `/checkout/sent` | Checkout | Pay-first: "check your email" after paying signed out |
+
+## Pay-first checkout
+
+Off until the `PAY_FIRST_CHECKOUT` Edge Function secret is `on`. With it on, a signed-out Buy
+Now goes straight to Stripe Checkout, which asks for the email and the full name for the license
+(organization optional). After payment:
+
+1. `stripe-webhook` saves the payment in `pending_purchases` under that email and sends
+   Supabase's sign-in email, linking to `/checkout/success`. The buyer lands on `/checkout/sent`
+   ("check your email", with a resend button).
+2. Opening the link signs them in, creating the account if the email is new (profile name and
+   company from checkout). `claim-purchases` then moves the payment into `purchases`, where it is
+   an ordinary purchase: license number, Your Products, receipt, stamped download. Every sign-in
+   asks it too, so signing in some other way later also works.
+3. Only an account signed in by emailed link or Google for that email can claim (Microsoft
+   sign-in can't, as its email isn't always verified). An existing account keeps its own profile
+   name for the license stamp.
+4. An item the account already owned is refunded in Stripe at claim time, and the thank-you page
+   says so. Checking at claim time, not payment time, means checkout never reveals whether an
+   email has an account.
+5. A full refund or dispute before the claim cancels it. Anyone who hasn't opened the link after
+   3 days gets one reminder (`remind-pending-purchases`, daily via pg_cron). Refunds for buyers
+   who never claim are manual.
+
+Signed-in buyers' checkout is unchanged. Setup steps: `supabase/pay-first-checkout.sql`.
 
 ## Content model
 

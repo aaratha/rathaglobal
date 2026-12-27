@@ -10,6 +10,10 @@
 //                       "Buy now" for items product-price returns a price
 //                       for - so this one secret is the on/off switch for
 //                       the whole flow, with no code change or redeploy.
+//   PAY_FIRST_CHECKOUT - "on" lets a signed-out visitor pay first and get
+//                       their account by email afterwards (see
+//                       supabase/pay-first-checkout.sql). Unset or anything
+//                       else: signed-out buyers sign up first, as before.
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -21,6 +25,7 @@
 // each one (metadata.product_ids).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { payFirstEnabled } from '../_shared/payFirst.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -74,17 +79,21 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     })
 
-    const { data: userData, error: userError } = await supabase.auth.getUser()
-    if (userError || !userData.user) {
+    // Signed out (supabase-js then sends the public anon key, which isn't
+    // a user): only allowed with pay-first checkout on.
+    const { data: userData } = await supabase.auth.getUser()
+    const user = userData?.user ?? null
+    if (!user && !payFirstEnabled()) {
       return jsonResponse({ error: 'Not signed in.' }, 401)
     }
-    const user = userData.user
 
     const body = await req.json()
     // A cart checkout sends slugs (and returns to the cart if cancelled).
     const fromCart = Array.isArray(body?.slugs)
     const requested: unknown[] = fromCart ? body.slugs : [body?.slug]
-    const slugs = [...new Set(requested.filter((v): v is string => typeof v === 'string' && v !== ''))]
+    const slugs = [
+      ...new Set(requested.filter((v): v is string => typeof v === 'string' && v !== '')),
+    ]
     if (slugs.length === 0) {
       return jsonResponse({ error: 'Missing slug.' }, 400)
     }
@@ -131,38 +140,47 @@ Deno.serve(async (req) => {
       .filter((p) => !coveredByBundle.has(p.id))
       .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
 
-    const { data: existingPurchases } = await supabase
-      .from('purchases')
-      .select('product_id')
-      .eq('user_id', user.id)
-      .in(
-        'product_id',
-        products.map((p) => p.id),
-      )
-    if (existingPurchases && existingPurchases.length > 0) {
-      const owned = new Set(existingPurchases.map((row) => row.product_id))
-      const names = products.filter((p) => owned.has(p.id)).map((p) => p.name)
-      return jsonResponse(
-        { error: `You already own ${names.join(', ')}.`, code: 'already_owned' },
-        400,
-      )
-    }
+    // Signed in: the account mustn't own it already, and needs a name for
+    // the license stamp. Signed out (pay-first), there's no account to
+    // check yet: claim-purchases refunds anything the account turns out to
+    // own already, and Stripe's page asks for the name instead.
+    if (user) {
+      const { data: existingPurchases } = await supabase
+        .from('purchases')
+        .select('product_id')
+        .eq('user_id', user.id)
+        .in(
+          'product_id',
+          products.map((p) => p.id),
+        )
+      if (existingPurchases && existingPurchases.length > 0) {
+        const owned = new Set(existingPurchases.map((row) => row.product_id))
+        const names = products.filter((p) => owned.has(p.id)).map((p) => p.name)
+        return jsonResponse(
+          { error: `You already own ${names.join(', ')}.`, code: 'already_owned' },
+          400,
+        )
+      }
 
-    // The download is stamped "Licensed to <full name>" (download-product),
-    // and the Stripe page tells the buyer it's personalized to their name -
-    // so don't take payment until there is one. The Products page sends
-    // people with an incomplete profile to /complete-profile first; this is
-    // the server-side backstop for that.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', user.id)
-      .maybeSingle()
-    if (!profile?.full_name?.trim()) {
-      return jsonResponse(
-        { error: 'Please add your full name to your profile before buying.', code: 'profile_incomplete' },
-        400,
-      )
+      // The download is stamped "Licensed to <full name>" (download-product),
+      // and the Stripe page tells the buyer it's personalized to their name -
+      // so don't take payment until there is one. The Products page sends
+      // people with an incomplete profile to /complete-profile first; this is
+      // the server-side backstop for that.
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', user.id)
+        .maybeSingle()
+      if (!profile?.full_name?.trim()) {
+        return jsonResponse(
+          {
+            error: 'Please add your full name to your profile before buying.',
+            code: 'profile_incomplete',
+          },
+          400,
+        )
+      }
     }
 
     // Metadata is mirrored onto the PaymentIntent too (not just the
@@ -184,7 +202,12 @@ Deno.serve(async (req) => {
     // product_ids is what stripe-webhook reads; product_id stays for a
     // single item so the metadata reads the same as before carts.
     const productIds = products.map((p) => p.id).join(',')
-    const metadata: Record<string, string> = { user_id: user.id, product_ids: productIds }
+    // A pay-first session carries flow=pay_first instead of a user_id;
+    // stripe-webhook then saves it as a pending purchase for the email
+    // the buyer gives Stripe.
+    const metadata: Record<string, string> = user
+      ? { user_id: user.id, product_ids: productIds }
+      : { flow: 'pay_first', product_ids: productIds }
     if (products.length === 1) metadata.product_id = products[0]!.id
 
     const session = await stripe.checkout.sessions.create({
@@ -197,8 +220,28 @@ Deno.serve(async (req) => {
       // checkout.session.async_payment_succeeded in case this changes.
       payment_method_types: ['card', 'link'],
       line_items: products.map((p) => ({ price: p.stripe_price_id!, quantity: 1 })),
-      customer_email: user.email,
-      client_reference_id: user.id,
+      // Signed in, the email is the account's; signed out, Stripe asks for
+      // it, along with the name to print on the license (the account's
+      // profile name, if the email turns out to have one already).
+      ...(user
+        ? { customer_email: user.email, client_reference_id: user.id }
+        : {
+            custom_fields: [
+              {
+                key: 'license_name',
+                label: { type: 'custom' as const, custom: 'Full name for your license' },
+                type: 'text' as const,
+                text: { minimum_length: 2, maximum_length: 100 },
+              },
+              {
+                key: 'organization',
+                label: { type: 'custom' as const, custom: 'Organization' },
+                type: 'text' as const,
+                optional: true,
+                text: { maximum_length: 120 },
+              },
+            ],
+          }),
       metadata,
       payment_intent_data: {
         metadata,
@@ -219,12 +262,24 @@ Deno.serve(async (req) => {
         submit: {
           message: `${nameList} — a one-time purchase for one named user (you), personalized to your name and license. Provided "as is," with no warranty as to accuracy or fitness for any purpose. Fees are non-refundable once access is provided, except for a release delay of more than 60 days or where required by law.`,
         },
+        // Pay-first only: what happens after paying, kept apart from the
+        // license sentence above.
+        ...(user
+          ? {}
+          : {
+              after_submit: {
+                message:
+                  "After payment we'll email you a link to sign in and download your copy. If you're new to Ratha Global, opening it creates your free account.",
+              },
+            }),
       },
       // {CHECKOUT_SESSION_ID} is filled in by Stripe. The thank-you page
       // uses it to find the purchases rows this payment created (they
       // carry stripe_checkout_session_id) and waits for the webhook to
       // write them.
-      success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      // Signed out, the buyer has no session to see the download with yet:
+      // /checkout/sent says to check their email instead.
+      success_url: `${siteUrl}/checkout/${user ? 'success' : 'sent'}?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}${fromCart ? '/cart' : '/publications'}?checkout=cancelled`,
     })
 

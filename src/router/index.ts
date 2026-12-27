@@ -165,6 +165,18 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
+    // Pay-first checkout's success_url (a signed-out buyer): "check your
+    // email" for the sign-in link. Not behind requiresAuth - the buyer has
+    // no session yet.
+    {
+      path: '/checkout/sent',
+      component: () => import('../views/CheckoutSentView.vue'),
+      meta: {
+        title: 'Check your email | Ratha Global',
+        description: 'Your payment went through. Check your email to sign in and download.',
+        noindex: true,
+      },
+    },
     {
       path: '/login',
       component: () => import('../views/LoginView.vue'),

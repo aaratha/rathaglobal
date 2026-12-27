@@ -16,6 +16,9 @@ export interface LivePrice {
   amount: number | null
   listAmount: number | null
   currency: string | null
+  // Pay-first checkout is on (the PAY_FIRST_CHECKOUT secret): a signed-out
+  // visitor's Buy Now goes straight to Stripe.
+  payFirst: boolean
 }
 
 // null for anything not sold online (product-price answers with no price).
@@ -29,6 +32,7 @@ export async function fetchLivePrice(slug: string): Promise<LivePrice | null> {
     amount: typeof data.amount === 'number' ? data.amount : null,
     listAmount: typeof data.list_amount === 'number' ? data.list_amount : null,
     currency: data.currency ?? null,
+    payFirst: data.pay_first === true,
   }
 }
 

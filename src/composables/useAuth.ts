@@ -80,9 +80,23 @@ function init() {
     readyResolve()
   })
 
-  supabase.auth.onAuthStateChange((_event, next) => {
+  supabase.auth.onAuthStateChange((event, next) => {
     setSession(next)
+    if (event === 'SIGNED_IN' && next) claimPendingPurchases(next.user.id)
   })
+}
+
+// Pay-first checkout: a purchase paid for while signed out waits for
+// whoever proves they own its email, so every sign-in asks claim-purchases
+// to attach anything waiting - not just the sign-in link from the payment
+// email. Once per account per page load; a failure (or the function not
+// deployed yet) is ignored, as the thank-you page and the next sign-in
+// ask again.
+let claimedFor: string | null = null
+function claimPendingPurchases(userId: string) {
+  if (claimedFor === userId) return
+  claimedFor = userId
+  supabase.functions.invoke('claim-purchases', { body: {} }).catch(() => {})
 }
 
 // The router guard awaits this before deciding whether to send a signed-in

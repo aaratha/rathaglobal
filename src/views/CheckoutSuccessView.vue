@@ -11,6 +11,12 @@ import { downloadProductFile } from '../lib/downloadProduct'
 // which can land a few seconds after this page loads - so this page polls
 // for the rows carrying this checkout session's id instead of assuming
 // they're already there.
+//
+// Pay-first checkout also lands here, from the sign-in link emailed after
+// a signed-out payment: each check first asks claim-purchases to attach
+// that payment to the account (useAuth asks on sign-in too; whichever
+// arrives first does it). An item the account already owned is refunded
+// rather than granted, and this page says so.
 
 interface PurchasedProduct {
   id: string
@@ -34,7 +40,22 @@ const sessionId =
     ? route.query.session_id
     : null
 
-const state = ref<'waiting' | 'ready' | 'slow' | 'missing'>(sessionId ? 'waiting' : 'missing')
+const state = ref<'waiting' | 'ready' | 'slow' | 'missing' | 'refunded'>(
+  sessionId ? 'waiting' : 'missing',
+)
+// Pay-first: what claim-purchases did with this payment, once it has.
+interface ClaimOutcome {
+  state: 'none' | 'unclaimed' | 'claimed'
+  granted?: boolean
+  refunded?: { names: string[]; amount: string | null } | null
+}
+const claim = ref<ClaimOutcome | null>(null)
+const refundNote = computed(() => {
+  const refunded = claim.value?.refunded
+  if (!refunded?.names.length) return ''
+  const names = refunded.names.join(' and ')
+  return `You already had ${names}, so we've refunded ${refunded.amount ?? 'that part of your payment'} to your card.`
+})
 const items = ref<PurchasedProduct[]>([])
 const downloading = ref<string | null>(null)
 const downloadError = ref('')
@@ -56,8 +77,24 @@ const sortedItems = computed(() =>
 const itemNames = computed(() => sortedItems.value.filter((p) => p.storage_path).map((p) => p.name))
 const licenseeName = computed(() => profile.value?.full_name?.trim() || '')
 
+async function claimOnce(checkoutSessionId: string) {
+  const { data } = await supabase.functions
+    .invoke('claim-purchases', { body: { session_id: checkoutSessionId } })
+    .catch(() => ({ data: null }))
+  // No answer (pay-first not deployed, or a network blip): treated as an
+  // ordinary signed-in checkout, so the page isn't held up asking again.
+  claim.value = (data?.outcome as ClaimOutcome | undefined) ?? { state: 'none' }
+}
+
 async function checkOnce() {
   if (!sessionId || !user.value) return
+  if (claim.value?.state !== 'claimed' && claim.value?.state !== 'none') {
+    await claimOnce(sessionId)
+  }
+  if (claim.value?.state === 'claimed' && claim.value.granted === false) {
+    state.value = 'refunded'
+    return
+  }
   const userId = user.value.id
   const checkoutSessionId = sessionId
   const query = (columns: string) =>
@@ -155,8 +192,8 @@ onUnmounted(() => {
           <h1 id="checkout-title">We Couldn't Find This Checkout</h1>
           <p>
             This link is missing its payment details. If you've just paid, your purchase will be
-            listed in <RouterLink to="/account/owned">Your Products</RouterLink> once Stripe confirms
-            it, usually within a minute.
+            listed in <RouterLink to="/account/owned">Your Products</RouterLink> once Stripe
+            confirms it, usually within a minute.
           </p>
           <p>
             Questions? Email
@@ -167,7 +204,17 @@ onUnmounted(() => {
         <template v-else>
           <h1 id="checkout-title">Thank You for Your Purchase</h1>
 
-          <div v-if="state === 'waiting'" class="checkout-status" role="status">
+          <template v-if="state === 'refunded'">
+            <p class="checkout-lede">
+              {{ refundNote || "You already had this, so we've refunded your payment." }}
+            </p>
+            <p>
+              Your copy is in <RouterLink to="/account/owned">Your Products</RouterLink>, ready to
+              download. The refund reaches your card within 5 to 10 business days.
+            </p>
+          </template>
+
+          <div v-else-if="state === 'waiting'" class="checkout-status" role="status">
             <span class="checkout-spinner" aria-hidden="true" />
             <p>Confirming your payment with Stripe. This usually takes a few seconds.</p>
           </div>
@@ -185,8 +232,8 @@ onUnmounted(() => {
               receipt and we'll sort it out.
             </p>
             <p v-if="user?.email" class="checkout-small">
-              Make sure you're signed in as <strong>{{ user.email }}</strong>, the account you
-              bought with.
+              Make sure you're signed in as <strong>{{ user.email }}</strong
+              >, the account you bought with.
             </p>
             <div class="checkout-actions">
               <button type="button" class="button checkout-primary" @click="startPolling">
@@ -199,10 +246,12 @@ onUnmounted(() => {
           <template v-else>
             <p class="checkout-lede">
               Your payment went through<template v-if="itemNames.length">
-                and {{ itemNames.join(' and ') }}
-                {{ itemNames.length === 1 ? 'is' : 'are' }} now in your account</template
+                and {{ itemNames.join(' and ') }} {{ itemNames.length === 1 ? 'is' : 'are' }} now in
+                your account</template
               >.
             </p>
+
+            <p v-if="refundNote" class="checkout-refund">{{ refundNote }}</p>
 
             <div class="checkout-items">
               <div
@@ -237,7 +286,8 @@ onUnmounted(() => {
                 under a single-user license. Please don't share or repost it.
               </li>
               <li v-if="user?.email">
-                Stripe will email your receipt to <strong>{{ user.email }}</strong>.
+                Stripe will email your receipt to <strong>{{ user.email }}</strong
+                >.
                 <button
                   v-if="paymentIntentId"
                   type="button"
@@ -295,6 +345,12 @@ section {
 
 .checkout-lede {
   font-size: 1.15rem;
+}
+
+.checkout-refund {
+  padding: 0.75rem 1rem;
+  border-left: 2px solid var(--color-terracotta);
+  background: color-mix(in srgb, var(--color-terracotta) 6%, var(--color-paper));
 }
 
 .checkout-small {

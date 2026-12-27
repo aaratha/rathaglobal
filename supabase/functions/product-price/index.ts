@@ -6,6 +6,9 @@
 //                       create-checkout-session reads. Only those items get
 //                       a price back, and the Products page only shows
 //                       "Buy now" for items that have one.
+//   PAY_FIRST_CHECKOUT - optional; "on" also returns pay_first: true, so
+//                       the page sends signed-out buyers straight to
+//                       checkout (see create-checkout-session).
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -32,6 +35,7 @@
 // list_amount is out of date).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { payFirstEnabled } from '../_shared/payFirst.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -124,6 +128,7 @@ Deno.serve(async (req) => {
       amount: price.unit_amount,
       list_amount: listAmount,
       currency,
+      pay_first: payFirstEnabled(),
     })
   } catch (err) {
     console.error('product-price error', err)
