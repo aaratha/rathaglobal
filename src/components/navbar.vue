@@ -33,14 +33,13 @@ watch(
 )
 
 // Logged out, SUBSCRIBE is the bar's one solid button: like the home
-// banner's "Get the full report", it opens Publications with the Pro report
-// put in the cart (?add=, see PublicationsView) at the Professional column.
+// banner's "Get the Report and Data", it opens Publications at the Pro
+// report's row (its price and Buy Now button).
 // Once logged in, ACCOUNT takes over that slot (an account holder needn't be
 // asked to subscribe). PUBLICATIONS is an ordinary link either way.
 const SUBSCRIBE_LINK = {
   path: '/publications',
-  query: { add: 'grr-report' },
-  hash: '#professional',
+  hash: '#grr-report',
 }
 const ctaTo = computed(() => (user.value ? '/account' : SUBSCRIBE_LINK))
 const ctaPrefetch = computed(() => (user.value ? '/account' : '/publications'))

@@ -28,7 +28,7 @@ const VIDEO_SRC = 'https://www.youtube-nocookie.com/embed/m2xKSD7zBCk'
             allowfullscreen
           />
           <p class="recording-cta">
-            <RouterLink to="/publications#professional" class="button button-primary"
+            <RouterLink to="/publications#grr-report" class="button button-primary"
               >Get the Report</RouterLink
             >
           </p>

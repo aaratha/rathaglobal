@@ -4,7 +4,9 @@ import { EDITIONS } from '../lib/tiers'
 
 // Quiet tabs for choosing which edition(s) of a tier's items to get: one
 // tab per edition, plus "Both" for taking every edition at once, with
-// discountPercent (off the total for both) noted on it when the tier has one. v-model is the list of chosen edition ids. Only rendered for a
+// discountPercent noted on it when there is one: that much off the later
+// edition's price ("33% off June 2027"). v-model is the list of chosen
+// edition ids. Only rendered for a
 // tier with more than one edition (TierInfo.editions). compact: a small
 // rounded group with a calendar icon and short dates ("Dec 2026"), to sit
 // on the same line as a heading.
@@ -27,6 +29,8 @@ const options = computed(() => {
       note: edition?.preorder ? 'Pre-order' : '',
     }
   })
+  // The later edition, which the discount is taken off.
+  const later = single[single.length - 1]?.label ?? ''
   return props.editions.length > 1
     ? [
         ...single,
@@ -34,7 +38,7 @@ const options = computed(() => {
           key: 'all',
           value: [...props.editions],
           label: props.editions.length === 2 ? 'Both' : 'All',
-          note: props.discountPercent ? `${props.discountPercent}% off` : '',
+          note: props.discountPercent ? `${props.discountPercent}% off ${later}` : '',
         },
       ]
     : single

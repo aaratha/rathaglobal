@@ -6,7 +6,13 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
 import { useCart } from '../composables/useCart'
 import { fetchLivePrice, formatCents, type LivePrice } from '../lib/livePrices'
-import { TIERS, editionLabel, isCurrentEditionOnly, type Tier } from '../lib/tiers'
+import {
+  SUBSCRIPTION_DISCOUNT_PERCENT,
+  TIERS,
+  editionLabel,
+  isCurrentEditionOnly,
+  type Tier,
+} from '../lib/tiers'
 import EditionTabs from '../components/edition-tabs.vue'
 import { goToCheckout } from '../lib/checkoutRedirect'
 
@@ -14,6 +20,9 @@ import { goToCheckout } from '../lib/checkoutRedirect'
 //   Buy now        - items sold online (product-price returns a price for
 //                    them), paid together in one Stripe Checkout
 //                    (create-checkout-session with slugs). Needs an account.
+//                    Publications sells such an item straight from its row
+//                    (Buy Now), so one only gets here from an older cart or
+//                    a ?add= link.
 //   Request access - everything else (Enterprise, and Professional items
 //                    not sold online yet). "Send Request" opens the
 //                    visitor's own email app with the items, editions and
@@ -126,32 +135,57 @@ interface Row {
   product: Product
   editions: string[]
   tierEditions: string[]
-  discountPercent?: number
-  // Set when another item in the cart is a bundle that already includes it.
+  // Set when another item in the cart is a bundle that already includes
+  // it, so it's listed as covered rather than bought or requested twice.
   coveredBy: string | null
+  // Set instead when that bundle has to be requested while this item can
+  // be paid for now: the item stays in Buy Now, with a note.
+  alsoIn: string | null
+}
+
+function tierOf(product: Product) {
+  return TIERS.find((t) => t.tier === (product.tier ?? 'professional'))
+}
+
+// A tier without an edition choice always covers all its editions,
+// whatever an older cart saved.
+function editionsOf(product: Product, saved: string[]) {
+  const tierInfo = tierOf(product)
+  return tierInfo && !tierInfo.chooseEditions ? tierInfo.editions : saved
+}
+
+// Bought now: priced in Stripe and for the current edition only. June 2027
+// (or both) is requested, and quoted with the subscription saving.
+function soldNow(product: Product, editions: string[]) {
+  return Boolean(prices.value[product.slug]) && isCurrentEditionOnly(editions)
 }
 
 const rows = computed<Row[]>(() => {
-  const inCart = new Set(cart.items.value.map((item) => item.slug))
+  const saved = new Map(cart.items.value.map((item) => [item.slug, item.editions]))
   return cart.items.value.flatMap((item) => {
     const product = bySlug.value.get(item.slug)
     if (!product) return []
+    const editions = editionsOf(product, item.editions)
+    const tierInfo = tierOf(product)
     const bundleIds = bundlesByItemId.value.get(product.id) ?? []
     // Only a bundle of the same tier counts: an Enterprise bundle is
     // requested, not bought, so it shouldn't hide a Pro item paid now.
-    const coveringBundle = products.value.find(
-      (p) => bundleIds.includes(p.id) && inCart.has(p.slug) && p.tier === product.tier,
+    const bundle = products.value.find(
+      (p) => bundleIds.includes(p.id) && saved.has(p.slug) && p.tier === product.tier,
     )
-    const tierInfo = TIERS.find((t) => t.tier === (product.tier ?? 'professional'))
+    // Nor should a Pro bundle that can only be requested: adding it used
+    // to take the report out of Buy Now, leaving nothing to pay for.
+    const keepsBuying =
+      !!bundle &&
+      soldNow(product, editions) &&
+      !soldNow(bundle, editionsOf(bundle, saved.get(bundle.slug) ?? []))
     return [
       {
         product,
-        // A tier without an edition choice always covers all its editions,
-        // whatever an older cart saved.
-        editions: tierInfo && !tierInfo.chooseEditions ? tierInfo.editions : item.editions,
+        editions,
         tierEditions: tierInfo?.chooseEditions ? tierInfo.editions : [],
-        discountPercent: tierInfo?.bothEditionsDiscountPercent,
-        coveredBy: coveringBundle?.name ?? null,
+        coveredBy: bundle && !keepsBuying ? bundle.name : null,
+        alsoIn: bundle && keepsBuying ? bundle.name : null,
       },
     ]
   })
@@ -164,10 +198,8 @@ const activeRows = computed(() =>
 const coveredRows = computed(() =>
   rows.value.filter((r) => !ownedIds.value.has(r.product.id) && r.coveredBy),
 )
-// Bought now: priced in Stripe and for the current edition only. June 2027
-// (or both) is requested, and quoted with any discount.
 function buysNow(r: Row) {
-  return Boolean(prices.value[r.product.slug]) && isCurrentEditionOnly(r.editions)
+  return soldNow(r.product, r.editions)
 }
 const buyRows = computed(() => activeRows.value.filter(buysNow))
 const requestRows = computed(() => activeRows.value.filter((r) => !buysNow(r)))
@@ -283,17 +315,9 @@ function clearRequested() {
               <li v-for="row in buyRows" :key="row.product.slug" class="cart-row">
                 <div class="cart-row-main">
                   <p class="cart-item-name">{{ row.product.name }}</p>
-                  <EditionTabs
-                    v-if="row.tierEditions.length > 1"
-                    :model-value="row.editions"
-                    :editions="row.tierEditions"
-                    :label="`${row.product.name} editions`"
-                    :discount-percent="row.discountPercent"
-                    class="cart-item-editions"
-                    @update:model-value="setEditions(row.product.slug, $event)"
-                  />
-                  <p class="cart-item-meta">
-                    {{ row.tierEditions.length > 1 ? '' : `${editionsText(row)} · ` }}1 named user
+                  <p class="cart-item-meta">{{ editionsText(row) }} &middot; 1 named user</p>
+                  <p v-if="row.alsoIn" class="cart-item-meta">
+                    Also part of the {{ row.alsoIn }} you're requesting below.
                   </p>
                 </div>
                 <p class="cart-item-price">
@@ -317,6 +341,9 @@ function clearRequested() {
                   >+ {{ subtotal.feePercent }}% payment service fee</span
                 >
                 <span v-else class="cart-price-terms">Includes payment service fees</span>
+                <span v-if="subtotal.list" class="cart-total"
+                  >Total charged to your card: <strong>{{ subtotal.total }}</strong></span
+                >
               </p>
               <template v-if="user">
                 <button
@@ -361,7 +388,7 @@ function clearRequested() {
                     :model-value="row.editions"
                     :editions="row.tierEditions"
                     :label="`${row.product.name} editions`"
-                    :discount-percent="row.discountPercent"
+                    :discount-percent="SUBSCRIPTION_DISCOUNT_PERCENT"
                     class="cart-item-editions"
                     @update:model-value="setEditions(row.product.slug, $event)"
                   />
@@ -598,6 +625,20 @@ section {
 .cart-subtotal strong {
   margin-left: 0.4rem;
   font-size: 1.2rem;
+}
+
+/* What the card is charged, fee included, on its own line under the
+   subtotal. */
+.cart-total {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-soft);
+  font-size: 0.9rem;
+}
+
+.cart-subtotal .cart-total strong {
+  margin-left: 0.2rem;
+  font-size: 1rem;
 }
 
 .cart-auth {

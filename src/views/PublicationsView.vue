@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
-import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
-import { CURRENT_EDITION_ID, TIERS, isCurrentEditionOnly, type Tier } from '../lib/tiers'
+import { SUBSCRIPTION_DISCOUNT_PERCENT, TIERS, type Tier } from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
 import { goToCheckout } from '../lib/checkoutRedirect'
 import { useCart } from '../composables/useCart'
-import EditionTabs from '../components/edition-tabs.vue'
-import { splitName } from '../lib/productName'
-import CartToggle from '../components/cart-toggle.vue'
 import ProductInfo from '../components/product-info.vue'
 import { PRODUCT_INFO } from '../content/productInfo'
+
+const CONTACT_EMAIL = 'contact@rathaglobal.com'
 
 // Who the report and database are for, in the header's side column.
 const AUDIENCE = [
@@ -30,77 +28,102 @@ const AUDIENCE = [
   { who: 'Researchers, foundations and diaspora organizations', why: '' },
 ]
 
-// Labels, users and editions come from lib/tiers.ts. bundleNote is an optional line after
-// "Bundles everything above." None needed right now.
-const BUNDLE_NOTES: Partial<Record<Tier, string>> = {}
+// The page is one list of what's on offer, in this order: the report,
+// the two datasets, the two bundles, then the subscription and custom
+// work (which aren't catalogue products, so they're written out in the
+// template). Each entry here is a product in the Supabase catalogue
+// (products.slug); its wording lives here, and whether it has a price and
+// can be bought by card comes live from the catalogue and Stripe. No
+// prices here, ever: this repository is public.
+interface Listing {
+  slug: string
+  title: string
+  // A short label after the title, in the accent colour.
+  tag?: string
+  // Small caps under the title: the catalogue name where the title
+  // differs from it (it's the name the cart and receipts use), who it's
+  // for, the file type.
+  meta: string
+  description: string
+  includes?: string[]
+  note?: string
+  // Beside "Price on request" when the item isn't sold online.
+  requestNote?: string
+}
 
-// Short lines that replace an item's full description in a tier where
-// what matters is how it differs from the tier below. Enterprise lists
-// everything its bundle includes, the Professional-tier Report Pro too.
-const TIER_ITEM_NOTES: Partial<Record<Tier, Record<string, string>>> = {
-  open: {
-    'open-access-report':
-      'The Open Access edition of the Global Remittances Report provides, twice a year in June and December, an independent and authoritative account of remittance flows worldwide. Each edition updates the latest estimates for 218 economies, reviews the developments that have shaped flows since the previous edition, and presents an estimate for the current year. The first edition, in December 2026, titled "Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising," covers flows through 2025, estimates for 2026, and forecasts for 2027.',
+const LISTINGS: Listing[] = [
+  {
+    slug: 'grr-report',
+    title: 'Global Remittances Report Pro',
+    tag: 'GRR Pro',
+    meta: 'December 2026 edition · 1 named user · PDF',
+    description:
+      'The full December 2026 report, with 2026 estimates and a 2027 forecast: global and regional trends, country outlooks, risks and vulnerabilities, "conduit effects," parallel-market premiums, diaspora savings, potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.',
+    note: 'Your copy carries your name and license number on every page.',
   },
-  enterprise: {
-    'grr-report': 'The full report, for every named user.',
-    'bilateral-remittance-matrix':
+  {
+    slug: 'country-time-series',
+    // \u2060 (word joiner) keeps "2000–2026e" on one line.
+    title: 'Cross-Country Data, 2000–\u20602026e',
+    meta: 'Country Time Series Pro · 218 economies · 1 named user · CSV',
+    description:
+      'Annual inward and outward remittances for 218 economies from 2000 to 2025, with Ratha Global estimates for 2026 and remittances as a share of GDP.',
+  },
+  {
+    slug: 'bilateral-remittance-matrix',
+    title: 'Bilateral Remittance Matrix',
+    meta: '9,369 corridors · Enterprise plan only',
+    description:
       'Estimated 2026 remittance flows in 9,369 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
-    'country-time-series-enterprise': 'Including additional 2027 forecast',
+    note: 'Comes only with the Enterprise plan.',
+    requestNote: 'with the Enterprise plan',
   },
+  {
+    slug: 'professional-bundle',
+    title: 'Pro Bundle',
+    meta: 'Professional Bundle · 1 named user',
+    description: 'The report and the cross-country data together.',
+    includes: ['Global Remittances Report Pro', 'Cross-country data, 2000–2026e'],
+  },
+  {
+    slug: 'enterprise-bundle',
+    title: 'Enterprise Bundle',
+    meta: 'Up to 10 named users',
+    description: 'The report, the cross-country data with the forecast, and the bilateral matrix.',
+    includes: [
+      'Global Remittances Report Pro, for every named user',
+      'Cross-country data, 2000–2026e, with the 2027 forecast (2027f)',
+      'Bilateral Remittance Matrix, 9,369 corridors',
+    ],
+  },
+]
+
+// In the catalogue but not given a row of their own: the free report is
+// no longer offered here, and the Enterprise time series (the
+// cross-country data with the 2027 forecast) comes only as part of the
+// Enterprise Bundle.
+const NOT_LISTED = ['open-access-report', 'country-time-series-enterprise']
+
+// Links under the intro that jump to a part of the list.
+const JUMP_LINKS = [
+  { label: 'Report', anchor: 'grr-report' },
+  { label: 'Data', anchor: 'country-time-series' },
+  { label: 'Bundles', anchor: 'professional-bundle' },
+  { label: 'Subscription', anchor: 'subscription' },
+  { label: 'Custom Work', anchor: 'custom-work' },
+]
+
+// Links from before the page was one list (/publications#professional in
+// a news release, the launch recording page) land on the matching row.
+const HASH_ALIASES: Record<string, string> = {
+  '#professional': '#grr-report',
+  '#enterprise': '#enterprise-bundle',
 }
 
-// Items given more room in a tier's row (bigger name, longer note), and
-// the one item only that tier has, which also gets its own panel and tag.
-const TIER_FEATURED: Partial<Record<Tier, string[]>> = {
-  enterprise: ['bilateral-remittance-matrix', 'grr-report'],
-}
-// Per-tier order, ahead of DISPLAY_ORDER: Enterprise puts its matrix
-// first (the left column), then the time series and Report Pro stacked
-// beside it.
-const TIER_ORDER: Partial<Record<Tier, string[]>> = {
-  enterprise: [
-    'bilateral-remittance-matrix',
-    'country-time-series-enterprise',
-    'country-time-series',
-    'grr-report',
-  ],
-}
-const TIER_EXCLUSIVE: Partial<Record<Tier, string>> = {
-  enterprise: 'bilateral-remittance-matrix',
-}
-
-// One image per tier, beside its row: the Open Access report's cover, the
-// headline chart for Professional, and the 218-economy map for Enterprise
-// (the matrix and corridors). All from the published Open Access report.
-const TIER_IMAGES: Record<Tier, { src: string; alt: string }> = {
-  open: {
-    src: '/images/publications/open-access-cover.jpg',
-    alt: 'Cover of the Global Remittances Report No. 1, December 2026',
-  },
-  professional: {
-    src: '/images/publications/professional-chart-page.jpg',
-    alt: 'Report page: remittances to low- and middle-income countries compared with foreign direct investment and official development assistance, 2000-2025',
-  },
-  enterprise: {
-    src: '/images/publications/enterprise-chart-page.jpg',
-    alt: 'Report page: the 20 largest remittance recipients in 2026, led by India',
-  },
-}
-
-// How many loading boxes each tier shows until its items arrive: roughly
-// what it lists, so the page doesn't jump much when they come in.
-const SKELETON_ITEMS: Record<Tier, number> = {
-  open: 1,
-  professional: 2,
-  enterprise: TIER_ORDER.enterprise?.length ?? 3,
-}
-
-const TIER_COLUMNS = TIERS.map((t) => ({
-  ...t,
-  bundleNote: BUNDLE_NOTES[t.tier],
-  image: TIER_IMAGES[t.tier],
-}))
+const SUBSCRIPTION_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+  'Subscription: December 2026 and June 2027 editions',
+)}`
+const CUSTOM_WORK_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Custom work')}`
 
 interface Product {
   id: string
@@ -112,91 +135,24 @@ interface Product {
   stripe_price_id: string | null
 }
 
-// Items listed here come first in their column, in this order; anything
-// else follows alphabetically by name (the products query's own order).
-// Without this the Professional and Enterprise columns would list the
-// country time series ahead of the report, since "Country..." sorts before
-// "Global...". In the Enterprise column the bilateral matrix comes before
-// the time series.
-const DISPLAY_ORDER = [
-  'grr-report',
-  'country-time-series',
-  'bilateral-remittance-matrix',
-  'country-time-series-enterprise',
-]
-
-function featuredRank(tier: Tier, product: Pick<Product, 'slug'>) {
-  const order = TIER_ORDER[tier] ?? []
-  const index = order.indexOf(product.slug)
-  return index === -1 ? order.length : index
-}
-
-function displayRank(product: Pick<Product, 'slug'>) {
-  const index = DISPLAY_ORDER.indexOf(product.slug)
-  return index === -1 ? DISPLAY_ORDER.length : index
-}
-
-// An item can be bought by card exactly when the product-price Edge
-// Function returns a price for it - which it only does for slugs in the
-// SELF_SERVE_SLUGS Edge Function secret (shared with
-// create-checkout-session). That secret is the one on/off switch; while
-// it's unset every professional item falls through to "Request
-// individually"/"Request bundle".
-function isSelfServe(product: Pick<Product, 'slug'>) {
-  return Boolean(prices.value[product.slug])
-}
-
-// Sold online in its column as things stand: priced in Stripe, and the
-// column's edition choice is just the current edition (June 2027 or both
-// are requested from the cart, with the discount applied in the quote).
-function sellsOnline(product: Pick<Product, 'slug' | 'tier'>) {
-  return isSelfServe(product) && isCurrentEditionOnly(editionChoice.value[columnTier(product)])
-}
-
 const route = useRoute()
 const router = useRouter()
 const { user, ready, ensureProfileLoaded, isProfileComplete } = useAuth()
 const products = ref<Product[]>([])
-// bundle_product_id -> the item products it unlocks (schema.sql's
-// bundle_items) - fetched so a bundle's column can say what it includes
-// even when an item's own tier puts its full card in a different column
-// (enterprise-bundle reuses the tier='professional' Report Pro row, whose
-// content is the same in both tiers - see CLAUDE.local.md section 3).
-const bundleItemsByBundleId = ref<Map<string, Product[]>>(new Map())
 const ownedIds = ref<Set<string>>(new Set())
 // Keyed by slug - fetched live from Stripe for self-serve items only (see
 // lib/livePrices.ts).
 const prices = ref<Record<string, LivePrice>>({})
 
-// Everything that isn't bought on the spot goes in the cart: CartView
-// splits it into Buy now (sold online) and Request access (everything
-// else, sent to us by email).
+// Anything without a price is requested: "Request Price" puts it in the
+// cart, whose Request Access part sends us the list by email. An item
+// with a price is bought straight from its row (Buy Now), not through the
+// cart.
 const cart = useCart()
 
-// Which edition(s) each tier's column is showing, from its edition tabs
-// (only tiers with chooseEditions have tabs).
-// What's added to the cart from that column carries this choice.
-const editionChoice = ref<Record<Tier, string[]>>({
-  open: [CURRENT_EDITION_ID],
-  professional: [CURRENT_EDITION_ID],
-  enterprise: [CURRENT_EDITION_ID],
-})
-
-function columnTier(product: Pick<Product, 'tier'>): Tier {
-  return product.tier ?? 'professional'
-}
-
-function addToCart(product: Product) {
-  cart.add(product.slug, editionChoice.value[columnTier(product)])
-}
-
-function toggleCart(product: Product) {
-  if (cart.has(product.slug)) cart.remove(product.slug)
-  else addToCart(product)
-}
-// loading: the product list (the board shows its tiers at once, with
-// loading boxes for the items). pricesLoading: the live Stripe prices,
-// which come after and only fill in the price rows.
+// loading: the product list (the rows show at once, with loading boxes
+// where the prices and buttons will be). pricesLoading: the live Stripe
+// prices, which come after and only fill in the price rows.
 const loading = ref(true)
 const pricesLoading = ref(true)
 const error = ref('')
@@ -212,18 +168,20 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
     : null,
 )
 
-// ?buy=<slug> is a Buy now that had to detour first: a signed-in buyer
-// with an incomplete profile goes through the complete-profile page with
+// ?buy=<slug> is a Buy Now that had to detour first: a signed-out visitor
+// goes through sign-up (or log-in), and a signed-in buyer with an
+// incomplete profile through the complete-profile page, each with
 // /publications?buy=<slug> as the return address, so checkout starts by
-// itself once they're back. (Signed-out visitors buy through the cart,
-// whose checkout handles sign-up.) Read once,
-// then stripped like ?checkout= so a refresh doesn't start it twice.
+// itself once they're back. It travels in the link (the magic-link email
+// carries it), so it still works when that link opens in another browser.
+// Read once, then stripped like ?checkout= so a refresh doesn't start it
+// twice.
 const pendingBuySlug = typeof route.query.buy === 'string' ? route.query.buy : null
 
 // ?add=<slug> puts an item in the cart on arrival, for links from
-// elsewhere on the site (the home banner's Buy button). Nothing happens if
-// it's already in the cart, isn't listed here, or the visitor already owns
-// it (they get a note instead). Read once and stripped like ?buy=.
+// elsewhere. Nothing happens if it's already in the cart, isn't listed
+// here, or the visitor already owns it (they get a note instead). Read
+// once and stripped like ?buy=.
 const pendingAddSlug = typeof route.query.add === 'string' ? route.query.add : null
 
 function buyReturnPath(slug: string) {
@@ -233,14 +191,14 @@ function buyReturnPath(slug: string) {
 const buyNotice = ref('')
 
 onMounted(async () => {
-  if (route.query.checkout || route.query.buy || route.query.add) {
+  const hash = HASH_ALIASES[route.hash] ?? route.hash
+  if (route.query.checkout || route.query.buy || route.query.add || hash !== route.hash) {
     const rest = { ...route.query }
     delete rest.checkout
     delete rest.buy
     delete rest.add
-    // Keeps the hash (#professional etc.), which the tier scroll below
-    // still needs once the products have loaded.
-    router.replace({ query: rest, hash: route.hash })
+    // Keeps the hash (#grr-report etc.), so the router scrolls to that row.
+    router.replace({ query: rest, hash })
   }
 
   // Not behind requiresAuth, so the router guard hasn't waited for the
@@ -249,18 +207,15 @@ onMounted(async () => {
   // Owned tags.
   await ready
 
-  // The list, what's in each bundle, and what this visitor owns, all at
-  // once.
-  const [productsResult, bundleResult, ownedResult] = await Promise.all([
+  // The list and what this visitor owns, at once.
+  const [productsResult, ownedResult] = await Promise.all([
     supabase
       .from('products')
       .select('id, slug, name, description, content_url, tier, stripe_price_id')
       // Unlisted products (private custom bundles, see schema.sql) stay off
-      // the public board; their bundle_items rows then find no product here
-      // and drop out below.
+      // the public list.
       .eq('listed', true)
       .order('name'),
-    supabase.from('bundle_items').select('bundle_product_id, item_product_id'),
     user.value
       ? supabase.from('purchases').select('product_id').eq('user_id', user.value.id)
       : Promise.resolve({ data: [] as { product_id: string }[] }),
@@ -270,16 +225,6 @@ onMounted(async () => {
     error.value = productsResult.error.message
   } else {
     products.value = productsResult.data ?? []
-    const byId = new Map(products.value.map((p) => [p.id, p]))
-    const grouped = new Map<string, Product[]>()
-    for (const row of bundleResult.data ?? []) {
-      const item = byId.get(row.item_product_id)
-      if (!item) continue
-      const list = grouped.get(row.bundle_product_id) ?? []
-      list.push(item)
-      grouped.set(row.bundle_product_id, list)
-    }
-    bundleItemsByBundleId.value = grouped
   }
   ownedIds.value = new Set((ownedResult.data ?? []).map((row) => row.product_id))
 
@@ -287,12 +232,12 @@ onMounted(async () => {
     const product = products.value.find((p) => p.slug === pendingAddSlug)
     if (product && isOwned(product.id)) {
       buyNotice.value = `You already own ${product.name}.`
-    } else if (product && !cart.has(product.slug)) {
-      addToCart(product)
+    } else if (product && product.tier !== 'open' && !cart.has(product.slug)) {
+      cart.add(product.slug)
     }
   }
 
-  // The board can show now; prices fill in their rows as they arrive.
+  // The rows can show their buttons now; prices fill in as they arrive.
   loading.value = false
 
   // Signed in or not: asks about every professional item with a Stripe
@@ -323,15 +268,35 @@ function awaitsPrice(product: Product) {
   return product.tier === 'professional' && !!product.stripe_price_id && !isOwned(product.id)
 }
 
-// Its price row shows a loading box until the prices are in.
+// Its price shows a loading box until the prices are in.
 function priceLoading(product: Product) {
   return pricesLoading.value && awaitsPrice(product)
+}
+
+// An item can be bought by card exactly when the product-price Edge
+// Function returns a price for it - which it only does for slugs in the
+// SELF_SERVE_SLUGS Edge Function secret (shared with
+// create-checkout-session). That secret is the one on/off switch; an item
+// it leaves out shows "Price on request" and is requested from the cart.
+function isSelfServe(product: Pick<Product, 'slug'>) {
+  return Boolean(prices.value[product.slug])
 }
 
 const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
 function isOwned(productId: string) {
   return ownedIds.value.has(productId)
+}
+
+// Signed out, Buy Now goes to sign-up first, with the purchase as the
+// return address (see pendingBuySlug); someone who already has an account
+// takes the Log In link instead.
+function signupToBuy(product: Pick<Product, 'slug'>) {
+  return { path: '/signup', query: { redirect: buyReturnPath(product.slug) } }
+}
+
+function loginToBuy(product: Pick<Product, 'slug'>) {
+  return { path: '/login', query: { redirect: buyReturnPath(product.slug) } }
 }
 
 // Redirects to Stripe-hosted Checkout - the actual purchases row only
@@ -367,206 +332,80 @@ async function buyNow(product: Product) {
       return
     }
     buyError.value =
-      body?.error ||
-      "We couldn't start checkout. Please try again, or email contact@rathaglobal.com."
+      body?.error || `We couldn't start checkout. Please try again, or email ${CONTACT_EMAIL}.`
     return
   }
   goToCheckout(data.url)
 }
 
-// Ungrouped/unrecognized tiers fall back to 'professional' rather than
-// disappearing, so a product never silently drops off the page just for
-// missing a tier value.
-// Each tier's report page hangs beside its text, below the tier's
-// heading, at one size for every tier (CSS --page-width). The heading's
-// height varies (edition tabs can wrap), so measure it and pass it on as
-// --header-space for the page's top. Below 761px the page is a small
-// thumbnail beside the heading instead (CSS), and this isn't used.
-const pageObserver =
-  typeof ResizeObserver === 'undefined'
-    ? null
-    : new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const el = entry.target as HTMLElement
-          const header = el.querySelector<HTMLElement>('.product-column-header')
-          const headerSpace = header
-            ? header.offsetHeight + parseFloat(getComputedStyle(header).marginBottom)
-            : 0
-          el.style.setProperty('--header-space', `${headerSpace}px`)
-        }
-        scheduleEqualize()
-      })
-
-// With the page beside the text (761px up), the shorter tiers match each
-// other's height; the tallest (Enterprise, with the most items) keeps its
-// own rather than leaving the others mostly empty.
-let equalizeFrame = 0
-function scheduleEqualize() {
-  if (!equalizeFrame) equalizeFrame = requestAnimationFrame(equalizeCards)
-}
-function equalizeCards() {
-  equalizeFrame = 0
-  const cards = [...tierEls.values()]
-  cards.forEach((el) => (el.style.minHeight = ''))
-  if (cards.length < 3 || !window.matchMedia('(min-width: 761px)').matches) return
-  const heights = cards.map((el) => el.offsetHeight)
-  const tallest = heights.indexOf(Math.max(...heights))
-  const others = cards.filter((_, i) => i !== tallest)
-  const height = Math.max(...heights.filter((_, i) => i !== tallest))
-  others.forEach((el) => (el.style.minHeight = `${height}px`))
+interface Row extends Listing {
+  // null until the catalogue has loaded.
+  product: Product | null
 }
 
-function observeColumn(el: unknown) {
-  if (el instanceof HTMLElement) pageObserver?.observe(el)
-}
+// The listings, each with its catalogue product. While the catalogue is
+// loading every listing shows (so the page doesn't jump); after that, one
+// the catalogue doesn't have drops out. A catalogue item this page has no
+// wording for still gets a row, from its own name and description, rather
+// than silently going missing.
+const rows = computed<Row[]>(() => {
+  const bySlug = new Map(products.value.map((p) => [p.slug, p]))
+  const listed = LISTINGS.flatMap((listing) => {
+    const product = bySlug.get(listing.slug) ?? null
+    return loading.value || product ? [{ ...listing, product }] : []
+  })
+  const known = new Set([...LISTINGS.map((l) => l.slug), ...NOT_LISTED])
+  const others = products.value
+    .filter((p) => p.tier !== 'open' && !known.has(p.slug))
+    .map((p) => {
+      const tier = TIERS.find((t) => t.tier === (p.tier ?? 'professional'))
+      return {
+        slug: p.slug,
+        title: p.name,
+        meta: tier ? `${tier.label} · ${tier.users}` : '',
+        description: p.description ?? '',
+        product: p,
+      }
+    })
+  return [...listed, ...others]
+})
 
-onBeforeUnmount(() => pageObserver?.disconnect())
-
-// The tiers are ordinary sections, one after another, as tall as their
-// content; the page scrolls through them freely. Two
-// touches of motion: each tier's report page drifts a little slower than
-// its text (parallax, from the scroll position), and each tier fades up
-// once as it first comes into view (a trigger, not tied to the scroll).
-// The tier links above say which tier is in view and jump to one.
-const tierEls = new Map<Tier, HTMLElement>()
-const revealed = ref(new Set<Tier>())
-const openTierId = ref<Tier>(TIER_COLUMNS[0]!.tier)
 const reduceMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const revealObserver =
-  typeof IntersectionObserver === 'undefined'
-    ? null
-    : new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue
-            const tier = (entry.target as HTMLElement).dataset.tier as Tier
-            revealed.value = new Set([...revealed.value, tier])
-            revealObserver?.unobserve(entry.target)
-          }
-        },
-        { threshold: 0.12 },
-      )
-
-function registerInner(tier: Tier, el: unknown) {
-  if (el instanceof HTMLElement) {
-    tierEls.set(tier, el)
-    observeColumn(el)
-    if (reduceMotion || !revealObserver) revealed.value = new Set([...revealed.value, tier])
-    else revealObserver.observe(el)
-  } else {
-    tierEls.delete(tier)
-  }
-}
-
-function clamp(n: number, lo: number, hi: number) {
-  return Math.min(hi, Math.max(lo, n))
-}
-
-let scrollFrame = 0
-function updateTiers() {
-  scrollFrame = 0
-  const vh = window.innerHeight
-  let inView: Tier | null = null
-  for (const [tier, el] of tierEls) {
-    const r = el.getBoundingClientRect()
-    if (r.top <= vh * 0.4 && r.bottom > vh * 0.4) inView = tier
-    if (reduceMotion) continue
-    // Below the middle of the window the page sits a little low and
-    // catches up as the tier scrolls to the middle, then drifts on ahead.
-    const offset = r.top + r.height / 2 - vh / 2
-    el.style.setProperty('--parallax', `${clamp(offset * 0.04, -12, 12).toFixed(1)}px`)
-  }
-  if (inView && inView !== openTierId.value) openTierId.value = inView
-}
-
-function scheduleTiers() {
-  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateTiers)
-}
-
-// "Open Access" -> "open-access": each tier section's id, so
-// /publications#enterprise links straight to it.
-function tierAnchor(tier: Tier) {
-  const label = TIER_COLUMNS.find((c) => c.tier === tier)?.label ?? tier
-  return label.toLowerCase().replace(/\s+/g, '-')
-}
-
-function goToTier(tier: Tier, instant = false) {
-  const el = tierEls.get(tier)?.parentElement
+function goTo(anchor: string) {
+  const el = document.getElementById(anchor)
   if (!el) return
-  window.history.replaceState(window.history.state, '', `#${tierAnchor(tier)}`)
-  const y = el.getBoundingClientRect().top + window.scrollY
-  window.scrollTo({ top: y, behavior: reduceMotion || instant ? 'instant' : 'smooth' })
+  window.history.replaceState(window.history.state, '', `#${anchor}`)
+  el.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' })
 }
 
-onMounted(() => {
-  window.addEventListener('scroll', scheduleTiers, { passive: true })
-  window.addEventListener('resize', scheduleTiers)
+// The auto-started checkout (?buy=) happens with the page at its top, so
+// say what's going on there rather than only on the row's button.
+const buyingName = computed(() => {
+  if (!buying.value) return ''
+  return rows.value.find((r) => r.slug === buying.value)?.title ?? ''
 })
 
-// The sections only exist once the products have loaded, after the
-// router's own scroll-to-hash has given up, so a link to a tier lands here.
-watch(loading, async (isLoading) => {
-  if (isLoading) return
-  await nextTick()
-  updateTiers()
-  const tier = TIER_COLUMNS.find((c) => `#${tierAnchor(c.tier)}` === route.hash)?.tier
-  if (tier) goToTier(tier, true)
-})
-
-onBeforeUnmount(() => {
-  cancelAnimationFrame(scrollFrame)
-  cancelAnimationFrame(equalizeFrame)
-  revealObserver?.disconnect()
-  window.removeEventListener('scroll', scheduleTiers)
-  window.removeEventListener('resize', scheduleTiers)
-})
-
-const columns = computed(() =>
-  TIER_COLUMNS.map((column) => {
-    const tierProducts = products.value.filter((p) =>
-      column.tier === 'professional'
-        ? p.tier === 'professional' || !p.tier
-        : p.tier === column.tier,
-    )
-    // The bundle isn't a product row of its own - whatever it includes
-    // that's already listed below (same tier) doesn't need repeating; a
-    // bundle can also reach into a lower tier's products though
-    // (enterprise-bundle reuses the Professional-tier Report Pro row,
-    // since its content is the same in both tiers) - those don't have
-    // a card anywhere in this column, so they're called out by name
-    // instead of silently dropped.
-    const bundle = tierProducts.find((p) => p.slug === `${column.tier}-bundle`) ?? null
-    // Array.prototype.sort is stable, so equal ranks keep the name order.
-    const ownProducts = tierProducts
-      .filter((p) => p !== bundle)
-      .sort((a, b) => displayRank(a) - displayRank(b))
-    // Items the bundle takes from a lower tier (Enterprise's Report Pro)
-    // are listed here too, as part of the bundle rather than for sale on
-    // their own in this tier.
-    const bundleExtras = bundle
-      ? (bundleItemsByBundleId.value.get(bundle.id) ?? []).filter(
-          (item) => !ownProducts.includes(item),
-        )
-      : []
-    return {
-      ...column,
-      bundle,
-      includedOnly: new Set(bundleExtras.map((p) => p.id)),
-      itemNotes: TIER_ITEM_NOTES[column.tier] ?? {},
-      featured: new Set(TIER_FEATURED[column.tier] ?? []),
-      exclusive: TIER_EXCLUSIVE[column.tier] ?? null,
-      // TIER_ORDER first (Enterprise: the matrix, then whichever time
-      // series the bundle carries, then Report Pro).
-      products: [...bundleExtras, ...ownProducts].sort(
-        (a, b) =>
-          featuredRank(column.tier, a) - featuredRank(column.tier, b) ||
-          displayRank(a) - displayRank(b),
-      ),
-    }
-  }),
+// An older link followed while already on this page (the mount above
+// handles arriving with one).
+watch(
+  () => route.hash,
+  (hash) => {
+    const alias = HASH_ALIASES[hash]
+    if (alias) router.replace({ query: route.query, hash: alias })
+  },
 )
+
+onMounted(async () => {
+  // A row linked by its hash on a first visit: the router's own scroll can
+  // run before the list is in the page.
+  await nextTick()
+  const hash = HASH_ALIASES[route.hash] ?? route.hash
+  if (hash.length > 1) {
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' })
+  }
+})
 </script>
 
 <template>
@@ -618,23 +457,16 @@ const columns = computed(() =>
                   well as low- and middle-income countries.
                 </p>
               </div>
-              <!-- Quick links to each tier, under the intro: each one
-                   scrolls to that tier (#open-access, #professional,
-                   #enterprise also work as links from elsewhere). -->
-              <nav
-                v-if="!error && (loading || products.length > 0)"
-                class="tier-tabs"
-                aria-label="Product tiers"
-              >
+              <!-- Quick links under the intro, each jumping to its part
+                   of the product list. -->
+              <nav v-if="!error" class="jump-links" aria-label="Products">
                 <a
-                  v-for="column in columns"
-                  :key="column.tier"
-                  :href="`#${tierAnchor(column.tier)}`"
-                  class="tier-tab"
-                  :class="{ 'tier-tab-active': openTierId === column.tier }"
-                  :aria-current="openTierId === column.tier ? 'true' : undefined"
-                  @click.prevent="goToTier(column.tier)"
-                  >{{ column.label }}</a
+                  v-for="link in JUMP_LINKS"
+                  :key="link.anchor"
+                  :href="`#${link.anchor}`"
+                  class="jump-link"
+                  @click.prevent="goTo(link.anchor)"
+                  >{{ link.label }}</a
                 >
               </nav>
             </div>
@@ -652,12 +484,12 @@ const columns = computed(() =>
                 </li>
               </ul>
               <p class="publications-how-to-buy">
-                The Open Access report is free to download, no account needed.
                 <template v-if="hasSelfServe">
-                  Items with a price below can be bought online by card, with a free account.
+                  An item with a price can be bought online by card, with a free account. For
+                  anything else, request a price
                 </template>
-                Add anything else to your cart to request access, and we'll reply by email.
-                Professional and Enterprise downloads are personalized to your name and license.
+                <template v-else>Request a price for any item</template>
+                and we'll reply by email. Downloads are personalized to your name and license.
               </p>
             </aside>
           </div>
@@ -674,364 +506,202 @@ const columns = computed(() =>
           {{ buyNotice }}
           <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
         </p>
+        <p v-if="buying" class="checkout-notice" role="status">
+          Taking you to secure checkout<template v-if="buyingName"> for {{ buyingName }}</template
+          >…
+        </p>
         <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-        <p v-else-if="!loading && products.length === 0">No products are available right now.</p>
-        <!-- A scroll track: the board pins while the page scrolls through
-             it, and the scroll position decides which tier is open (see
-             updateDeck). -->
         <template v-else>
-          <div class="product-board-track">
-            <div class="product-board-wrap">
-              <div class="product-board">
-                <div
-                  v-for="column in columns"
-                  :key="column.tier"
-                  :id="tierAnchor(column.tier)"
-                  class="product-column"
-                  :class="`product-column-${column.tier}`"
-                >
-                  <div class="product-column-panel">
-                    <div
-                      :ref="(el) => registerInner(column.tier, el)"
-                      class="product-column-inner"
-                      :class="{ 'product-column-revealed': revealed.has(column.tier) }"
-                      :data-tier="column.tier"
-                    >
-                      <figure class="product-column-image">
-                        <img
-                          v-lightbox="column.image.alt"
-                          :src="column.image.src"
-                          :alt="column.image.alt"
-                          loading="lazy"
-                        />
-                      </figure>
-                      <div class="product-column-header">
-                        <div class="product-column-heading">
-                          <h2 class="product-column-title">{{ column.label }}</h2>
-                          <p class="product-column-sublabel">
-                            {{ column.chooseEditions ? column.users : column.sublabel }}
-                          </p>
-                        </div>
-                        <EditionTabs
-                          v-if="column.chooseEditions"
-                          v-model="editionChoice[column.tier]"
-                          :editions="column.editions"
-                          :label="`${column.label} editions`"
-                          :discount-percent="column.bothEditionsDiscountPercent"
-                          compact
-                          class="product-column-editions"
-                        />
-                      </div>
-
-                      <div class="product-column-body" :aria-busy="loading ? 'true' : undefined">
-                        <!-- Until the items arrive: boxes where they'll be. -->
-                        <div
-                          v-if="loading"
-                          class="product-column-list"
-                          :class="{ 'product-column-list-featured': column.featured.size > 0 }"
-                          aria-hidden="true"
-                        >
-                          <div
-                            v-for="n in SKELETON_ITEMS[column.tier]"
-                            :key="n"
-                            class="product-item product-item-skeleton"
-                            :class="{
-                              'product-item-featured': column.featured.size > 0 && n <= 2,
-                              'product-item-exclusive': !!column.exclusive && n === 1,
-                            }"
-                          >
-                            <span class="skeleton skeleton-name" />
-                            <span class="skeleton skeleton-line" />
-                            <span class="skeleton skeleton-line" />
-                            <span class="skeleton skeleton-line skeleton-line-short" />
-                            <span v-if="column.tier !== 'open'" class="skeleton skeleton-price" />
-                          </div>
-                        </div>
-                        <p
-                          v-else-if="!column.bundle && column.products.length === 0"
-                          class="product-column-empty"
-                        >
-                          Nothing listed here yet.
-                        </p>
-                        <template v-else-if="column.products.length > 0">
-                          <div
-                            class="product-column-list"
-                            :class="{ 'product-column-list-featured': column.featured.size > 0 }"
-                          >
-                            <div
-                              v-for="product in column.products"
-                              :key="product.id"
-                              class="product-item"
-                              :class="{
-                                'product-item-featured': column.featured.has(product.slug),
-                                'product-item-exclusive': column.exclusive === product.slug,
-                              }"
-                            >
-                              <p
-                                v-if="column.exclusive === product.slug"
-                                class="product-eyebrow product-eyebrow-exclusive"
-                              >
-                                Enterprise only
-                              </p>
-                              <p
-                                v-else-if="column.includedOnly.has(product.id)"
-                                class="product-eyebrow"
-                              >
-                                In the bundle
-                              </p>
-                              <div class="product-item-header">
-                                <h3 class="product-name">
-                                  {{ splitName(product.name).main }}
-                                  <span
-                                    v-if="splitName(product.name).tierWord"
-                                    class="product-name-tier"
-                                    >{{ splitName(product.name).tierWord }}</span
-                                  >
-                                  <span
-                                    v-if="splitName(product.name).detail"
-                                    class="product-name-detail"
-                                    >{{ splitName(product.name).detail }}</span
-                                  >
-                                </h3>
-                                <p v-if="product.tier === 'open'" class="product-open-access-tag">
-                                  Open access &middot; Free, shorter version
-                                </p>
-                                <p v-else-if="isOwned(product.id)" class="product-owned-tag">
-                                  Owned
-                                </p>
-                              </div>
-                              <p
-                                v-if="column.itemNotes[product.slug] ?? product.description"
-                                class="product-description"
-                              >
-                                {{ column.itemNotes[product.slug] ?? product.description }}
-                              </p>
-                              <ProductInfo
-                                v-if="PRODUCT_INFO[product.slug]"
-                                :info="PRODUCT_INFO[product.slug]!"
-                                :name="product.name"
-                              />
-
-                              <!-- The Open Access download is the column's own button, at the
-                         bottom like the bundle buttons in the other columns. -->
-                              <!-- Part of this tier's bundle only (not sold on its own here). -->
-                              <template
-                                v-if="
-                                  column.includedOnly.has(product.id) ||
-                                  product.slug === OPEN_ACCESS_REPORT_SLUG
-                                "
-                              />
-                              <RouterLink
-                                v-else-if="user && product.content_url"
-                                :to="`/publications/${product.slug}`"
-                                class="button product-item-cta"
-                              >
-                                Preview &amp; Download
-                              </RouterLink>
-                              <RouterLink
-                                v-else-if="isOwned(product.id)"
-                                to="/account/owned"
-                                class="product-text-link"
-                              >
-                                View in Your Account<span
-                                  class="product-text-link-arrow"
-                                  aria-hidden="true"
-                                  >&nbsp;&rarr;</span
-                                >
-                              </RouterLink>
-                              <!-- On sale online: the live price and the cart, which is where
-                         it's bought (Check Out). -->
-                              <!-- Its live price is still on the way. -->
-                              <div v-else-if="priceLoading(product)" class="product-buy">
-                                <p class="product-price" aria-label="Loading price">
-                                  <span class="skeleton skeleton-price-figure" />
-                                  <span class="skeleton skeleton-price-fee" />
-                                </p>
-                                <div class="product-actions">
-                                  <CartToggle
-                                    :in-cart="cart.has(product.slug)"
-                                    :name="product.name"
-                                    @toggle="toggleCart(product)"
-                                  />
-                                </div>
-                              </div>
-                              <template v-else-if="sellsOnline(product)">
-                                <div class="product-buy">
-                                  <p class="product-price">
-                                    <template v-if="prices[product.slug]?.list">
-                                      {{ prices[product.slug]?.list }}
-                                      <span class="product-price-fee"
-                                        >+ {{ prices[product.slug]?.feePercent }}% payment service
-                                        fee</span
-                                      >
-                                    </template>
-                                    <template v-else>
-                                      {{ prices[product.slug]?.total }}
-                                      <span class="product-price-fee"
-                                        >incl. payment service fees</span
-                                      >
-                                    </template>
-                                  </p>
-                                  <div class="product-actions">
-                                    <CartToggle
-                                      :in-cart="cart.has(product.slug)"
-                                      :name="product.name"
-                                      @toggle="toggleCart(product)"
-                                    />
-                                  </div>
-                                </div>
-                              </template>
-                              <RouterLink
-                                v-else-if="product.tier === 'open'"
-                                to="/signup"
-                                class="product-text-link"
-                              >
-                                Sign Up for Free Access<span
-                                  class="product-text-link-arrow"
-                                  aria-hidden="true"
-                                  >&nbsp;&rarr;</span
-                                >
-                              </RouterLink>
-                              <!-- Not sold online: requested from the cart. -->
-                              <div v-else class="product-buy">
-                                <p class="product-price product-price-request">
-                                  Price on request
-                                  <span class="product-price-fee">quoted via email</span>
-                                </p>
-                                <div class="product-actions">
-                                  <CartToggle
-                                    :in-cart="cart.has(product.slug)"
-                                    :name="product.name"
-                                    @toggle="toggleCart(product)"
-                                  />
-                                </div>
-                              </div>
-
-                              <div
-                                v-if="product.slug === OPEN_ACCESS_REPORT_SLUG && !user"
-                                class="product-signup-note"
-                              >
-                                <p>
-                                  Sign up if you would like to receive future free reports or
-                                  newsletters.
-                                </p>
-                                <RouterLink
-                                  :to="{ path: '/signup', query: { redirect: '/publications' } }"
-                                  class="product-text-link"
-                                >
-                                  Sign Up<span class="product-text-link-arrow" aria-hidden="true"
-                                    >&nbsp;&rarr;</span
-                                  >
-                                </RouterLink>
-                              </div>
-                            </div>
-                          </div>
-                        </template>
-                      </div>
-
-                      <div v-if="column.tier === 'open'" class="product-column-bundle">
-                        <a
-                          :href="OPEN_ACCESS_REPORT_PDF"
-                          target="_blank"
-                          rel="noopener"
-                          class="button product-cta"
-                        >
-                          Download the Report
-                        </a>
-                      </div>
-                      <div v-else-if="loading" class="product-column-bundle" aria-hidden="true">
-                        <span class="skeleton skeleton-button" />
-                      </div>
-                      <div v-else-if="column.bundle" class="product-column-bundle">
-                        <RouterLink
-                          v-if="isOwned(column.bundle.id)"
-                          to="/account/owned"
-                          class="product-text-link"
-                        >
-                          View in Your Account<span
-                            class="product-text-link-arrow"
-                            aria-hidden="true"
-                            >&nbsp;&rarr;</span
-                          >
-                        </RouterLink>
-                        <span
-                          v-else-if="user && priceLoading(column.bundle)"
-                          class="skeleton skeleton-button"
-                          aria-hidden="true"
-                        />
-                        <button
-                          v-else-if="user && sellsOnline(column.bundle)"
-                          type="button"
-                          class="button product-cta"
-                          :disabled="buying === column.bundle.slug"
-                          @click="buyNow(column.bundle)"
-                        >
-                          {{ buying === column.bundle.slug ? 'Starting checkout…' : 'Buy Bundle' }}
-                        </button>
-                        <RouterLink
-                          v-else-if="cart.has(column.bundle.slug)"
-                          to="/cart"
-                          class="button product-cta"
-                        >
-                          In Cart · View Cart
-                        </RouterLink>
-                        <button
-                          v-else
-                          type="button"
-                          class="button product-cta"
-                          @click="addToCart(column.bundle)"
-                        >
-                          Add Bundle to Cart
-                        </button>
-                        <p class="product-column-bundle-note">
-                          Bundles everything above.{{
-                            column.bundleNote ? ` ${column.bundleNote}` : ''
-                          }}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div id="products" class="publications-band catalogue-band">
+            <div class="catalogue-heading">
+              <h2 class="catalogue-title">Products</h2>
+              <p class="catalogue-sublabel">December 2026 edition</p>
             </div>
+
+            <ol class="catalogue" :aria-busy="loading ? 'true' : undefined">
+              <li v-for="row in rows" :id="row.slug" :key="row.slug" class="catalogue-row">
+                <div class="catalogue-info">
+                  <h3 class="catalogue-name">
+                    {{ row.title }}
+                    <span v-if="row.tag" class="catalogue-tag">{{ row.tag }}</span>
+                  </h3>
+                  <p v-if="row.meta" class="catalogue-meta">{{ row.meta }}</p>
+                  <p v-if="row.description" class="catalogue-description">{{ row.description }}</p>
+                  <ul v-if="row.includes" class="catalogue-includes">
+                    <li v-for="item in row.includes" :key="item">{{ item }}</li>
+                  </ul>
+                  <p v-if="row.note" class="catalogue-note">{{ row.note }}</p>
+                  <ProductInfo
+                    v-if="PRODUCT_INFO[row.slug]"
+                    :info="PRODUCT_INFO[row.slug]!"
+                    :name="row.product?.name ?? row.title"
+                  />
+                </div>
+
+                <div class="catalogue-buy">
+                  <!-- Until the catalogue (or this item's live price) arrives:
+                       boxes where the price and button will be. -->
+                  <template v-if="!row.product || priceLoading(row.product)">
+                    <p class="catalogue-price" aria-label="Loading price">
+                      <span class="skeleton skeleton-price-figure" />
+                      <span class="skeleton skeleton-price-fee" />
+                    </p>
+                    <span class="skeleton skeleton-button" aria-hidden="true" />
+                  </template>
+                  <template v-else-if="isOwned(row.product.id)">
+                    <p class="catalogue-owned">Owned</p>
+                    <RouterLink to="/account/owned" class="button catalogue-button">
+                      Open in Your Products
+                    </RouterLink>
+                  </template>
+                  <RouterLink
+                    v-else-if="user && row.product.content_url"
+                    :to="`/publications/${row.product.slug}`"
+                    class="button catalogue-button"
+                  >
+                    Preview &amp; Download
+                  </RouterLink>
+                  <!-- Sold online: the live price, and Buy Now straight to
+                       Stripe's checkout. -->
+                  <template v-else-if="isSelfServe(row.product)">
+                    <p class="catalogue-price">
+                      <template v-if="prices[row.slug]?.list">
+                        {{ prices[row.slug]?.list }}
+                        <span class="catalogue-price-fee"
+                          >+ {{ prices[row.slug]?.feePercent }}% payment service fee ({{
+                            prices[row.slug]?.total
+                          }}
+                          in all)</span
+                        >
+                      </template>
+                      <template v-else>
+                        {{ prices[row.slug]?.total }}
+                        <span class="catalogue-price-fee">incl. payment service fees</span>
+                      </template>
+                    </p>
+                    <button
+                      v-if="user"
+                      type="button"
+                      class="button catalogue-cta"
+                      :disabled="buying === row.slug"
+                      @click="buyNow(row.product)"
+                    >
+                      {{ buying === row.slug ? 'Starting checkout…' : 'Buy Now' }}
+                    </button>
+                    <RouterLink v-else :to="signupToBuy(row.product)" class="button catalogue-cta">
+                      Buy Now
+                    </RouterLink>
+                    <p v-if="user" class="catalogue-buy-note">
+                      Pay by card, then download right away.
+                    </p>
+                    <p v-else class="catalogue-buy-note">
+                      Pay by card, then download right away. You'll create a free account first, so
+                      your copy can be licensed in your name.
+                      <RouterLink :to="loginToBuy(row.product)">Have an account? Log in</RouterLink
+                      >.
+                    </p>
+                    <p v-if="buyError && !buying" class="form-error" role="alert">
+                      {{ buyError }}
+                    </p>
+                  </template>
+                  <!-- Not sold online: requested, through the cart. -->
+                  <template v-else>
+                    <p class="catalogue-price catalogue-price-request">
+                      Price on request
+                      <span class="catalogue-price-fee">{{
+                        row.requestNote ?? 'quoted by email'
+                      }}</span>
+                    </p>
+                    <template v-if="cart.has(row.slug)">
+                      <RouterLink to="/cart" class="button catalogue-cta">
+                        Review &amp; Send Request
+                      </RouterLink>
+                      <p class="catalogue-buy-note">
+                        Added to your request.
+                        <button
+                          type="button"
+                          class="catalogue-remove"
+                          :aria-label="`Remove ${row.product.name} from your request`"
+                          @click="cart.remove(row.slug)"
+                        >
+                          Remove
+                        </button>
+                      </p>
+                    </template>
+                    <button
+                      v-else
+                      type="button"
+                      class="button catalogue-button"
+                      :aria-label="`Request a price for ${row.product.name}`"
+                      @click="cart.add(row.slug)"
+                    >
+                      Request Price
+                    </button>
+                  </template>
+                </div>
+              </li>
+
+              <li id="subscription" class="catalogue-row">
+                <div class="catalogue-info">
+                  <h3 class="catalogue-name">Subscription</h3>
+                  <p class="catalogue-meta">December 2026 and June 2027 editions together</p>
+                  <p class="catalogue-description">
+                    Take the December 2026 and June 2027 editions together and save
+                    {{ SUBSCRIPTION_DISCOUNT_PERCENT }}% on the June 2027 price. The June 2027
+                    edition is delivered on its release.
+                  </p>
+                </div>
+                <div class="catalogue-buy">
+                  <p class="catalogue-price catalogue-price-request">
+                    Save {{ SUBSCRIPTION_DISCOUNT_PERCENT }}%
+                    <span class="catalogue-price-fee">on the June 2027 price</span>
+                  </p>
+                  <a :href="SUBSCRIPTION_MAILTO" class="button catalogue-button"
+                    >Request a Subscription</a
+                  >
+                  <p class="catalogue-buy-note">Opens an email to {{ CONTACT_EMAIL }}.</p>
+                </div>
+              </li>
+
+              <li id="custom-work" class="catalogue-row">
+                <div class="catalogue-info">
+                  <h3 class="catalogue-name">Custom Work</h3>
+                  <p class="catalogue-description">
+                    Specific country time series and remittance corridors, expert consultations,
+                    advance access up to 72 hours before public release, country and corridor
+                    studies, Global Finance Factsheets, projections and policy briefs.
+                  </p>
+                </div>
+                <div class="catalogue-buy">
+                  <p class="catalogue-price catalogue-price-request">
+                    Price on request
+                    <span class="catalogue-price-fee">quoted by email</span>
+                  </p>
+                  <a :href="CUSTOM_WORK_MAILTO" class="button catalogue-button"
+                    >Ask About Custom Work</a
+                  >
+                  <p class="catalogue-buy-note">Opens an email to {{ CONTACT_EMAIL }}.</p>
+                </div>
+              </li>
+            </ol>
           </div>
 
           <div class="publications-band publications-notes">
-            <div class="publications-notes-heading">
-              <h2 class="publications-notes-title">Custom Work</h2>
-              <p class="publications-notes-sublabel">Priced on request</p>
-            </div>
-            <div class="publications-notes-body">
-              <p class="publications-custom-text">
-                Specific country time series and remittance corridors, expert consultations, advance
-                access up to 72 hours before public release, country and corridor studies, Global
-                Finance Factsheets, projections and policy briefs.
+            <div class="publications-smallprint">
+              <p>
+                <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
+                  >Nextera Global Association</a
+                >
+                members receive a discount.
               </p>
-              <a
-                href="mailto:contact@rathaglobal.com?subject=Custom%20work"
-                class="product-text-link"
-                >Ask About Custom Work<span class="product-text-link-arrow" aria-hidden="true"
-                  >&nbsp;&rarr;</span
-                ></a
-              >
-
-              <div class="publications-smallprint">
-                <p>Open Access: citation required when quoting from the report or data.</p>
-                <p>
-                  <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
-                    >Nextera Global Association</a
-                  >
-                  members receive a discount.
-                </p>
-                <p class="publications-disclaimer">
-                  Ratha Global is an independent firm with no affiliation with any government,
-                  international organization or remittance company. It supports public and private
-                  sector clients in the areas of remittances, diaspora finance, credit enhancement,
-                  and innovative capital solutions.
-                </p>
-              </div>
+              <p class="publications-disclaimer">
+                Ratha Global is an independent firm with no affiliation with any government,
+                international organization or remittance company. It supports public and private
+                sector clients in the areas of remittances, diaspora finance, credit enhancement,
+                and innovative capital solutions.
+              </p>
             </div>
           </div>
         </template>
@@ -1041,15 +711,15 @@ const columns = computed(() =>
 </template>
 
 <style scoped>
-/* A row of tier links just above the board. */
-.tier-tabs {
+/* A row of links under the intro, each jumping to its part of the list. */
+.jump-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 2.75rem;
   margin: 2rem 0 0;
 }
 
-.tier-tab {
+.jump-link {
   padding: 0.35rem 0 0.45rem;
   border-bottom: 2px solid transparent;
   color: var(--color-moss);
@@ -1064,24 +734,19 @@ const columns = computed(() =>
     border-color 160ms ease;
 }
 
-.tier-tab:hover,
-.tier-tab:focus-visible {
-  color: var(--color-indigo);
-}
-
-.tier-tab-active {
+.jump-link:hover,
+.jump-link:focus-visible {
   border-bottom-color: var(--color-terracotta);
   color: var(--color-indigo);
 }
 
 @media (max-width: 760px) {
-  .tier-tabs {
-    flex-wrap: nowrap;
-    gap: 1.5rem;
+  .jump-links {
+    gap: 0.35rem 1.5rem;
   }
 
-  .tier-tab {
-    font-size: 0.7rem;
+  .jump-link {
+    font-size: 0.72rem;
     letter-spacing: 0.06em;
     white-space: nowrap;
   }
@@ -1107,19 +772,14 @@ section {
   margin: 0 auto;
 }
 
-/* Header and notes span the page like the tier rows below and share
-   their padding, the bands' colour still full width. */
+/* The header, the product list and the small print each span the page as
+   a band, their colour full width and their content sharing one inset. */
 .publications-band {
   /* One padding for every side of a band (--band-pad); on screens wide
      enough, the sides grow past it to hold the content to a centred
      84rem column. */
   --band-pad: clamp(2rem, 4.5vw, 4.5rem);
-  --page-pad: clamp(3rem, 6vw, 6rem);
-  --page-left: clamp(2.5rem, 5vw, 5rem);
   --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
-  /* The tiers' report page size and inset (see .product-column-inner),
-     so the notes below line up with the tiers' items. */
-  --page-width: min(30vw, calc(clamp(24rem, 60vh, 36rem) * 935 / 1210));
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -1131,7 +791,7 @@ section {
   padding-bottom: 3.5rem;
 }
 
-/* Same small bold caps as the tier labels and the home banner's kicker. */
+/* Small bold caps, like the home banner's kicker. */
 .publications-eyebrow {
   margin: 0 0 0.75rem;
   color: var(--color-moss);
@@ -1146,14 +806,13 @@ section {
   color: var(--color-terracotta);
 }
 
-/* Phones: the same inset as the tier rows, and just the edition in the
-   eyebrow so it stays on one line. */
 @media (max-width: 760px) {
   .publications-band {
     --band-pad: 2rem;
   }
 }
 
+/* Phones: just the edition in the eyebrow so it stays on one line. */
 @media (max-width: 640px) {
   .publications-eyebrow-section {
     display: none;
@@ -1168,8 +827,6 @@ section {
   text-wrap: balance;
 }
 
-/* One reading-width column: the first paragraph a slightly larger
-   lead-in in ink, the second in the item descriptions' type. */
 /* The intro at reading width, with Audience as a narrower column beside
    it; below 1000px Audience follows the intro instead. */
 .publications-head-grid {
@@ -1204,7 +861,7 @@ section {
   }
 }
 
-/* Small bold caps, like the tier labels. */
+/* Small bold caps. */
 .publications-aside-label {
   display: block;
   margin: 0 0 0.6rem;
@@ -1279,7 +936,7 @@ section {
   line-height: 1.55;
 }
 
-/* Loading boxes, where items, prices and buttons will be. */
+/* Loading boxes, where prices and buttons will be. */
 .skeleton {
   display: block;
   border-radius: 0.25rem;
@@ -1308,45 +965,18 @@ section {
   }
 }
 
-.product-item-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.skeleton-name {
-  width: min(16rem, 70%);
-  height: 1.3rem;
-  margin-bottom: 0.35rem;
-}
-
-.skeleton-line {
-  width: 100%;
-  height: 0.8rem;
-}
-
-.skeleton-line-short {
-  width: 62%;
-}
-
-.skeleton-price {
-  width: min(12rem, 55%);
-  height: 2.25rem;
-  margin-top: 0.9rem;
-}
-
 .skeleton-price-figure {
   width: 5.5rem;
-  height: 1.3rem;
+  height: 1.6rem;
 }
 
 .skeleton-price-fee {
-  width: 8rem;
+  width: 9rem;
   height: 0.7rem;
 }
 
 .skeleton-button {
-  width: 11rem;
+  width: 100%;
   height: 2.75rem;
 }
 
@@ -1354,68 +984,6 @@ section {
   .skeleton {
     animation: none;
   }
-}
-
-/* Under the board, as one more row: its heading at the left inset like a
-   tier's, the text straight under it across the band. */
-.publications-notes {
-  padding-top: var(--band-pad);
-  padding-bottom: var(--band-pad);
-  border-top: 1px solid var(--rule);
-}
-
-.publications-notes-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.9rem;
-  margin-bottom: 1.5rem;
-}
-
-.publications-notes-title {
-  display: block;
-  margin: 0;
-  padding: 0;
-  font-size: 1.4rem;
-}
-
-.publications-notes-title::after {
-  display: none;
-}
-
-.publications-notes-sublabel {
-  margin: 0;
-  color: var(--color-moss);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.publications-custom-text {
-  margin: 0 0 0.6rem;
-  color: var(--color-text-soft);
-  font-size: 0.98rem;
-  line-height: 1.6;
-}
-
-.publications-smallprint {
-  margin-top: 2.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-}
-
-.publications-smallprint p {
-  margin: 0 0 0.4rem;
-  color: var(--color-moss);
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.publications-smallprint .publications-disclaimer {
-  margin: 1rem 0 0;
-  color: var(--color-brass);
 }
 
 .products-header {
@@ -1431,543 +999,289 @@ section {
   margin-top: 0.6rem;
 }
 
-/* The tiers stacked one above another, each a full-width row: its image
-   on the left, then the heading, items and bundle action beside it. The
-   rows share one frame with dividers between them, so the page still
-   reads as one comparison. On narrow screens the image goes on top. */
-.product-board-wrap {
-  margin-top: 2.25rem;
-}
-
-.product-board {
-  display: flex;
-  flex-direction: column;
-  background: var(--color-paper);
-}
-
-/* The tiers, edge to edge out of the page's text column, with no
-   frame; their own side inset lines content up clear of the edges. */
-.product-board-track {
-  /* One padding for every side of a band (--band-pad); on screens wide
-     enough, the sides grow past it to hold the content to a centred
-     84rem column. */
-  --band-pad: clamp(2rem, 4.5vw, 4.5rem);
-  --page-pad: clamp(3rem, 6vw, 6rem);
-  --page-left: clamp(2.5rem, 5vw, 5rem);
-  --board-inset: max(var(--band-pad), (100vw - 84rem) / 2);
-  position: relative;
-  width: 100vw;
-  margin-top: 0;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
+/* The product list: one band a step darker than the page, each product a
+   row with what it is on the left and its price and one action on the
+   right. */
+.catalogue-band {
+  padding-top: var(--band-pad);
+  padding-bottom: var(--band-pad);
   border-top: 1px solid var(--rule);
-}
-
-.product-board-track > .product-board-wrap {
-  margin-top: 0;
-}
-
-.product-column {
-  overflow: hidden;
-  scroll-margin-top: 0;
-}
-
-/* The tiers deepen down the page, a deeper step of the banner tone per tier:
-   Open Access on paper, Professional a little darker, Enterprise darker
-   again, so the background climbs with the tiers. Quiet enough for the type
-   and terracotta buttons to stay crisp; the header and notes stay on paper. */
-.product-column-open {
-  background: var(--color-paper);
-}
-
-.product-column-professional {
   background: var(--band-1);
 }
 
-.product-column-enterprise {
-  background: var(--band-2);
-}
-
-/* Each tier fades up once as it first comes into view (see
-   revealObserver). */
-.product-column-inner > * {
-  opacity: 0;
-  transform: translateY(1.5rem);
-  transition:
-    opacity 700ms ease,
-    transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.product-column-revealed > * {
-  opacity: 1;
-  transform: none;
-}
-
-.product-column-revealed > .product-column-header {
-  transition-delay: 0ms;
-}
-
-.product-column-revealed > .product-column-body {
-  transition-delay: 120ms;
-}
-
-.product-column-revealed > .product-column-bundle {
-  transition-delay: 220ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .product-column-inner > * {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-.product-column-inner {
-  /* The report page, one size for every tier: large, most of the
-     window's height (24-36rem) as long as that's no wider than 30vw.
-     The tier's name runs across the top, --page-pad from the band's top
-     edge; the page sits under it, --page-left from the band's left edge
-     and at least --page-pad from its bottom, and the items run beside
-     it, centred above the bundle action. */
-  --page-width: min(30vw, calc(clamp(24rem, 60vh, 36rem) * 935 / 1210));
-  --page-height: calc(var(--page-width) * 1210 / 935);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: calc(var(--header-space, 4rem) + var(--page-height) + 2 * var(--page-pad));
-  padding: var(--page-pad) var(--band-pad) var(--page-pad)
-    calc(var(--page-left) + var(--page-width) + var(--band-pad));
-}
-
-/* The report page by the band's left edge, under the tier's name. */
-.product-column-image {
-  position: absolute;
-  top: calc(var(--page-pad) + var(--header-space, 0px));
-  left: var(--page-left);
-  width: var(--page-width);
-  height: var(--page-height);
-  margin: 0;
-}
-
-/* The page at its own shape: full height when the width allows, else a
-   little shorter and centred, never boxed in white. */
-.product-column-image img {
-  display: block;
-  /* Parallax: drifts a little against the scroll (see updateTiers). */
-  transform: translateY(var(--parallax, 0px));
-  will-change: transform;
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  object-fit: contain;
-  border: 1px solid var(--rule);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 8%, transparent);
-}
-
-/* The open tier fills the window (see measureDeck); its items sit in the
-   middle of the space between the heading and the bundle action. */
-.product-column-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Narrower: a small page thumbnail beside the heading instead. */
-@media (max-width: 760px) {
-  .product-column-inner {
-    display: block;
-    min-height: 0;
-    padding: var(--band-pad) var(--board-inset, 2rem);
-  }
-
-  .product-column-image {
-    position: static;
-    display: block;
-    float: left;
-    width: 4.75rem;
-    height: auto;
-    margin: 0 1.25rem 1rem 0;
-  }
-
-  .product-column-image img {
-    height: auto;
-    transform: none;
-  }
-
-  .product-column-inner .product-column-header {
-    display: block;
-    margin: 0 0 1.75rem;
-  }
-
-  /* Beside the thumbnail, centred on it; the edition choice goes under
-     both. */
-  .product-column-inner .product-column-heading {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    min-height: 6.15rem;
-  }
-
-  .product-column-inner .product-column-editions {
-    clear: both;
-    margin: 0.25rem 0 0;
-  }
-
-  .product-column-body {
-    clear: both;
-  }
-}
-
-@media (max-width: 760px) {
-  .product-board-track {
-    --band-pad: 2rem;
-  }
-
-  .product-column-inner {
-    padding: var(--band-pad) var(--board-inset, 1.25rem);
-  }
-}
-
-.product-column-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  /* Out over the report page, so the tier's name sits above it, lined up
-     with its left edge (the page's top follows it: --header-space). */
-  margin: 0 0 2rem calc(-1 * (var(--page-width) + var(--band-pad)));
-}
-
-/* Tier name and who it's for on one line. */
-.product-column-heading {
+.catalogue-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.9rem;
+  margin-bottom: 1.5rem;
 }
 
-.product-column-title {
+.catalogue-title {
+  display: block;
   margin: 0;
+  padding: 0;
   font-size: 1.4rem;
 }
 
-.product-column-title::after {
+.catalogue-title::after {
   display: none;
 }
 
-.product-column-sublabel {
+.catalogue-sublabel {
   margin: 0;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-/* The tier's one loud action, just under its items, with a quiet line
-   beside it on what the bundle covers. */
-.product-column-bundle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  padding-top: 2rem;
-}
-
-.product-column-bundle .product-cta {
-  margin-top: 0;
-}
-
-.product-column-bundle-note {
-  flex: 1 1 14rem;
+.catalogue {
   margin: 0;
-  max-width: 30rem;
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  line-height: 1.5;
+  padding: 0;
+  list-style: none;
 }
 
-/* Sits under the Open Access report's download link for signed-out
-   visitors - a quieter, separate aside rather than a second CTA. */
-.product-signup-note {
-  display: flex;
-  flex-direction: column;
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule-soft);
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.product-signup-note p {
-  margin: 0;
-}
-
-.product-column-empty {
-  margin: 0;
-  color: var(--color-moss);
-  font-size: 0.9rem;
-}
-
-.product-column-list {
+.catalogue-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-  gap: 1.75rem 2rem;
-}
-
-/* Phones and narrow windows: one item per row in every tier. */
-@media (max-width: 900px) {
-  .product-column-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* A tier with featured items: its own item (Enterprise: the matrix)
-   takes the left column at full height, and the rest stack on the right,
-   each under a thin rule with a small eyebrow. */
-.product-column-list-featured {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  gap: 2rem 3rem;
-}
-
-.product-column-list-featured > .product-item {
-  grid-column: 2;
-  padding-top: 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  gap: 1.5rem 4rem;
+  margin: 0;
+  padding: 2rem 0;
   border-top: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+  /* A link to a row (#grr-report) lands with a little air above it. */
+  scroll-margin-top: 1rem;
 }
 
-.product-column-list-featured > .product-item-exclusive {
-  grid-column: 1;
-  grid-row: span 2;
+/* The report, the one item most visitors come for, under the accent rule. */
+.catalogue-row:first-child {
   border-top: 2px solid var(--color-terracotta);
 }
 
-/* Spanning both rows, this item is much taller than its text: keep its
-   price and cart just under the description rather than at its foot. */
-.product-item-exclusive .product-buy {
-  margin-top: 1.25rem;
+.catalogue-row:last-child {
+  padding-bottom: 0;
 }
 
-.product-eyebrow {
-  margin: 0;
-  color: var(--color-moss);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.product-eyebrow-exclusive {
-  color: var(--color-terracotta);
-}
-
-@media (max-width: 900px) {
-  .product-column-list-featured {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .product-column-list-featured > .product-item,
-  .product-column-list-featured > .product-item-exclusive {
-    grid-column: 1;
-    grid-row: auto;
-  }
-}
-
-/* A plain block in the tier's row (no border/shadow/hover-lift of its
-   own) - one region of a shared comparison panel, not a standalone card
-   competing for attention the way a catalog grid would. */
-.product-item {
+.catalogue-info {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-}
-
-.product-item-header {
-  display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem;
+  max-width: 46rem;
 }
 
-.product-name {
+.catalogue-name {
   margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.35;
+  font-size: 1.3rem;
+  line-height: 1.3;
 }
 
-/* The tier word in narrow capitals (Barlow Condensed), so it reads as a
-   label on the name without widening it. */
-.product-name-tier {
+.catalogue-name::after {
+  display: none;
+}
+
+/* A short label on the name in narrow capitals (Barlow Condensed). */
+.catalogue-tag {
+  margin-left: 0.35rem;
   color: var(--color-terracotta);
   font-family: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  font-size: 0.95em;
+  font-size: 0.9em;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.product-name-detail {
-  display: block;
-  margin-top: 0.15rem;
+.catalogue-meta {
+  margin: 0;
   color: var(--color-moss);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.05em;
+  line-height: 1.5;
   text-transform: uppercase;
 }
 
-.product-name::after {
-  display: none;
-}
-
-/* Quiet moss-bordered tag, matching the eyebrow/column-label convention
-   used elsewhere on the site for small uppercase status labels. */
-.product-owned-tag {
-  flex-shrink: 0;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--color-moss);
-  color: var(--color-moss);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.68rem;
-}
-
-/* Same label, no box around it - just highlighted text, since every
-   free item carries this tag and a bordered pill on every row piled on
-   top of everything else here. */
-.product-open-access-tag {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0.2rem 0;
-  color: var(--color-moss);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.68rem;
-}
-
-.product-description {
+.catalogue-description {
   margin: 0;
   color: var(--color-text-soft);
-  font-size: 0.92rem;
-  line-height: 1.55;
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.catalogue-includes {
+  margin: 0;
+  padding-left: 1.15rem;
+  list-style: disc;
+  color: var(--color-text-soft);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.catalogue-includes li {
+  margin: 0;
+}
+
+.catalogue-note {
+  margin: 0;
+  color: var(--color-moss);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* The price, then the row's one action, then a line on what happens. */
+.catalogue-buy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
 }
 
 /* Fetched live from Stripe (product-price Edge Function), never
-   hardcoded here - see the ref's comment in the script block. */
-/* Price on its own line, then the actions with room around them. */
-/* A row at the foot of the item, under a fine rule: the cart first,
-   then a small divider and the price with its note under it. */
-.product-buy {
-  /* Two parts either side of the divider, the cart's the smaller, each
-     hugging the divider; together about half the item's width from the
-     left (13-22rem; the rule above still runs the item's width), so they
-     spread a little on a wide item and close up on a narrow one. */
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 2.5fr);
-  align-items: center;
-  gap: 0.85rem 1.25rem;
-  padding-right: max(0px, calc(100% - clamp(13rem, 55%, 22rem)));
-  /* At the foot of the item, so prices and buttons line up across a row. */
-  margin-top: auto;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.product-price {
+   hardcoded here. */
+.catalogue-price {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--rule);
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.6rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 /* The fee reads as an add-on, not part of the price: smaller, lighter
    and in brass rather than ink. */
-.product-price-fee {
+.catalogue-price-fee {
   color: var(--color-brass);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 400;
   letter-spacing: 0.01em;
-}
-
-.product-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem 1.5rem;
-  order: -1;
+  line-height: 1.4;
 }
 
 /* Not sold online: the same slot as a price, but quieter. */
-.product-price-request {
+.catalogue-price-request {
   color: var(--color-indigo);
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1.1rem;
+  font-weight: 400;
 }
 
-/* Bundle actions only (Buy bundle / Request bundle) - the one loud,
-   full-width CTA per column, so it reads as the column's headline action
-   next to product-item-cta's quieter buttons below. */
-.product-cta {
-  display: inline-block;
-  min-width: 16rem;
-  align-self: flex-start;
-  margin-top: 0.3rem;
+/* Buy Now, and the way on to the cart once something has been requested:
+   the solid button. */
+.catalogue-cta {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-on-accent);
   font-weight: 700;
-  text-align: center;
 }
 
-.product-cta:hover,
-.product-cta:focus-visible {
+.catalogue-cta:hover,
+.catalogue-cta:focus-visible {
   color: var(--color-on-accent);
   background: var(--color-terracotta-deep);
 }
 
-/* Per-item actions (Preview & download) - plain .button (paper/indigo,
-   brass border, content-width) rather than product-cta's solid
-   terracotta fill, so they read as smaller, quieter choices than the
-   column's bundle. */
-.product-item-cta {
-  align-self: flex-start;
-  margin-top: 0.3rem;
+button.catalogue-cta:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
-/* Plain inline link, not a button at all - for a row that's just "view
-   this" or "email us", a bordered button on nearly every row read as
-   cluttered next to product-cta's one real "do this now" action. No
-   underline (unlike a prose link) - the trailing arrow is the affordance
-   instead, same "Read →" convention as the site's .text-link. */
+/* Request Price and the email links: the same size, in outline. */
+.catalogue-button {
+  border-color: var(--color-terracotta);
+  background: transparent;
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
+
+.catalogue-button:hover,
+.catalogue-button:focus-visible {
+  color: var(--color-terracotta-deep);
+}
+
+.catalogue-buy-note {
+  margin: 0;
+  color: var(--color-moss);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.catalogue-remove {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.catalogue-remove:hover,
+.catalogue-remove:focus-visible {
+  color: var(--color-terracotta);
+}
+
+/* Quiet moss-bordered tag, as on the account pages. */
+.catalogue-owned {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.catalogue-buy .form-error {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Narrower: the price and action under the description, the button
+   across the row. */
+@media (max-width: 760px) {
+  .catalogue-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+    padding: 1.75rem 0;
+  }
+}
+
+/* Under the list: the small print. */
+.publications-notes {
+  padding-top: calc(var(--band-pad) * 0.6);
+  padding-bottom: var(--band-pad);
+  border-top: 1px solid var(--rule);
+}
+
+.publications-smallprint p {
+  margin: 0 0 0.4rem;
+  color: var(--color-moss);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.publications-smallprint .publications-disclaimer {
+  margin: 1rem 0 0;
+  color: var(--color-brass);
+}
+
+/* Plain inline link with a trailing arrow, same "Read →" convention as
+   the site's .text-link. */
 .product-text-link {
   align-self: flex-start;
   margin-top: 0.3rem;
   font-weight: 700;
   text-decoration: none;
-}
-
-/* On the heading's line, at its right end. */
-.product-column-editions {
-  margin: 0 0 0 auto;
 }
 
 .product-text-link-arrow {
@@ -1990,77 +1304,10 @@ section {
   color: var(--color-moss);
 }
 
-button.product-cta {
-  cursor: pointer;
-}
-
-button.product-cta:disabled,
-button.product-item-cta:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-/* Phones. */
+/* Phones: the same 1.5rem side gutter as the rest of the site's pages. */
 @media (max-width: 640px) {
-  /* The same 1.5rem side gutter as the rest of the site's pages. */
-  .publications-band,
-  .product-board-track {
+  .publications-band {
     --band-pad: 1.5rem;
-  }
-
-  /* Each tier's one loud action across the full width, rather than a
-     fixed 16rem block at the left with empty space beside it. */
-  .product-column-bundle .product-cta,
-  .product-column-bundle .skeleton-button {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .product-column-bundle-note {
-    flex-basis: 100%;
-  }
-
-  /* An item's cart and price as on wider screens (cart, a short upright
-     rule, then the price), kept together and centred across the item.
-     No rule of its own above them: next to the rules between
-     items it read as the divider to the next item, so the price looked
-     like the start of the item below. */
-  .product-buy {
-    grid-template-columns: auto auto;
-    justify-content: center;
-    padding-top: 0.35rem;
-    padding-right: 0;
-    border-top: none;
-  }
-
-  /* A thin rule between a tier's items, the one Enterprise's items
-     already have (none above the first or below the last), with the gap
-     split either side of it. */
-  .product-column-list:not(.product-column-list-featured) {
-    row-gap: 1.5rem;
-  }
-
-  .product-column-list:not(.product-column-list-featured) > .product-item + .product-item {
-    padding-top: 1.5rem;
-    border-top: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
-  }
-
-  /* Three tier tabs spread across the width, on one line. */
-  .tier-tabs {
-    justify-content: space-between;
-    gap: 1rem;
-  }
-}
-
-/* The narrowest phones: tighter tab type so ENTERPRISE isn't clipped. */
-@media (max-width: 360px) {
-  .tier-tabs {
-    gap: 0.75rem;
-  }
-
-  .tier-tab {
-    font-size: 0.64rem;
-    letter-spacing: 0.03em;
   }
 }
 </style>

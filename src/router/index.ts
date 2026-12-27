@@ -62,10 +62,11 @@ const router = createRouter({
       // Subscribe's content moved to Publications; old links (press
       // releases, /subscribe#download) keep working.
       path: '/subscribe',
-      // #download pointed at the Open Access report's download.
+      // #download pointed at the free Open Access report's download, which
+      // Publications no longer offers: it lands on the product list.
       redirect: (to) => ({
         path: '/publications',
-        hash: to.hash === '#download' ? '#open-access' : '',
+        hash: to.hash === '#download' ? '#products' : '',
       }),
     },
     {
@@ -114,9 +115,9 @@ const router = createRouter({
       path: '/solutions/:slug',
       component: () => import('../views/SolutionView.vue'),
     },
-    // Public: anyone can browse the catalogue and download the free Open
-    // Access report. Paid items show sign-up prompts (no prices) until the
-    // visitor signs in; /publications/:slug stays behind an account.
+    // Public: anyone can browse the product list, see the price of what's
+    // sold online and request a price for the rest. Buying asks for an
+    // account; /publications/:slug stays behind one.
     // Was /products - redirects below keep old links working.
     {
       path: '/publications',
@@ -241,8 +242,8 @@ const router = createRouter({
   ],
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
-    // Only when the page has that element: Publications' tier links
-    // (#enterprise etc.) do their own scrolling.
+    // Only when the page has that element: Publications turns its older
+    // links (#professional, #enterprise) into the matching row's.
     if (to.hash && document.getElementById(decodeURIComponent(to.hash.slice(1))))
       return { el: to.hash, behavior: 'smooth' }
     return { top: 0 }

@@ -12,6 +12,11 @@ const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 // checkout in the first place, so that's where a plain /signup visit
 // should land once it's done.
 const redirectPath = safeRedirect(route.query.redirect, '/publications')
+// Here on the way to paying: from a Buy Now on Publications (whose return
+// address starts checkout by itself, see PublicationsView's ?buy=) or from
+// the cart's Sign Up to Check Out. Says so, since this page otherwise
+// reads as a detour from the purchase.
+const forPurchase = redirectPath.startsWith('/publications?buy=') || redirectPath === '/cart'
 // Forwarded to the "Log in" link so switching pages before finishing
 // either one doesn't lose where the user was trying to go.
 const authLinkQuery = computed(() =>
@@ -70,6 +75,11 @@ async function onOAuth(provider: OAuthProvider) {
       <div class="content-container">
         <p class="eyebrow">Account</p>
         <h1 id="signup-title">Create an Account</h1>
+
+        <p v-if="forPurchase && !magicLinkSent" class="signup-purchase-note">
+          One step before payment: create a free account, so your copy can be licensed in your
+          name. You'll go on to checkout as soon as you're signed in.
+        </p>
 
         <div v-if="magicLinkSent" class="link-sent" role="status">
           <p class="link-sent-title">Check Your Email</p>
@@ -172,6 +182,16 @@ section {
 
 #signup-title {
   margin-bottom: 1.5rem;
+}
+
+/* Shown to someone who came here from Buy Now or the cart. */
+.signup-purchase-note {
+  margin: -0.5rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+  font-size: 0.92rem;
+  line-height: 1.5;
 }
 
 .oauth-buttons {

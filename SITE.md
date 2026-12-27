@@ -7,8 +7,10 @@ setup, build, and deploy, see the README and `.github/workflows/`.
 
 The site is organized into four top-level sections, in nav order:
 
-- **Publications** (`/publications`) — reports and data products: the free Open Access report,
-  and Professional/Enterprise items arranged by email or self-serve checkout where enabled.
+- **Publications** (`/publications`) — one product list: the Pro report (bought by card from its
+  row where self-serve checkout is enabled), the cross-country data, the bilateral matrix, the Pro
+  and Enterprise bundles, the two-edition subscription and custom work (each requested by email).
+  The free Open Access report is no longer offered on the page.
 - **Press** (`/press`) — official press releases, plus "In the Media" (interviews and outside
   coverage of Ratha Global).
 - **Notes** (`/notes`) — insights, commentary, and perspectives (formerly "Blog" at `/blog`,

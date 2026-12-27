@@ -1,6 +1,7 @@
-// The three access tiers, as PublicationsView's columns describe them,
-// with the cart and account pages reading editions from here too. Users and
-// editions follow Terms v1.1 Schedule 1. No prices here, ever - this
+// The access tiers, which the cart reads users and editions from (the
+// Publications page lists the Professional and Enterprise items as one
+// product list; the free Open Access report is no longer offered there).
+// Users and editions follow Terms v1.1 Schedule 1. No prices here, ever - this
 // repository is public; the one price on the site comes live from Stripe
 // (product-price Edge Function).
 
@@ -27,6 +28,10 @@ export function isCurrentEditionOnly(editions: string[]) {
   return editions.length === 1 && editions[0] === CURRENT_EDITION_ID
 }
 
+// The subscription: taking December 2026 and June 2027 together saves
+// this much on the June 2027 edition's price. A rate, not a price.
+export const SUBSCRIPTION_DISCOUNT_PERCENT = 33
+
 export function editionLabel(id: string) {
   const edition = EDITIONS.find((e) => e.id === id)
   if (!edition) return id
@@ -42,13 +47,9 @@ export interface TierInfo {
   sublabel: string
   // Edition ids this tier can be bought or requested for.
   editions: string[]
-  // Whether buyers pick among those editions (edition tabs on its
-  // Publications column and in the cart). Otherwise every item covers all
-  // of them.
+  // Whether buyers pick among those editions (edition tabs on a requested
+  // item in the cart). Otherwise every item covers all of them.
   chooseEditions?: boolean
-  // Taking both editions at once: this much off the total for both. A
-  // rate, not a price.
-  bothEditionsDiscountPercent?: number
 }
 
 export const TIERS: TierInfo[] = [
@@ -66,7 +67,6 @@ export const TIERS: TierInfo[] = [
     sublabel: '1 named user · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
     chooseEditions: true,
-    bothEditionsDiscountPercent: 20,
   },
   {
     tier: 'enterprise',
@@ -75,6 +75,5 @@ export const TIERS: TierInfo[] = [
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
     chooseEditions: true,
-    bothEditionsDiscountPercent: 33,
   },
 ]
