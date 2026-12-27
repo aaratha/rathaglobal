@@ -67,21 +67,19 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Signed out, supabase-js sends no Authorization header at all (with a
+    // publishable key) or the public anon key, which isn't a user: either
+    // way there's no user, which only pay-first checkout allows (below).
     const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      return jsonResponse({ error: 'Not signed in.' }, 401)
-    }
 
     // Scoped to the caller's own JWT - every query below runs as this
     // user, so RLS (not this function) decides what they can actually
     // read, same as download-product.
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
+      global: { headers: authHeader ? { Authorization: authHeader } : {} },
     })
 
-    // Signed out (supabase-js then sends the public anon key, which isn't
-    // a user): only allowed with pay-first checkout on.
-    const { data: userData } = await supabase.auth.getUser()
+    const { data: userData } = authHeader ? await supabase.auth.getUser() : { data: { user: null } }
     const user = userData?.user ?? null
     const body = await req.json()
     if (!user && !payFirstEnabled(body?.trial === true)) {
@@ -226,19 +224,15 @@ Deno.serve(async (req) => {
       ...(user
         ? { customer_email: user.email, client_reference_id: user.id }
         : {
+            // Only the license name: Stripe shows an optional field behind
+            // an awkward checkbox, so organization (and country) are asked
+            // on /complete-profile after the first sign-in instead.
             custom_fields: [
               {
                 key: 'license_name',
                 label: { type: 'custom' as const, custom: 'Full name for your license' },
                 type: 'text' as const,
                 text: { minimum_length: 2, maximum_length: 100 },
-              },
-              {
-                key: 'organization',
-                label: { type: 'custom' as const, custom: 'Organization' },
-                type: 'text' as const,
-                optional: true,
-                text: { maximum_length: 120 },
               },
             ],
           }),
