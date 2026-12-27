@@ -2,14 +2,14 @@ import { supabase } from './supabase'
 
 // A self-serve item's price, live from Stripe (product-price Edge
 // Function) - never hardcoded in this public repository (CLAUDE.local.md
-// section 1, rule 3). The list price is shown with the payment service fee
+// section 1, rule 3). The list price is shown with the processing fee
 // beside it; the total (what Stripe's page then charges) is the fallback
 // when product-price can't split the two.
 export interface LivePrice {
   // What the card is charged, fee included, formatted.
   total: string
   // The list price, formatted, and the fee on top of it (null = show the
-  // total with "Includes payment service fees").
+  // total with "Includes processing fees").
   list: string | null
   feePercent: number | null
   // The same in cents, for adding several items up in the cart.
