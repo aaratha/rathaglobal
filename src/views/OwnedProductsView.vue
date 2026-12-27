@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
-import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
 import { DownloadError, downloadProductFile } from '../lib/downloadProduct'
 import { splitName } from '../lib/productName'
 import { TIERS, type Tier } from '../lib/tiers'
@@ -24,8 +23,6 @@ interface OwnedProduct {
 // What each item is, in a line, and what the button gets you. Short on
 // purpose: the full descriptions are on Reports & Data.
 const ITEM_NOTES: Record<string, string> = {
-  'open-access-report':
-    'The free edition: headline global and regional figures, rankings and analysis.',
   'grr-report': 'The full report, December 2026 edition. A PDF stamped with your name.',
   'country-time-series':
     'Annual inward and outward remittances for 218 economies. A CSV, zipped with its license.',
@@ -36,7 +33,6 @@ const ITEM_NOTES: Record<string, string> = {
 
 // Which item comes first within a tier.
 const ITEM_ORDER = [
-  'open-access-report',
   'grr-report',
   'bilateral-remittance-matrix',
   'country-time-series-enterprise',
@@ -50,6 +46,13 @@ const ITEM_ORDER = [
 // storage_path.
 const MATRIX_SLUG = 'bilateral-remittance-matrix'
 
+// The free Open Access report has been withdrawn. Every account was
+// granted it at sign-up (handle_new_user in schema.sql), so it's still
+// among an account's purchases: it's left out of the list here, and
+// someone without the Pro report is pointed to that instead.
+const OPEN_ACCESS_REPORT_SLUG = 'open-access-report'
+const PRO_REPORT_SLUG = 'grr-report'
+
 const { user } = useAuth()
 const products = ref<OwnedProduct[]>([])
 // Item id -> the owned bundle that includes it. The item is listed under
@@ -62,6 +65,8 @@ const missingFiles = ref<Set<string>>(new Set())
 const seatNumbers = ref<string[]>([])
 const loading = ref(true)
 const error = ref('')
+// Had the free report and doesn't have the Pro one.
+const pointToPro = ref(false)
 const pending = ref<Set<string>>(new Set())
 const itemError = ref<Record<string, string>>({})
 
@@ -102,9 +107,14 @@ onMounted(async () => {
     loading.value = false
     return
   }
-  const owned = ((purchasesResult.data ?? []) as unknown as { products: OwnedProduct | null }[])
+  const purchased = (
+    (purchasesResult.data ?? []) as unknown as { products: OwnedProduct | null }[]
+  )
     .map((row) => row.products)
     .filter((product): product is OwnedProduct => product !== null)
+  const owned = purchased.filter((product) => product.slug !== OPEN_ACCESS_REPORT_SLUG)
+  pointToPro.value =
+    owned.length < purchased.length && !owned.some((product) => product.slug === PRO_REPORT_SLUG)
   products.value = owned
   seatNumbers.value = (seatsResult.data ?? [])
     .map((row) => row.license_number as string | null)
@@ -133,9 +143,7 @@ onMounted(async () => {
     viaBundle.value = entries
   }
 
-  const stored = owned.filter(
-    (p) => p.storage_path && p.slug !== OPEN_ACCESS_REPORT_SLUG && !p.content_url,
-  )
+  const stored = owned.filter((p) => p.storage_path && !p.content_url)
   const checks = await Promise.all(
     stored.map(async (p) => [p.storage_path!, await fileExists(p.storage_path!)] as const),
   )
@@ -150,9 +158,6 @@ type Action =
   | { kind: 'contact'; href: string }
 
 function actionFor(product: OwnedProduct): Action {
-  if (product.slug === OPEN_ACCESS_REPORT_SLUG) {
-    return { kind: 'link', href: OPEN_ACCESS_REPORT_PDF, label: 'Open PDF' }
-  }
   if (product.content_url) return { kind: 'link', href: product.content_url, label: 'Open' }
   if (product.storage_path) {
     if (missingFiles.value.has(product.storage_path)) return { kind: 'soon' }
@@ -218,6 +223,12 @@ async function download(product: OwnedProduct) {
         <p v-if="seatNumbers.length" class="owned-seats">
           License {{ seatNumbers.length > 1 ? 'numbers' : 'number' }}:
           <strong>{{ seatNumbers.join(', ') }}</strong>
+        </p>
+
+        <p v-if="pointToPro" class="owned-pro-note">
+          The free Open Access edition of the report is no longer offered. The full report is the
+          Global Remittances Report Pro.
+          <RouterLink to="/publications#grr-report">Get the Pro Report</RouterLink>
         </p>
 
         <p v-if="loading">Loading…</p>
@@ -298,6 +309,21 @@ async function download(product: OwnedProduct) {
 </template>
 
 <style scoped>
+/* Shown to an account that had the free report (now withdrawn). */
+.owned-pro-note {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.owned-pro-note a {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 section {
   padding-top: 1.1rem;
   padding-bottom: 1.1rem;

@@ -15,6 +15,7 @@ import {
 } from '../lib/tiers'
 import EditionTabs from '../components/edition-tabs.vue'
 import { goToCheckout } from '../lib/checkoutRedirect'
+import { REQUEST_TOPICS } from '../lib/requestTopics'
 
 // The cart, in two parts:
 //   Buy now        - items sold online (product-price returns a price for
@@ -23,11 +24,14 @@ import { goToCheckout } from '../lib/checkoutRedirect'
 //                    Publications sells such an item straight from its row
 //                    (Buy Now), so one only gets here from an older cart or
 //                    a ?add= link.
-//   Request access - everything else (Enterprise, and Professional items
-//                    not sold online yet). "Send Request" opens the
-//                    visitor's own email app with the items, editions and
-//                    their details filled in, addressed to us - nothing is
-//                    sent from the site itself. No account needed.
+//   Request a price - everything else (Enterprise, Professional items not
+//                    sold online yet, and the subscription and custom
+//                    work, which aren't catalogue products). A form on the
+//                    page: "Send Request" posts the items, editions and
+//                    the visitor's details to the request-price Edge
+//                    Function, which sends them on to us. No account
+//                    needed. If that fails, the same request is offered as
+//                    an email from the visitor's own email app instead.
 
 interface Product {
   id: string
@@ -35,7 +39,19 @@ interface Product {
   name: string
   tier: Tier | null
   stripe_price_id: string | null
+  // Not a catalogue product: the subscription or custom work
+  // (lib/requestTopics.ts). Requested like one, but with no editions.
+  topic?: boolean
 }
+
+const TOPIC_PRODUCTS: Product[] = Object.entries(REQUEST_TOPICS).map(([slug, name]) => ({
+  id: `topic:${slug}`,
+  slug,
+  name,
+  tier: null,
+  stripe_price_id: null,
+  topic: true,
+}))
 
 const CONTACT_EMAIL = 'contact@rathaglobal.com'
 
@@ -56,7 +72,13 @@ const checkoutError = ref('')
 const cancelled = ref(route.query.checkout === 'cancelled')
 
 const form = ref({ name: '', email: '', organization: '', country: '', users: '', notes: '' })
-const requestOpened = ref(false)
+// Left empty by people; a filled one marks an automated submission, which
+// request-price then quietly drops.
+const website = ref('')
+const sending = ref(false)
+// The address a request just went out for (shows the confirmation).
+const sentTo = ref('')
+const sendFailed = ref(false)
 
 onMounted(async () => {
   if (route.query.checkout) {
@@ -78,7 +100,7 @@ onMounted(async () => {
     loading.value = false
     return
   }
-  products.value = data ?? []
+  products.value = [...(data ?? []), ...TOPIC_PRODUCTS]
 
   const { data: bundleRows } = await supabase
     .from('bundle_items')
@@ -144,6 +166,7 @@ interface Row {
 }
 
 function tierOf(product: Product) {
+  if (product.topic) return undefined
   return TIERS.find((t) => t.tier === (product.tier ?? 'professional'))
 }
 
@@ -253,13 +276,20 @@ async function checkout() {
   goToCheckout(data.url)
 }
 
+// "Bilateral Remittance Matrix (December 2026)"; a topic has no editions.
+function requestLine(r: Row) {
+  return r.product.topic ? r.product.name : `${r.product.name} (${editionsText(r)})`
+}
+
+// The fallback when the request can't be sent from the page: the same
+// request as an email from the visitor's own email app.
 const requestMailto = computed(() => {
   const f = form.value
   const lines = [
     'Hello Ratha Global,',
     '',
-    "I'd like to request access to:",
-    ...requestRows.value.map((r) => `- ${r.product.name} (${editionsText(r)})`),
+    "I'd like to request a price for:",
+    ...requestRows.value.map((r) => `- ${requestLine(r)}`),
     '',
     `Name: ${f.name}`,
     `Email: ${f.email}`,
@@ -269,7 +299,7 @@ const requestMailto = computed(() => {
   if (f.users) lines.push(`Named users: ${f.users}`)
   if (f.notes.trim()) lines.push('', f.notes.trim())
   lines.push('', 'Thank you,', f.name)
-  const subject = `Access request: ${requestRows.value.map((r) => r.product.name).join(', ')}`
+  const subject = `Price request: ${requestRows.value.map((r) => r.product.name).join(', ')}`
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
 })
 
@@ -277,14 +307,37 @@ const hasEnterpriseRequest = computed(() =>
   requestRows.value.some((r) => r.product.tier === 'enterprise'),
 )
 
-function sendRequest() {
-  window.location.href = requestMailto.value
-  requestOpened.value = true
-}
-
-function clearRequested() {
+// Sends the request from the page. Only once we've been told it went out
+// are the items taken off the cart and the visitor told it's sent; on any
+// failure they keep everything and are offered the email instead.
+async function sendRequest() {
+  if (sending.value) return
+  sendFailed.value = false
+  sending.value = true
+  const f = form.value
+  const { data, error } = await supabase.functions.invoke('request-price', {
+    body: {
+      name: f.name,
+      email: f.email,
+      organization: f.organization,
+      country: f.country,
+      users: hasEnterpriseRequest.value && f.users ? Number(f.users) : null,
+      notes: f.notes,
+      website: website.value,
+      items: requestRows.value.map((r) => ({
+        slug: r.product.slug,
+        editions: r.product.topic ? [] : r.editions,
+      })),
+    },
+  })
+  sending.value = false
+  if (error || !data?.ok) {
+    sendFailed.value = true
+    return
+  }
+  sentTo.value = f.email
   cart.remove(requestRows.value.map((r) => r.product.slug))
-  requestOpened.value = false
+  form.value = { ...f, users: '', notes: '' }
 }
 </script>
 
@@ -299,10 +352,17 @@ function clearRequested() {
           Checkout cancelled. You haven't been charged; your cart is as you left it.
         </p>
 
+        <div v-if="sentTo" class="cart-notice cart-sent" role="status">
+          <p class="cart-sent-title">Request Sent</p>
+          <p>
+            Thank you. We'll reply to <strong>{{ sentTo }}</strong> with pricing and next steps.
+          </p>
+        </div>
+
         <p v-if="loading">Loading…</p>
         <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
         <template v-else-if="rows.length === 0">
-          <p>Your cart is empty.</p>
+          <p v-if="!sentTo">Your cart is empty.</p>
           <RouterLink to="/publications" class="cart-text-link"
             >Browse Reports &amp; Data<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
           >
@@ -374,9 +434,9 @@ function clearRequested() {
             class="cart-section"
             aria-labelledby="cart-request-title"
           >
-            <h2 id="cart-request-title" class="cart-section-title">Request Access</h2>
+            <h2 id="cart-request-title" class="cart-section-title">Request a Price</h2>
             <p class="cart-section-intro">
-              Not sold online. Send us a request and we'll reply by email with pricing and next
+              Not sold online. Fill in the form and we'll reply by email with pricing and next
               steps. No account needed.
             </p>
             <ul class="cart-list">
@@ -392,7 +452,9 @@ function clearRequested() {
                     class="cart-item-editions"
                     @update:model-value="setEditions(row.product.slug, $event)"
                   />
-                  <p v-else class="cart-item-meta">{{ editionsText(row) }}</p>
+                  <p v-else-if="!row.product.topic" class="cart-item-meta">
+                    {{ editionsText(row) }}
+                  </p>
                 </div>
                 <button type="button" class="cart-remove" @click="cart.remove(row.product.slug)">
                   Remove
@@ -427,20 +489,23 @@ function clearRequested() {
                 Anything else (optional)
                 <textarea v-model="form.notes" rows="3" />
               </label>
-              <button type="submit" class="button cart-cta">Send Request</button>
-              <p class="cart-section-intro">
-                Opens your email app with the request filled in, addressed to {{ CONTACT_EMAIL }}.
-              </p>
-            </form>
-            <div v-if="requestOpened" class="cart-notice">
-              <p>
-                Once you've sent the email, we'll reply with next steps. If your email app didn't
-                open, write to
-                <a :href="requestMailto">{{ CONTACT_EMAIL }}</a>.
-              </p>
-              <button type="button" class="cart-text-link cart-link-button" @click="clearRequested">
-                Sent It - Remove These from My Cart
+              <!-- Not for people: hidden from sight and from screen readers. -->
+              <div class="cart-form-extra" aria-hidden="true">
+                <label>
+                  Website
+                  <input v-model="website" type="text" tabindex="-1" autocomplete="off" />
+                </label>
+              </div>
+              <button type="submit" class="button cart-cta" :disabled="sending">
+                {{ sending ? 'Sending…' : 'Send Request' }}
               </button>
+              <p class="cart-section-intro">We'll reply to the email address you give above.</p>
+            </form>
+            <div v-if="sendFailed" class="cart-notice" role="alert">
+              <p>
+                We couldn't send your request from this page. Please try again, or
+                <a :href="requestMailto">send it as an email</a> to {{ CONTACT_EMAIL }}.
+              </p>
             </div>
           </section>
 
@@ -719,6 +784,23 @@ section {
 
 .cart-notice p {
   margin: 0 0 0.5rem;
+}
+
+.cart-notice p:last-child {
+  margin-bottom: 0;
+}
+
+.cart-sent-title {
+  font-weight: 700;
+}
+
+/* The field people never see (see `website` in the script). */
+.cart-form-extra {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .cart-quiet .cart-item-name {

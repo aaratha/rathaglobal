@@ -8,9 +8,8 @@ const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 
 // Defaults to /publications (not /account, unlike Login) - creating an
-// account is how someone gets to the free report and Professional
-// checkout in the first place, so that's where a plain /signup visit
-// should land once it's done.
+// account is how someone gets to Professional checkout in the first
+// place, so that's where a plain /signup visit should land once it's done.
 const redirectPath = safeRedirect(route.query.redirect, '/publications')
 // Here on the way to paying: from a Buy Now on Publications (whose return
 // address starts checkout by itself, see PublicationsView's ?buy=) or from

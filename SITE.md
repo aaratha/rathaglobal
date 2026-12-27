@@ -10,7 +10,8 @@ The site is organized into four top-level sections, in nav order:
 - **Publications** (`/publications`) — one product list: the Pro report (bought by card from its
   row where self-serve checkout is enabled), the cross-country data, the bilateral matrix, the Pro
   and Enterprise bundles, the two-edition subscription and custom work (each requested by email).
-  The free Open Access report is no longer offered on the page.
+  The free Open Access report has been withdrawn: its PDF is gone from `public/documents/`, and
+  the old link to it redirects to the Pro report's row.
 - **Press** (`/press`) — official press releases, plus "In the Media" (interviews and outside
   coverage of Ratha Global).
 - **Notes** (`/notes`) — insights, commentary, and perspectives (formerly "Blog" at `/blog`,

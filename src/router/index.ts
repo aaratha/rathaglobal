@@ -230,6 +230,14 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
+    // The free Open Access report's PDF has been withdrawn. Links to the
+    // file (old emails, other sites) land on the Pro report instead: with
+    // the file gone the host serves the app for this path (404.html, see
+    // deploy.yml), and this sends it on.
+    {
+      path: '/documents/global-remittances-report-no1-december-2026.pdf',
+      redirect: { path: '/publications', hash: '#grr-report' },
+    },
     {
       path: '/:pathMatch(.*)*',
       component: () => import('../views/NotFound.vue'),

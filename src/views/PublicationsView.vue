@@ -67,7 +67,7 @@ const LISTINGS: Listing[] = [
     title: 'Cross-Country Data, 2000–\u20602026e',
     meta: 'Country Time Series Pro · 218 economies · 1 named user · CSV',
     description:
-      'Annual inward and outward remittances for 218 economies from 2000 to 2025, with Ratha Global estimates for 2026 and remittances as a share of GDP.',
+      'Annual inward and outward remittances for 218 economies from 2000 to 2025, with 2026 estimates and remittances as a share of GDP.',
   },
   {
     slug: 'bilateral-remittance-matrix',
@@ -120,11 +120,6 @@ const HASH_ALIASES: Record<string, string> = {
   '#enterprise': '#enterprise-bundle',
 }
 
-const SUBSCRIPTION_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-  'Subscription: December 2026 and June 2027 editions',
-)}`
-const CUSTOM_WORK_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Custom work')}`
-
 interface Product {
   id: string
   slug: string
@@ -145,10 +140,16 @@ const ownedIds = ref<Set<string>>(new Set())
 const prices = ref<Record<string, LivePrice>>({})
 
 // Anything without a price is requested: "Request Price" puts it in the
-// cart, whose Request Access part sends us the list by email. An item
-// with a price is bought straight from its row (Buy Now), not through the
-// cart.
+// cart and opens the cart's request form, which sends us the list (the
+// request-price Edge Function). The subscription and custom work go the
+// same way (lib/requestTopics.ts). An item with a price is bought straight
+// from its row (Buy Now), not through the cart.
 const cart = useCart()
+
+function requestPrice(slug: string) {
+  cart.add(slug)
+  router.push('/cart')
+}
 
 // loading: the product list (the rows show at once, with loading boxes
 // where the prices and buttons will be). pricesLoading: the live Stripe
@@ -635,7 +636,7 @@ onMounted(async () => {
                       type="button"
                       class="button catalogue-button"
                       :aria-label="`Request a price for ${row.product.name}`"
-                      @click="cart.add(row.slug)"
+                      @click="requestPrice(row.slug)"
                     >
                       Request Price
                     </button>
@@ -658,10 +659,30 @@ onMounted(async () => {
                     Save {{ SUBSCRIPTION_DISCOUNT_PERCENT }}%
                     <span class="catalogue-price-fee">on the June 2027 price</span>
                   </p>
-                  <a :href="SUBSCRIPTION_MAILTO" class="button catalogue-button"
-                    >Request a Subscription</a
+                  <template v-if="cart.has('subscription')">
+                    <RouterLink to="/cart" class="button catalogue-cta">
+                      Review &amp; Send Request
+                    </RouterLink>
+                    <p class="catalogue-buy-note">
+                      Added to your request.
+                      <button
+                        type="button"
+                        class="catalogue-remove"
+                        aria-label="Remove the subscription from your request"
+                        @click="cart.remove('subscription')"
+                      >
+                        Remove
+                      </button>
+                    </p>
+                  </template>
+                  <button
+                    v-else
+                    type="button"
+                    class="button catalogue-button"
+                    @click="requestPrice('subscription')"
                   >
-                  <p class="catalogue-buy-note">Opens an email to {{ CONTACT_EMAIL }}.</p>
+                    Request a Subscription
+                  </button>
                 </div>
               </li>
 
@@ -679,10 +700,30 @@ onMounted(async () => {
                     Price on request
                     <span class="catalogue-price-fee">quoted by email</span>
                   </p>
-                  <a :href="CUSTOM_WORK_MAILTO" class="button catalogue-button"
-                    >Ask About Custom Work</a
+                  <template v-if="cart.has('custom-work')">
+                    <RouterLink to="/cart" class="button catalogue-cta">
+                      Review &amp; Send Request
+                    </RouterLink>
+                    <p class="catalogue-buy-note">
+                      Added to your request.
+                      <button
+                        type="button"
+                        class="catalogue-remove"
+                        aria-label="Remove custom work from your request"
+                        @click="cart.remove('custom-work')"
+                      >
+                        Remove
+                      </button>
+                    </p>
+                  </template>
+                  <button
+                    v-else
+                    type="button"
+                    class="button catalogue-button"
+                    @click="requestPrice('custom-work')"
                   >
-                  <p class="catalogue-buy-note">Opens an email to {{ CONTACT_EMAIL }}.</p>
+                    Ask About Custom Work
+                  </button>
                 </div>
               </li>
             </ol>
