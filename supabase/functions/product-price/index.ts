@@ -21,9 +21,9 @@
 // signed in, which passes it.
 //
 // The live Stripe Price's unit_amount is exactly what the card is
-// charged: the list price plus a payment service fee of
+// charged: the list price plus a processing fee of
 // PAYMENT_FEE_PERCENT. The Publications page shows the list price with
-// the fee beside it ("+ 3% payment service fee"), so this also returns
+// the fee beside it ("+ 3% processing fee"), so this also returns
 // the list price, worked out from that same amount - the two always agree
 // with Stripe's total. If the amount isn't list + fee to the cent (e.g.
 // the fee changed in Stripe but not here), list_formatted comes back null
@@ -52,7 +52,7 @@ const SELF_SERVE_SLUGS = new Set(
     .filter(Boolean),
 )
 
-// The payment service fee built into every self-serve Stripe Price, as a
+// The processing fee built into every self-serve Stripe Price, as a
 // percentage of the list price. A rate, not a price, so it can live here.
 const PAYMENT_FEE_PERCENT = 3
 
