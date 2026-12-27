@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { safeRedirect } from '../lib/safeRedirect'
+import CountryInput from '../components/country-input.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,13 +80,7 @@ async function onSubmit() {
 
           <template v-if="needsCountry">
             <label for="profile-country">Country</label>
-            <input
-              id="profile-country"
-              v-model="country"
-              type="text"
-              required
-              autocomplete="country-name"
-            />
+            <CountryInput id="profile-country" v-model="country" required />
           </template>
 
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>

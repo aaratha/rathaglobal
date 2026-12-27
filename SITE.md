@@ -7,8 +7,15 @@ setup, build, and deploy, see the README and `.github/workflows/`.
 
 The site is organized into four top-level sections, in nav order:
 
-- **Publications** (`/publications`) — reports and data products: the free Open Access report,
-  and Professional/Enterprise items arranged by email or self-serve checkout where enabled.
+- **Publications** (`/publications`) — reports and data products, top to bottom: the three
+  products (Global Remittances Report Pro, the country time series, the bilateral matrix), the
+  two bundles (Professional, Enterprise), a request form, then the free Open Access report (hidden
+  for now: `SHOW_OPEN_ACCESS` in `src/lib/openAccess.ts` brings it back). An item
+  sold online (the Pro report) has Buy Now on its card, straight to Stripe Checkout (sign-up first
+  when signed out). Everything else is requested by ticking it in the form, which opens the
+  visitor's email app; the form also offers the upcoming edition (33% off it for Professional
+  items, Enterprise editions quoted on request).
+  There is no cart; `/cart` redirects to the form.
 - **Press** (`/press`) — official press releases, plus "In the Media" (interviews and outside
   coverage of Ratha Global).
 - **Notes** (`/notes`) — insights, commentary, and perspectives (formerly "Blog" at `/blog`,
@@ -26,7 +33,7 @@ profile.
 | Path | Page | Notes |
 |---|---|---|
 | `/` | Home | Hero, latest/featured post, partners, services, resources, contact |
-| `/publications` | Publications | Reports/data catalogue. `/products` and `/products/:slug` redirect here (old URLs) |
+| `/publications` | Publications | Products row, bundles row, request form (`#request`), Open Access (`#open-access`, hidden for now). Cards have ids by slug; old `#professional` / `#enterprise` links land on `#grr-report` / `#enterprise-bundle`. `/products`, `/products/:slug` and `/cart` redirect here (old URLs) |
 | `/publications/:slug` | Publication detail | Only for items with a direct preview file |
 | `/press` | Press | Press releases + In the Media |
 | `/media` | — | Redirects to `/press` |

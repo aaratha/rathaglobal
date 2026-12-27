@@ -189,8 +189,8 @@ const preview =
   color: var(--color-terracotta);
 }
 
-/* Reading the preview or reaching for the link stops the scroll. */
-.event-banner:hover .event-banner-track,
+/* The scroll keeps going under the pointer; it stops only when the
+   banner has keyboard focus, so a keyboard user can read it. */
 .event-banner:focus-visible .event-banner-track {
   animation-play-state: paused;
 }

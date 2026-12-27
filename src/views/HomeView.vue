@@ -4,13 +4,13 @@ import { RouterLink } from 'vue-router'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's button. Wording kept here so it's easy to change.
-const HERO_BUTTON = 'Get the Full Version'
+const HERO_BUTTON = 'Get the Report'
 
 // Shown when the buy button is hovered or focused: a small label, then
 // the text.
 const HERO_BUY_TIP_TITLE = 'Global Remittances Report Pro (GRR Pro)'
 const HERO_BUY_TIP =
-  'The subscriber edition of this report adds more data and analytical details on country outlooks, risks, and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings; potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
+  'The full December 2026 report, with 2026 estimates and a 2027 forecast: global and regional trends, country outlooks, risks and vulnerabilities, \u201cconduit effects,\u201d parallel-market premiums, diaspora savings, potential issuers of diaspora bonds, and inward and outward remittances for the 10 largest recipients and senders.'
 
 // The report cover on the banner's right. Off for now; set true to bring
 // it back (its styles are kept). The photo shows in its place.
@@ -21,12 +21,19 @@ const SHOW_HERO_COVER = false
 // Dark themes always use the page colour, as their primary is light.
 const HERO_CARD: 'paper' | 'indigo' = 'indigo'
 
-// Publications with the Pro report put in the cart (?add=, see
-// PublicationsView) and scrolled to the Professional column.
+// The second action beside the button: the launch event recording.
+// `short` is shown on the narrowest screens, where both buttons have to
+// share one row; screen readers always get the full label.
+const HERO_WATCH = {
+  label: 'Watch the Launch Event',
+  short: 'Launch Event',
+  to: '/launch-event/recording',
+}
+
+// Publications, at the Pro report's card: its price and Buy Now button.
 const BUY_REPORT_LINK = {
   path: '/publications',
-  query: { add: 'grr-report' },
-  hash: '#professional',
+  hash: '#grr-report',
 }
 
 // The first highlight: the report's headline numbers, as the December 16
@@ -252,9 +259,10 @@ const latestPostDate = latestPostData.date
             <span class="hero-buy-wrap">
               <RouterLink
                 :to="BUY_REPORT_LINK"
-                class="button button-primary hero-buy"
+                class="hero-btn hero-btn-primary hero-buy"
                 aria-describedby="hero-buy-tip"
-                >{{ HERO_BUTTON }}</RouterLink
+                >{{ HERO_BUTTON
+                }}<span class="hero-btn-arrow" aria-hidden="true">&rarr;</span></RouterLink
               >
               <span id="hero-buy-tip" role="tooltip" class="hero-tip">
                 <span class="hero-tip-box">
@@ -263,6 +271,18 @@ const latestPostDate = latestPostData.date
                 </span>
               </span>
             </span>
+            <RouterLink
+              :to="HERO_WATCH.to"
+              class="hero-btn hero-btn-outline"
+              :aria-label="HERO_WATCH.label"
+              @mouseenter="prefetchRoute(HERO_WATCH.to)"
+            >
+              <svg class="hero-btn-play" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M3 1.8v8.4L10 6z" fill="currentColor" />
+              </svg>
+              <span class="hero-label-full" aria-hidden="true">{{ HERO_WATCH.label }}</span>
+              <span class="hero-label-short" aria-hidden="true">{{ HERO_WATCH.short }}</span>
+            </RouterLink>
           </div>
         </div>
       </div>
@@ -1538,7 +1558,7 @@ section .highlight-title::after {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem 2rem;
+  gap: 0.75rem 1rem;
   margin-top: 2.25rem;
 }
 
@@ -1617,18 +1637,140 @@ section .highlight-title::after {
   }
 }
 
-.hero .hero-buy {
-  padding: 0.75rem 1.5rem;
+/* The hero's two actions, centred under the text: the same height and
+   type, so they read as a pair, and square like every button on the
+   site. Get the Report is solid in the accent with an arrow that nudges
+   forward on hover; Watch the Launch Event is an outline in the pane's
+   text colour. */
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.hero-btn-primary {
   border-color: var(--color-terracotta);
   background: var(--color-terracotta);
   color: var(--color-on-accent);
+  box-shadow: 0 1px 2px rgba(14, 20, 24, 0.18);
 }
 
-.hero .hero-buy:hover,
-.hero .hero-buy:focus-visible {
+.hero-btn-primary:hover,
+.hero-btn-primary:focus-visible {
   border-color: var(--color-terracotta-deep);
   background: var(--color-terracotta-deep);
   color: var(--color-on-accent);
+}
+
+.hero-btn-outline {
+  border-color: color-mix(in srgb, var(--hero-pane-text) 45%, transparent);
+  background: transparent;
+  color: var(--hero-pane-text);
+}
+
+.hero-btn-outline:hover,
+.hero-btn-outline:focus-visible {
+  border-color: var(--hero-pane-text);
+  background: color-mix(in srgb, var(--hero-pane-text) 8%, transparent);
+  color: var(--hero-pane-text);
+}
+
+.hero-btn-play {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+.hero-btn-arrow {
+  display: inline-block;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-btn:hover .hero-btn-arrow,
+.hero-btn:focus-visible .hero-btn-arrow {
+  transform: translateX(3px);
+}
+
+/* The row in the middle of the pane, and the hover card centred over
+   Get the Report rather than hanging off its left edge. */
+.hero-actions {
+  justify-content: center;
+}
+
+.hero-tip {
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* The pair stays on one row at every width, never stacked. */
+.hero-actions {
+  flex-wrap: nowrap;
+}
+
+.hero-label-short {
+  display: none;
+}
+
+/* Phones: a little shorter and smaller, at the text's scale. */
+@media (max-width: 640px) {
+  .hero-actions {
+    gap: 0.6rem;
+    margin-top: 1.75rem;
+  }
+
+  .hero-btn {
+    min-height: 2.6rem;
+    padding: 0 0.95rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* The narrowest screens: the two split the row into equal halves, Get
+   the Report drops its arrow and the second takes its short label, so
+   both fit down to 320px. */
+@media (max-width: 480px) {
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-buy-wrap,
+  .hero-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .hero-buy .hero-btn-arrow {
+    display: none;
+  }
+
+  .hero-btn {
+    padding: 0 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .hero-label-full {
+    display: none;
+  }
+
+  .hero-label-short {
+    display: inline;
+  }
 }
 
 .hero-visual {

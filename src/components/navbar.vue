@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
-import { useCart } from '../composables/useCart'
 import { useLoginLink } from '../composables/useLoginLink'
 import { prefetchRoute } from '../utils/prefetchRoute'
 import ThemeToggle from './theme-toggle.vue'
@@ -12,8 +11,6 @@ const route = useRoute()
 const router = useRouter()
 const { user, signOut } = useAuth()
 const loginLinkQuery = useLoginLink()
-// Shown beside the CTA only once something is in the cart.
-const { count: cartCount } = useCart()
 
 function closeMenu() {
   menuOpen.value = false
@@ -33,14 +30,13 @@ watch(
 )
 
 // Logged out, SUBSCRIBE is the bar's one solid button: like the home
-// banner's "Get the full report", it opens Publications with the Pro report
-// put in the cart (?add=, see PublicationsView) at the Professional column.
+// banner's "Get the Report", it opens Publications at the Pro
+// report's card (its price and Buy Now button).
 // Once logged in, ACCOUNT takes over that slot (an account holder needn't be
 // asked to subscribe). PUBLICATIONS is an ordinary link either way.
 const SUBSCRIBE_LINK = {
   path: '/publications',
-  query: { add: 'grr-report' },
-  hash: '#professional',
+  hash: '#grr-report',
 }
 const ctaTo = computed(() => (user.value ? '/account' : SUBSCRIBE_LINK))
 const ctaPrefetch = computed(() => (user.value ? '/account' : '/publications'))
@@ -65,22 +61,6 @@ const ctaLabel = computed(() => (user.value ? 'ACCOUNT' : 'SUBSCRIBE'))
           <span class="nav-toggle-bar" />
           <span class="nav-toggle-bar" />
         </button>
-        <RouterLink
-          v-if="cartCount > 0"
-          to="/cart"
-          class="nav-cart"
-          :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`"
-        >
-          <svg class="nav-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1"
-            />
-            <circle cx="9.5" cy="19.5" r="1.3" />
-            <circle cx="16.5" cy="19.5" r="1.3" />
-          </svg>
-          <!-- Keyed on the count so it pops each time it changes. -->
-          <span :key="cartCount" class="nav-cart-count" aria-hidden="true">{{ cartCount }}</span>
-        </RouterLink>
         <RouterLink
           :to="ctaTo"
           class="nav-subscribe"
@@ -166,76 +146,6 @@ header {
 
 .nav-toggle {
   align-self: center;
-}
-
-/* Centred as icon + badge together: the badge rises above the icon, so
-   the link sits a little lower than plain centring would put it. */
-.nav-cart {
-  position: relative;
-  top: 0.15rem;
-  display: inline-grid;
-  place-items: center;
-  align-self: center;
-  flex-shrink: 0;
-  width: 2.9rem;
-  height: 2.9rem;
-  margin-right: 1.25rem;
-  color: var(--color-ink);
-  transition: color 180ms ease;
-}
-
-.nav-cart:hover,
-.nav-cart:focus-visible {
-  color: var(--color-terracotta);
-}
-
-.nav-cart-icon {
-  width: 2rem;
-  height: 2rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.nav-cart-icon circle {
-  fill: currentColor;
-  stroke: none;
-}
-
-/* The count, as a small badge on the cart's top corner. */
-.nav-cart-count {
-  position: absolute;
-  top: 0.15rem;
-  right: -0.1rem;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--color-terracotta);
-  color: var(--color-on-accent);
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.15rem;
-  text-align: center;
-  animation: nav-cart-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes nav-cart-pop {
-  from {
-    transform: scale(0.4);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-cart-count {
-    animation: none;
-  }
 }
 
 /* Mirrors .nav-drawer a (the other nav links) - same font, size, color
@@ -407,8 +317,8 @@ header {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* The desktop row (PUBLICATIONS ... CONTACT on the left, SUBSCRIBE / ACCOUNT and
-   the cart on the right) needs about 1200px at full size. Below that the
+/* The desktop row (PUBLICATIONS ... CONTACT on the left, SUBSCRIBE / ACCOUNT on
+   the right) needs about 1200px at full size. Below that the
    links shrink in two steps so the two sides don't overlap before the
    phone menu takes over at 640px. */
 @media (min-width: 641px) and (max-width: 1200px) {
@@ -449,10 +359,6 @@ header {
     padding: 0.6rem 0.9rem;
     font-size: 1rem;
   }
-
-  .nav-cart {
-    margin-right: 0.25rem;
-  }
 }
 
 @media (max-width: 640px) {
@@ -463,7 +369,7 @@ header {
   }
 
   /* The bar's full width, so the menu button can sit at the left and
-     the cart stay at the right. */
+     SUBSCRIBE / ACCOUNT at the right. */
   .nav-right {
     flex: 1;
     gap: 0.5rem;
@@ -472,10 +378,6 @@ header {
 
   .nav-toggle {
     margin-right: auto;
-  }
-
-  .nav-cart {
-    margin-right: 0;
   }
 
   /* Phones: a smaller SUBSCRIBE (or ACCOUNT) at the bar's right end, so

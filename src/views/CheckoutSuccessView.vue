@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
-import { useCart } from '../composables/useCart'
 import { downloadProductFile } from '../lib/downloadProduct'
 
 // Where Stripe sends a buyer after a successful payment
@@ -29,7 +28,6 @@ const POLL_TIMEOUT_MS = 60_000
 
 const route = useRoute()
 const { user, profile } = useAuth()
-const cart = useCart()
 
 const sessionId =
   typeof route.query.session_id === 'string' && route.query.session_id.startsWith('cs_')
@@ -89,8 +87,6 @@ async function checkOnce() {
 
   if (found.length > 0) {
     items.value = found
-    // Bought now, so out of the cart (if they came from it).
-    cart.remove(found.map((p) => p.slug))
     paymentIntentId.value = rows[0]?.stripe_payment_intent_id ?? null
     state.value = 'ready'
     return

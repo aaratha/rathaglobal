@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 import { safeRedirect } from '../lib/safeRedirect'
+import CountryInput from '../components/country-input.vue'
 
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
@@ -14,6 +15,8 @@ const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 const redirectPath = safeRedirect(route.query.redirect, '/publications')
 // Forwarded to the "Log in" link so switching pages before finishing
 // either one doesn't lose where the user was trying to go.
+// Sent here by Buy Now on Publications (see signupToBuy there).
+const forPurchase = redirectPath.startsWith('/publications?buy=')
 const authLinkQuery = computed(() =>
   safeRedirect(route.query.redirect, '') ? { redirect: redirectPath } : {},
 )
@@ -71,11 +74,16 @@ async function onOAuth(provider: OAuthProvider) {
         <p class="eyebrow">Account</p>
         <h1 id="signup-title">Create an Account</h1>
 
+        <p v-if="forPurchase && !magicLinkSent" class="signup-purchase-note">
+          One step before payment: create a free account, so your copy can be licensed in your name.
+          You'll go on to checkout as soon as you're signed in.
+        </p>
+
         <div v-if="magicLinkSent" class="link-sent" role="status">
           <p class="link-sent-title">Check Your Email</p>
           <p>
-            We sent a link to <strong>{{ email }}</strong>. Open it to finish creating your
-            account. The link works once and expires soon.
+            We sent a link to <strong>{{ email }}</strong
+            >. Open it to finish creating your account. The link works once and expires soon.
           </p>
           <p class="link-sent-hint">
             It comes from Ratha Global &lt;noreply@rathaglobal.com&gt;. If it isn't in your inbox
@@ -118,13 +126,7 @@ async function onOAuth(provider: OAuthProvider) {
             />
 
             <label for="signup-country">Country</label>
-            <input
-              id="signup-country"
-              v-model="country"
-              type="text"
-              required
-              autocomplete="country-name"
-            />
+            <CountryInput id="signup-country" v-model="country" required />
 
             <label class="checkbox-label" for="signup-marketing">
               <input id="signup-marketing" v-model="marketingOptIn" type="checkbox" />
@@ -150,6 +152,15 @@ async function onOAuth(provider: OAuthProvider) {
 </template>
 
 <style scoped>
+.signup-purchase-note {
+  margin: -0.5rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-moss);
+  color: var(--color-moss);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
 section {
   padding-top: 1.1rem;
   padding-bottom: 1.1rem;
