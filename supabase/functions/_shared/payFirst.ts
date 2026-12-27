@@ -2,10 +2,16 @@
 // for pay-first checkout (see supabase/pay-first-checkout.sql).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-// On only when the PAY_FIRST_CHECKOUT secret is "on". Off (the default),
-// signed-out buyers sign up first, as before.
-export function payFirstEnabled(): boolean {
-  return (Deno.env.get('PAY_FIRST_CHECKOUT') ?? '').trim().toLowerCase() === 'on'
+// The PAY_FIRST_CHECKOUT secret:
+//   "on"    - every signed-out buyer pays first.
+//   "trial" - only a visitor who opened the site with ?try=pay-first (the
+//             browser then sends trial: true); everyone else signs up
+//             first, as before. For trying the flow on the live site
+//             without customers meeting it.
+//   unset / anything else - off: signed-out buyers sign up first.
+export function payFirstEnabled(trial = false): boolean {
+  const mode = (Deno.env.get('PAY_FIRST_CHECKOUT') ?? '').trim().toLowerCase()
+  return mode === 'on' || (mode === 'trial' && trial === true)
 }
 
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'

@@ -16,7 +16,7 @@ import {
   type Tier,
   type TierInfo,
 } from '../lib/tiers'
-import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
+import { fetchLivePrice, payFirstTrial, type LivePrice } from '../lib/livePrices'
 import { goToCheckout } from '../lib/checkoutRedirect'
 import { splitName } from '../lib/productName'
 import ProductInfo from '../components/product-info.vue'
@@ -325,7 +325,7 @@ async function buyNow(product: Pick<Product, 'slug'>): Promise<boolean> {
 
   buying.value = product.slug
   const { data, error: invokeError } = await supabase.functions.invoke('create-checkout-session', {
-    body: { slug: product.slug },
+    body: payFirstTrial ? { slug: product.slug, trial: true } : { slug: product.slug },
   })
   if (invokeError || !data?.url) {
     // On a non-2xx response supabase-js leaves `data` empty and puts the

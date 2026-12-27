@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     // so the anon key is all this lookup needs.
     const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
-    const { slug } = await req.json()
+    const { slug, trial } = await req.json()
     if (typeof slug !== 'string' || !slug) {
       return jsonResponse({ error: 'Missing slug.' }, 400)
     }
@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
       amount: price.unit_amount,
       list_amount: listAmount,
       currency,
-      pay_first: payFirstEnabled(),
+      pay_first: payFirstEnabled(trial === true),
     })
   } catch (err) {
     console.error('product-price error', err)

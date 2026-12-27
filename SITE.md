@@ -52,7 +52,7 @@ profile.
 
 ## Pay-first checkout
 
-Off until the `PAY_FIRST_CHECKOUT` Edge Function secret is `on`. With it on, a signed-out Buy
+Off until the `PAY_FIRST_CHECKOUT` Edge Function secret is `on`. Set to `trial`, it's on only for a browser tab that opened the site with `?try=pay-first` (e.g. `/publications?try=pay-first`; `?try=off` leaves the trial), so it can be tried on the live site while every other buyer still signs up first. With it on, a signed-out Buy
 Now goes straight to Stripe Checkout, which asks for the email and the full name for the license
 (organization optional). After payment:
 

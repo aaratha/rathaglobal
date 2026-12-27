@@ -83,11 +83,11 @@ Deno.serve(async (req) => {
     // a user): only allowed with pay-first checkout on.
     const { data: userData } = await supabase.auth.getUser()
     const user = userData?.user ?? null
-    if (!user && !payFirstEnabled()) {
+    const body = await req.json()
+    if (!user && !payFirstEnabled(body?.trial === true)) {
       return jsonResponse({ error: 'Not signed in.' }, 401)
     }
 
-    const body = await req.json()
     // A cart checkout sends slugs (and returns to the cart if cancelled).
     const fromCart = Array.isArray(body?.slugs)
     const requested: unknown[] = fromCart ? body.slugs : [body?.slug]

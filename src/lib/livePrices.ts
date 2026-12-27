@@ -1,5 +1,22 @@
 import { supabase } from './supabase'
 
+// Pay-first checkout's trial (PAY_FIRST_CHECKOUT=trial): opening the site
+// with ?try=pay-first opts this tab in, and it stays in for the tab's
+// life (through Stripe and back); ?try=off opts out. Other visitors never
+// send it, so they keep signing up first.
+const TRIAL_KEY = 'rg-pay-first-trial'
+function readTrial(): boolean {
+  try {
+    const flag = new URLSearchParams(window.location.search).get('try')
+    if (flag === 'pay-first') sessionStorage.setItem(TRIAL_KEY, '1')
+    if (flag === 'off') sessionStorage.removeItem(TRIAL_KEY)
+    return sessionStorage.getItem(TRIAL_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export const payFirstTrial = readTrial()
+
 // A self-serve item's price, live from Stripe (product-price Edge
 // Function) - never hardcoded in this public repository (CLAUDE.local.md
 // section 1, rule 3). The list price is shown with the processing fee
@@ -23,7 +40,9 @@ export interface LivePrice {
 
 // null for anything not sold online (product-price answers with no price).
 export async function fetchLivePrice(slug: string): Promise<LivePrice | null> {
-  const { data } = await supabase.functions.invoke('product-price', { body: { slug } })
+  const { data } = await supabase.functions.invoke('product-price', {
+    body: payFirstTrial ? { slug, trial: true } : { slug },
+  })
   if (!data?.formatted) return null
   return {
     total: data.formatted,
