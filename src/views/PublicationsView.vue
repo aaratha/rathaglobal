@@ -440,6 +440,12 @@ function requestPrice(slug: string, nextEdition = false) {
   goTo('request')
 }
 
+// An item sold online is bought with Buy Now; in the form it's only for
+// what Buy Now doesn't cover: several licenses, or paying by invoice.
+function requestName(product: Product) {
+  return isSelfServe(product) ? `${product.name}: multiple licenses or invoice` : product.name
+}
+
 const requestedProducts = computed(() =>
   requestable.value.filter((p) => requested.value.has(p.slug)),
 )
@@ -468,7 +474,7 @@ const requestMailto = computed(() => {
     wantsNextEdition.value && NEXT_EDITION
       ? `December 2026 and ${NEXT_EDITION.label} editions`
       : 'December 2026 edition'
-  const items = requestedProducts.value.map((p) => `- ${p.name} (${editions})`)
+  const items = requestedProducts.value.map((p) => `- ${requestName(p)} (${editions})`)
   if (requested.value.has(CUSTOM_WORK)) items.push('- Custom work')
   const lines = [
     'Hello Ratha Global,',
@@ -484,7 +490,7 @@ const requestMailto = computed(() => {
   if (hasEnterpriseRequest.value && f.users) lines.push(`Named users: ${f.users}`)
   if (f.notes.trim()) lines.push('', f.notes.trim())
   lines.push('', 'Thank you,', f.name)
-  const names = requestedProducts.value.map((p) => p.name)
+  const names = requestedProducts.value.map(requestName)
   if (requested.value.has(CUSTOM_WORK)) names.push('Custom work')
   const subject = `Price request: ${names.join(', ')}`
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
@@ -505,6 +511,26 @@ function sendRequest() {
   <main class="page-content">
     <section aria-labelledby="publications-title">
       <div class="content-container">
+        <!-- Checkout notices: at the very top, the first thing seen on
+             coming back from Stripe. -->
+        <div
+          v-if="checkoutNotice || buyNotice || buying || buyError"
+          class="publications-band publications-notices"
+        >
+          <p v-if="checkoutNotice === 'success'" class="checkout-notice">
+            Payment received. It can take a minute to show as owned; your purchase will be in
+            <RouterLink to="/account/owned">Your Products</RouterLink>.
+          </p>
+          <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
+            Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
+          </p>
+          <p v-if="buyNotice" class="checkout-notice">
+            {{ buyNotice }}
+            <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
+          </p>
+          <p v-if="buying" class="checkout-notice" role="status">Taking you to secure checkout…</p>
+          <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
+        </div>
         <div class="publications-band publications-head">
           <div class="products-header">
             <div>
@@ -589,20 +615,6 @@ function sendRequest() {
             </aside>
           </div>
         </div>
-
-        <p v-if="checkoutNotice === 'success'" class="checkout-notice">
-          Payment received. It can take a minute to show as owned; your purchase will be in
-          <RouterLink to="/account/owned">Your Products</RouterLink>.
-        </p>
-        <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
-          Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
-        </p>
-        <p v-if="buyNotice" class="checkout-notice">
-          {{ buyNotice }}
-          <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
-        </p>
-        <p v-if="buying" class="checkout-notice" role="status">Taking you to secure checkout…</p>
-        <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <template v-else>
@@ -927,8 +939,12 @@ function sendRequest() {
                       "
                     />
                     <span>
-                      <span class="request-check-name">{{ product.name }}</span>
-                      <span class="request-check-meta">{{ tierLine(product) }}</span>
+                      <span class="request-check-name">{{ requestName(product) }}</span>
+                      <span class="request-check-meta">{{
+                        isSelfServe(product)
+                          ? 'For several named users, or to pay by invoice. One copy for yourself is Buy Now above.'
+                          : tierLine(product)
+                      }}</span>
                     </span>
                   </label>
                   <label id="custom-work" class="request-check">
@@ -1173,6 +1189,18 @@ section {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: 0 var(--board-inset);
+}
+
+/* Lined up with the page text below; the head's own top space follows. */
+.publications-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+}
+
+.publications-notices > * {
+  margin: 0;
 }
 
 .publications-head {
