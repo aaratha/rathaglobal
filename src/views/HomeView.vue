@@ -512,7 +512,18 @@ const latestPostDate = latestPostData.date
 
           <aside class="who-sidebar">
             <figure class="who-portrait">
-              <img v-lightbox src="/dilip_ratha_portrait.png" alt="Dilip Ratha" />
+              <picture>
+                <source srcset="/dilip_ratha_portrait.webp" type="image/webp" />
+                <img
+                  v-lightbox
+                  src="/dilip_ratha_portrait_481.jpg"
+                  alt="Dilip Ratha"
+                  width="481"
+                  height="640"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
               <figcaption>Dilip Ratha, Founder &amp; CEO</figcaption>
             </figure>
             <a
@@ -1350,7 +1361,14 @@ section .highlight-title::after {
   bottom: -38%;
   left: 0;
   right: 0;
-  background-image: url('/flags_on_sky.jpg');
+  /* 1600px wide is plenty behind the frosted pane; WebP (81 KB) where
+     the browser takes it, else a 1600px JPG. The 3199px original stays in
+     public/ for anyone who needs it. */
+  background-image: url('/flags_on_sky_1600.jpg');
+  background-image: image-set(
+    url('/flags_on_sky.webp') type('image/webp'),
+    url('/flags_on_sky_1600.jpg') type('image/jpeg')
+  );
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

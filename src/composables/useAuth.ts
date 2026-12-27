@@ -1,6 +1,15 @@
 import { ref } from 'vue'
-import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js'
+
+// The Supabase client (the largest script on the site) loads on its own,
+// after the first paint, rather than with the page: nothing on a public
+// page waits for it, and the router guard awaits `ready` only on pages
+// that need a sign-in. It starts loading as soon as the app does (init()
+// below), so it's normally there long before anyone clicks.
+let clientPromise: Promise<SupabaseClient> | null = null
+function client() {
+  return (clientPromise ??= import('../lib/supabase').then((m) => m.supabase))
+}
 
 const session = ref<Session | null>(null)
 const user = ref<User | null>(null)
@@ -75,14 +84,16 @@ function init() {
 
   consumeAuthErrorFromUrl()
 
-  supabase.auth.getSession().then(({ data }) => {
-    setSession(data.session)
-    readyResolve()
-  })
+  client().then((supabase) => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      readyResolve()
+    })
 
-  supabase.auth.onAuthStateChange((event, next) => {
-    setSession(next)
-    if (event === 'SIGNED_IN' && next) claimPendingPurchases(next.user.id)
+    supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next)
+      if (event === 'SIGNED_IN' && next) claimPendingPurchases(next.user.id)
+    })
   })
 }
 
@@ -96,7 +107,9 @@ let claimedFor: string | null = null
 function claimPendingPurchases(userId: string) {
   if (claimedFor === userId) return
   claimedFor = userId
-  supabase.functions.invoke('claim-purchases', { body: {} }).catch(() => {})
+  client()
+    .then((supabase) => supabase.functions.invoke('claim-purchases', { body: {} }))
+    .catch(() => {})
 }
 
 // The router guard awaits this before deciding whether to send a signed-in
@@ -110,6 +123,7 @@ async function ensureProfileLoaded() {
   }
   if (profileLoadedFor === user.value.id && profile.value) return
 
+  const supabase = await client()
   const { data } = await supabase
     .from('profiles')
     .select('full_name, company, country')
@@ -133,6 +147,7 @@ function isProfileComplete() {
 // look like it worked while actually persisting nothing.
 async function updateProfile(fields: Partial<Profile>) {
   if (!user.value) throw new Error('Not signed in.')
+  const supabase = await client()
   const { error } = await supabase.from('profiles').upsert({ id: user.value.id, ...fields })
   if (error) throw error
   profile.value = { full_name: null, company: null, country: null, ...profile.value, ...fields }
@@ -168,6 +183,7 @@ async function signInWithMagicLink(
   shouldCreateUser = true,
   profile?: SignUpProfile,
 ) {
+  const supabase = await client()
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
@@ -191,6 +207,7 @@ async function signInWithMagicLink(
 }
 
 async function signOut() {
+  const supabase = await client()
   const { error } = await supabase.auth.signOut()
   if (error) throw error
 }
@@ -200,6 +217,7 @@ export type OAuthProvider = 'google' | 'azure'
 // Redirects to the provider's consent screen and back - there's no
 // client-side result to await, since the browser navigates away.
 async function signInWithOAuth(provider: OAuthProvider, redirectTo: string) {
+  const supabase = await client()
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
     options: { redirectTo: new URL(redirectTo, window.location.origin).toString() },
