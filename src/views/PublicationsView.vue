@@ -17,6 +17,7 @@ import {
   type TierInfo,
 } from '../lib/tiers'
 import { fetchLivePrice, payFirstTrial, type LivePrice } from '../lib/livePrices'
+import GuestEmailDialog from '../components/guest-email-dialog.vue'
 import { goToCheckout } from '../lib/checkoutRedirect'
 import { splitName } from '../lib/productName'
 import ProductInfo from '../components/product-info.vue'
@@ -312,11 +313,24 @@ function isOwned(productId: string) {
 // create-checkout-session refuses them too, as a backstop.
 // True when it's leaving the page (for Stripe, or the complete-profile
 // detour), false when it stayed with a notice or an error.
-async function buyNow(product: Pick<Product, 'slug'>): Promise<boolean> {
+// Signed out with pay-first on, Buy Now first asks for the email twice
+// (components/guest-email-dialog.vue), then goes on to Stripe with it.
+const guestSlug = ref<string | null>(null)
+function onGuestEmail(email: string) {
+  const slug = guestSlug.value
+  guestSlug.value = null
+  if (slug) void buyNow({ slug }, email)
+}
+
+async function buyNow(product: Pick<Product, 'slug'>, guestEmail?: string): Promise<boolean> {
   buyError.value = ''
-  // Signed out with pay-first on: Stripe asks for the email and license
-  // name, so there's no profile to check here.
+  // Signed out with pay-first on: Stripe asks for the license name, and
+  // the email comes from the dialog, so there's no profile to check here.
   const guest = !user.value && payFirst.value
+  if (guest && !guestEmail) {
+    guestSlug.value = product.slug
+    return false
+  }
   if (!guest) await ensureProfileLoaded()
   if (!guest && !isProfileComplete()) {
     router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
@@ -325,7 +339,11 @@ async function buyNow(product: Pick<Product, 'slug'>): Promise<boolean> {
 
   buying.value = product.slug
   const { data, error: invokeError } = await supabase.functions.invoke('create-checkout-session', {
-    body: payFirstTrial ? { slug: product.slug, trial: true } : { slug: product.slug },
+    body: {
+      slug: product.slug,
+      ...(guest ? { email: guestEmail } : {}),
+      ...(payFirstTrial ? { trial: true } : {}),
+    },
   })
   if (invokeError || !data?.url) {
     // On a non-2xx response supabase-js leaves `data` empty and puts the
@@ -564,6 +582,12 @@ function sendRequest() {
           <p v-if="buying" class="checkout-notice" role="status">Taking you to secure checkout…</p>
           <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
         </div>
+        <GuestEmailDialog
+          :open="guestSlug !== null"
+          :login-to="`/login?redirect=${encodeURIComponent(buyReturnPath(guestSlug ?? ''))}`"
+          @submit="onGuestEmail"
+          @close="guestSlug = null"
+        />
         <div class="publications-band publications-head">
           <div class="products-header">
             <div>

@@ -44,7 +44,7 @@ profile.
 | `/subscribe` | Subscribe | Global Remittances Report & Database: tiers, audience, author |
 | `/solutions/:slug` | Solutions | `remittances`, `diaspora-finance`, `structured-finance`, `credit-ratings`, `migration-development` |
 | `/privacy`, `/terms` | Legal | Privacy Notice, Terms of Service |
-| `/login`, `/signup`, `/complete-profile` | Auth | Magic link, Google, Microsoft; signup collects name/company/country |
+| `/login`, `/signup`, `/complete-profile` | Auth | Emailed sign-in link, Google, Microsoft; signup collects name/company/country |
 | `/account`, `/account/purchases`, `/account/owned` | Account | Signed-in only |
 | `/invite/:token` | Invite | Enterprise seat claim |
 | `/checkout/success` | Checkout | Stripe's return URL after a successful payment |

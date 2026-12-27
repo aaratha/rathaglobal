@@ -85,6 +85,14 @@ Deno.serve(async (req) => {
     if (!user && !payFirstEnabled(body?.trial === true)) {
       return jsonResponse({ error: 'Not signed in.' }, 401)
     }
+    // Signed out: the email the buyer typed twice on the site (Stripe
+    // shows it filled in). Without one (an old page still open), Stripe
+    // asks for it as before.
+    const guestEmail =
+      !user && typeof body?.email === 'string' ? body.email.trim().slice(0, 254) : ''
+    if (guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
+      return jsonResponse({ error: 'Please check the email address.' }, 400)
+    }
 
     // A cart checkout sends slugs (and returns to the cart if cancelled).
     const fromCart = Array.isArray(body?.slugs)
@@ -224,6 +232,7 @@ Deno.serve(async (req) => {
       ...(user
         ? { customer_email: user.email, client_reference_id: user.id }
         : {
+            ...(guestEmail ? { customer_email: guestEmail } : {}),
             // Only the license name: Stripe shows an optional field behind
             // an awkward checkbox, so organization (and country) are asked
             // on /complete-profile after the first sign-in instead.

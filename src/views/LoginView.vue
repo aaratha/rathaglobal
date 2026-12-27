@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 import { safeRedirect } from '../lib/safeRedirect'
+import ResendLink from '../components/resend-link.vue'
+import { resendResult } from '../lib/resendResult'
 
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
@@ -11,7 +13,7 @@ const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
 // requiresAuth router guard, or by a page like ProductsView/InviteClaimView
 // linking here directly) through to Signup too, so bouncing between those
 // pages before finishing one doesn't lose it - the param only ever needs
-// to survive until magic link or OAuth actually succeeds.
+// to survive until the emailed link or OAuth actually succeeds.
 const authLinkQuery = computed(() =>
   safeRedirect(route.query.redirect, '') ? { redirect: redirectPath } : {},
 )
@@ -37,10 +39,14 @@ async function onSubmit() {
     await signInWithMagicLink(email.value, redirectPath, false)
     magicLinkSent.value = true
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
+    error.value = e instanceof Error ? e.message : 'Could not send the sign-in link.'
   } finally {
     submitting.value = false
   }
+}
+
+function resend() {
+  return resendResult(() => signInWithMagicLink(email.value, redirectPath, false))
 }
 
 async function onOAuth(provider: OAuthProvider) {
@@ -78,14 +84,15 @@ async function onOAuth(provider: OAuthProvider) {
         <div v-if="magicLinkSent" class="link-sent" role="status">
           <p class="link-sent-title">Check Your Email</p>
           <p>
-            We sent a sign-in link to <strong>{{ email }}</strong>. Open it to log in. The link
-            works once and expires soon.
+            We sent a sign-in link to <strong>{{ email }}</strong
+            >. Open it to log in. The link works once and expires soon.
           </p>
           <p class="link-sent-hint">
             It comes from Ratha Global &lt;noreply@rathaglobal.com&gt;. If it isn't in your inbox
             after a minute, look in Junk or Spam, and mark it as not junk so future links arrive
             normally.
           </p>
+          <ResendLink :send="resend" />
           <button type="button" class="link-sent-retry" @click="magicLinkSent = false">
             Use a Different Email
           </button>
@@ -97,7 +104,7 @@ async function onOAuth(provider: OAuthProvider) {
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
           <button type="submit" class="button auth-submit" :disabled="submitting">
-            {{ submitting ? 'Sending…' : 'Email Me a Magic Link' }}
+            {{ submitting ? 'Sending…' : 'Email Me a Sign-In Link' }}
           </button>
         </form>
 

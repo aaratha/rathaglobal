@@ -4,6 +4,8 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useAuth, type OAuthProvider } from '../composables/useAuth'
 import { safeRedirect } from '../lib/safeRedirect'
 import CountryInput from '../components/country-input.vue'
+import ResendLink from '../components/resend-link.vue'
+import { resendResult } from '../lib/resendResult'
 
 const route = useRoute()
 const { signInWithMagicLink, signInWithOAuth, oauthError } = useAuth()
@@ -49,10 +51,21 @@ async function onSubmit() {
     })
     magicLinkSent.value = true
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not send the magic link.'
+    error.value = e instanceof Error ? e.message : 'Could not send the link.'
   } finally {
     submitting.value = false
   }
+}
+
+function resend() {
+  return resendResult(() =>
+    signInWithMagicLink(email.value, redirectPath, true, {
+      fullName: fullName.value,
+      company: company.value,
+      country: country.value,
+      marketingOptIn: marketingOptIn.value,
+    }),
+  )
 }
 
 async function onOAuth(provider: OAuthProvider) {
@@ -90,6 +103,7 @@ async function onOAuth(provider: OAuthProvider) {
             after a minute, look in Junk or Spam, and mark it as not junk so future links arrive
             normally.
           </p>
+          <ResendLink :send="resend" />
           <button type="button" class="link-sent-retry" @click="magicLinkSent = false">
             Use a Different Email
           </button>
@@ -137,7 +151,7 @@ async function onOAuth(provider: OAuthProvider) {
             <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
             <button type="submit" class="button auth-submit" :disabled="submitting">
-              {{ submitting ? 'Sending…' : 'Send Magic Link to Create Account' }}
+              {{ submitting ? 'Sending…' : 'Email Me a Link to Create My Account' }}
             </button>
           </form>
 

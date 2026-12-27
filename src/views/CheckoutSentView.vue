@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { supabase } from '../lib/supabase'
+import ResendLink, { type ResendResult } from '../components/resend-link.vue'
 
 // Pay-first checkout's success_url, for a buyer who paid signed out
 // (create-checkout-session). They have no session to download with yet:
@@ -23,8 +24,6 @@ const state = ref<'waiting' | 'pending' | 'claimed' | 'cancelled' | 'slow' | 'mi
   sessionId ? 'waiting' : 'missing',
 )
 const emailHint = ref('')
-const resending = ref(false)
-const resendNote = ref('')
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let startedAt = 0
@@ -50,14 +49,12 @@ async function checkOnce() {
   timer = setTimeout(checkOnce, POLL_INTERVAL_MS)
 }
 
-async function resend() {
-  resending.value = true
-  resendNote.value = ''
+// claim-purchases sends at most one a minute, as Supabase does.
+async function resend(): Promise<ResendResult> {
   const data = await status('resend')
-  resending.value = false
-  resendNote.value = data?.sent
-    ? 'Sent again. It can take a minute to arrive.'
-    : 'We sent one less than a minute ago. Give it a moment, and check your spam folder.'
+  if (data?.sent) return { ok: true }
+  if (data?.state === 'pending') return { ok: false, retryIn: 60 }
+  return { ok: false }
 }
 
 onMounted(() => {
@@ -106,12 +103,7 @@ onUnmounted(() => {
               Open it to sign in and download your copy. If you're new to Ratha Global, it creates
               your free account. Your receipt comes separately, from Stripe.
             </p>
-            <div class="sent-actions">
-              <button type="button" class="button" :disabled="resending" @click="resend">
-                {{ resending ? 'Sending…' : 'Send the Link Again' }}
-              </button>
-            </div>
-            <p v-if="resendNote" class="sent-small" role="status">{{ resendNote }}</p>
+            <ResendLink :send="resend" />
             <p class="sent-small">
               No email after a few minutes? Check your spam folder, or email
               <a href="mailto:contact@rathaglobal.com">contact@rathaglobal.com</a> with your Stripe
@@ -210,10 +202,6 @@ section {
   .sent-spinner {
     animation: none;
   }
-}
-
-.sent-actions {
-  margin: 1.25rem 0 0.75rem;
 }
 
 .sent-small {
