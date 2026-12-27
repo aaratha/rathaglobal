@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
 // The banner's button. Wording kept here so it's easy to change.
-const HERO_BUTTON = 'Get the Full Version'
+const HERO_BUTTON = 'Get the Report and Data'
 
 // Shown when the buy button is hovered or focused: a small label, then
 // the text.
@@ -245,8 +245,7 @@ const latestPostDate = latestPostData.date
             Remittances and Diaspora Finance in a Fractured World: A Trillion Dollars and Rising
           </h1>
           <p class="hero-sub">
-            Find the latest trends and forecasts on remittance flows, corridors, and costs for 218
-            economies
+            Find the latest trends and forecasts on remittance flows for 218 economies
           </p>
           <div class="hero-actions">
             <span class="hero-buy-wrap">
@@ -1532,6 +1531,8 @@ section .highlight-title::after {
   color: var(--hero-pane-soft);
   font-size: clamp(1.1rem, 1.35vw, 1.3rem);
   line-height: 1.5;
+  /* No last word alone on its own line. */
+  text-wrap: balance;
 }
 
 .hero-actions {
