@@ -709,12 +709,12 @@ function sendRequest() {
                         <template v-if="prices[card.slug]?.list">
                           {{ prices[card.slug]?.list }}
                           <span class="product-price-fee"
-                            >+ {{ prices[card.slug]?.feePercent }}% payment service fee</span
+                            >+ {{ prices[card.slug]?.feePercent }}% processing fee</span
                           >
                         </template>
                         <template v-else>
                           {{ prices[card.slug]?.total }}
-                          <span class="product-price-fee">incl. payment service fees</span>
+                          <span class="product-price-fee">incl. processing fees</span>
                         </template>
                       </p>
                       <button
@@ -851,12 +851,12 @@ function sendRequest() {
                         <template v-if="prices[card.slug]?.list">
                           {{ prices[card.slug]?.list }}
                           <span class="product-price-fee"
-                            >+ {{ prices[card.slug]?.feePercent }}% payment service fee</span
+                            >+ {{ prices[card.slug]?.feePercent }}% processing fee</span
                           >
                         </template>
                         <template v-else>
                           {{ prices[card.slug]?.total }}
-                          <span class="product-price-fee">incl. payment service fees</span>
+                          <span class="product-price-fee">incl. processing fees</span>
                         </template>
                       </p>
                       <button
