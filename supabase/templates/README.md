@@ -18,8 +18,17 @@ nothing here is deployed automatically.
 
 Notes:
 
-- Every link is `{{ .ConfirmationURL }}`, the same variable the default
-  templates use, so the `redirect_to` the site passes keeps working.
+- Every link goes to the site, not to supabase.co:
+  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}`
+  (`type=email_change` in the change-email template). `/auth/confirm`
+  (`AuthConfirmView.vue`) signs the visitor in with `verifyOtp` and goes on
+  to `next`, the return address the site asked for. A link on the sender's
+  own domain is better for spam filters, and a mail scanner that opens the
+  link can't use it up, since signing in needs the page's JavaScript.
+  `/auth/confirm` must be live on main before these templates go into
+  Supabase, or the links won't work.
+- Headings use Asul (the site's serif) from Google Fonts, with Georgia as the
+  fallback; Gmail and Outlook ignore web fonts and show Georgia.
 - The logo loads from `https://www.rathaglobal.com/email/ratha-global-logo.png`
   (`public/email/`). It shows only after this branch is live on main.
 - Confirm signup goes to anyone whose email has no account yet: someone

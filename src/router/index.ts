@@ -165,6 +165,18 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
+    // Every link in Supabase's sign-in, sign-up and change-email emails
+    // lands here (supabase/templates/): signs the visitor in and goes on
+    // to where they were headed.
+    {
+      path: '/auth/confirm',
+      component: () => import('../views/AuthConfirmView.vue'),
+      meta: {
+        title: 'Signing in | Ratha Global',
+        description: 'Signing you in to Ratha Global.',
+        noindex: true,
+      },
+    },
     {
       path: '/login',
       component: () => import('../views/LoginView.vue'),
