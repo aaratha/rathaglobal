@@ -30,7 +30,7 @@ watch(
 )
 
 // Logged out, SUBSCRIBE is the bar's one solid button: like the home
-// banner's "Get the Full Version", it opens Publications at the Pro
+// banner's "Get the Report", it opens Publications at the Pro
 // report's card (its price and Buy Now button).
 // Once logged in, ACCOUNT takes over that slot (an account holder needn't be
 // asked to subscribe). PUBLICATIONS is an ordinary link either way.

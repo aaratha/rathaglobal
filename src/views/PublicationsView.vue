@@ -4,12 +4,23 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../composables/useAuth'
-import { OPEN_ACCESS_REPORT_PDF, OPEN_ACCESS_REPORT_SLUG } from '../lib/openAccess'
-import { EDITIONS, TIERS, type Tier, type TierInfo } from '../lib/tiers'
+import {
+  OPEN_ACCESS_REPORT_PDF,
+  OPEN_ACCESS_REPORT_SLUG,
+  SHOW_OPEN_ACCESS,
+} from '../lib/openAccess'
+import {
+  EDITIONS,
+  SUBSCRIPTION_DISCOUNT_PERCENT,
+  TIERS,
+  type Tier,
+  type TierInfo,
+} from '../lib/tiers'
 import { fetchLivePrice, type LivePrice } from '../lib/livePrices'
 import { goToCheckout } from '../lib/checkoutRedirect'
 import { splitName } from '../lib/productName'
 import ProductInfo from '../components/product-info.vue'
+import CountryInput from '../components/country-input.vue'
 import { PRODUCT_INFO } from '../content/productInfo'
 
 // Who the report and database are for, in the header's side column.
@@ -49,7 +60,28 @@ const CARD_NOTES: Record<string, string> = {
   'enterprise-bundle':
     'All three together: the report, the country data with the 2027 forecast, and the bilateral matrix, for up to 10 named users.',
   'bilateral-remittance-matrix':
-    'Estimated 2026 remittance flows in 9,369 sender-to-recipient corridors among 218 economies: the bilateral detail behind the country totals.',
+    'The bilateral detail behind the country totals: who sends how much to whom.',
+}
+// The flagship product, highlighted on its card.
+const FLAGSHIP_SLUG = 'grr-report'
+// What each product card lists under "Includes", one short line each,
+// in the wording of the products' own descriptions. No prices here.
+const CARD_INCLUDES: Record<string, string[]> = {
+  'grr-report': [
+    '63 pages in four parts, with annexes',
+    '2026 estimates and a 2027 forecast',
+    'Your name and license number on every page',
+  ],
+  'country-time-series': [
+    'Inward and outward remittances, 218 economies',
+    '2000 to 2025, with 2026 estimates',
+    'Remittances as a share of GDP',
+  ],
+  'bilateral-remittance-matrix': [
+    '9,369 sender-to-recipient corridors',
+    'Estimated 2026 flows among 218 economies',
+    'Region and income group of both sides',
+  ],
 }
 const CARD_FOOTNOTES: Record<string, string> = {
   'country-time-series':
@@ -69,7 +101,7 @@ const JUMP_LINKS = [
   { label: 'Products', anchor: 'products' },
   { label: 'Bundles', anchor: 'bundles' },
   { label: 'Request a Price', anchor: 'request' },
-  { label: 'Open Access', anchor: 'open-access' },
+  ...(SHOW_OPEN_ACCESS ? [{ label: 'Open Access', anchor: 'open-access' }] : []),
 ]
 
 // Links from before this layout, when the page had one column per tier
@@ -147,13 +179,10 @@ function buyReturnPath(slug: string) {
 
 // Signed out, Buy Now goes to sign-up first (the download is licensed to
 // the buyer's name, so it needs an account), with the purchase as the
-// return address; someone who already has an account takes Log In.
+// return address; the sign-up page's Log in link keeps it, for someone who
+// already has an account.
 function signupToBuy(product: Pick<Product, 'slug'>) {
   return { path: '/signup', query: { redirect: buyReturnPath(product.slug) } }
-}
-
-function loginToBuy(product: Pick<Product, 'slug'>) {
-  return { path: '/login', query: { redirect: buyReturnPath(product.slug) } }
 }
 
 const buyNotice = ref('')
@@ -411,13 +440,6 @@ function requestPrice(slug: string, nextEdition = false) {
   goTo('request')
 }
 
-// The subscription discount: both editions together, as the tiers set it
-// (lib/tiers.ts). Rates, not prices.
-const professionalDiscount = TIERS.find(
-  (t) => t.tier === 'professional',
-)?.bothEditionsDiscountPercent
-const enterpriseDiscount = TIERS.find((t) => t.tier === 'enterprise')?.bothEditionsDiscountPercent
-
 const requestedProducts = computed(() =>
   requestable.value.filter((p) => requested.value.has(p.slug)),
 )
@@ -558,9 +580,11 @@ function sendRequest() {
                 <template v-if="hasSelfServe">
                   An item with a price can be bought online by card, with a free account.
                 </template>
-                For anything else, tick it in the request form and we'll reply by email. The Open
-                Access report is free to download, no account needed. Professional and Enterprise
-                downloads are personalized to your name and license.
+                For anything else, tick it in the request form and we'll reply by email.
+                <template v-if="SHOW_OPEN_ACCESS">
+                  The Open Access report is free to download, no account needed.
+                </template>
+                Professional and Enterprise downloads are personalized to your name and license.
               </p>
             </aside>
           </div>
@@ -601,7 +625,7 @@ function sendRequest() {
                 :id="card.slug"
                 :key="card.slug"
                 class="catalogue-card"
-                :class="{ 'catalogue-card-exclusive': card.slug === MATRIX_SLUG }"
+                :class="{ 'catalogue-card-flagship': card.slug === FLAGSHIP_SLUG }"
               >
                 <div v-if="!card.product" class="product-item-skeleton" aria-hidden="true">
                   <span class="skeleton skeleton-line skeleton-line-short" />
@@ -640,6 +664,9 @@ function sendRequest() {
                   >
                     {{ CARD_NOTES[card.slug] ?? card.product.description }}
                   </p>
+                  <ul v-if="CARD_INCLUDES[card.slug]" class="catalogue-includes">
+                    <li v-for="line in CARD_INCLUDES[card.slug]" :key="line">{{ line }}</li>
+                  </ul>
                   <p v-if="CARD_FOOTNOTES[card.slug]" class="catalogue-footnote">
                     {{ CARD_FOOTNOTES[card.slug] }}
                   </p>
@@ -673,10 +700,12 @@ function sendRequest() {
                       </p>
                       <span class="skeleton skeleton-button" aria-hidden="true" />
                     </template>
-                    <!-- Sold online: the live price, and Buy Now straight to
-                           Stripe's checkout (sign-up first when signed out). -->
+                    <!-- Sold online: the live price, in the same slot and type as
+                           "Price on request", and Buy Now straight to Stripe's
+                           checkout (sign-up first when signed out; the sign-up
+                           page links to log-in with the same return address). -->
                     <template v-else-if="isSelfServe(card.product)">
-                      <p class="product-price">
+                      <p class="product-price product-price-live">
                         <template v-if="prices[card.slug]?.list">
                           {{ prices[card.slug]?.list }}
                           <span class="product-price-fee"
@@ -691,35 +720,19 @@ function sendRequest() {
                       <button
                         v-if="user"
                         type="button"
-                        class="button product-cta"
+                        class="button product-item-cta catalogue-buy"
                         :disabled="buying === card.slug"
                         @click="buyNow(card.product)"
                       >
                         {{ buying === card.slug ? 'Starting checkout…' : 'Buy Now' }}
                       </button>
-                      <RouterLink v-else :to="signupToBuy(card.product)" class="button product-cta">
+                      <RouterLink
+                        v-else
+                        :to="signupToBuy(card.product)"
+                        class="button product-item-cta catalogue-buy"
+                      >
                         Buy Now
                       </RouterLink>
-                      <p class="catalogue-buy-note">
-                        <template v-if="user">Pay by card, then download right away.</template>
-                        <template v-else>
-                          You'll create a free account first, so your copy can be licensed in your
-                          name.
-                          <RouterLink :to="loginToBuy(card.product)"
-                            >Have an account? Log in</RouterLink
-                          >.
-                        </template>
-                      </p>
-                      <p v-if="NEXT_EDITION" class="catalogue-buy-note">
-                        Want the {{ NEXT_EDITION.label }} edition too?
-                        <button
-                          type="button"
-                          class="catalogue-link-button"
-                          @click="requestPrice(card.slug, true)"
-                        >
-                          Request both editions</button
-                        >.
-                      </p>
                     </template>
                     <!-- Not sold online: ticked in the request form below. -->
                     <template v-else>
@@ -829,10 +842,12 @@ function sendRequest() {
                       </p>
                       <span class="skeleton skeleton-button" aria-hidden="true" />
                     </template>
-                    <!-- Sold online: the live price, and Buy Now straight to
-                           Stripe's checkout (sign-up first when signed out). -->
+                    <!-- Sold online: the live price, in the same slot and type as
+                           "Price on request", and Buy Now straight to Stripe's
+                           checkout (sign-up first when signed out; the sign-up
+                           page links to log-in with the same return address). -->
                     <template v-else-if="isSelfServe(card.product)">
-                      <p class="product-price">
+                      <p class="product-price product-price-live">
                         <template v-if="prices[card.slug]?.list">
                           {{ prices[card.slug]?.list }}
                           <span class="product-price-fee"
@@ -847,35 +862,19 @@ function sendRequest() {
                       <button
                         v-if="user"
                         type="button"
-                        class="button product-cta"
+                        class="button product-item-cta catalogue-buy"
                         :disabled="buying === card.slug"
                         @click="buyNow(card.product)"
                       >
                         {{ buying === card.slug ? 'Starting checkout…' : 'Buy Now' }}
                       </button>
-                      <RouterLink v-else :to="signupToBuy(card.product)" class="button product-cta">
+                      <RouterLink
+                        v-else
+                        :to="signupToBuy(card.product)"
+                        class="button product-item-cta catalogue-buy"
+                      >
                         Buy Now
                       </RouterLink>
-                      <p class="catalogue-buy-note">
-                        <template v-if="user">Pay by card, then download right away.</template>
-                        <template v-else>
-                          You'll create a free account first, so your copy can be licensed in your
-                          name.
-                          <RouterLink :to="loginToBuy(card.product)"
-                            >Have an account? Log in</RouterLink
-                          >.
-                        </template>
-                      </p>
-                      <p v-if="NEXT_EDITION" class="catalogue-buy-note">
-                        Want the {{ NEXT_EDITION.label }} edition too?
-                        <button
-                          type="button"
-                          class="catalogue-link-button"
-                          @click="requestPrice(card.slug, true)"
-                        >
-                          Request both editions</button
-                        >.
-                      </p>
                     </template>
                     <!-- Not sold online: ticked in the request form below. -->
                     <template v-else>
@@ -905,107 +904,126 @@ function sendRequest() {
             class="publications-band catalogue-band catalogue-band-request"
             aria-labelledby="request-title"
           >
-            <div class="catalogue-heading">
-              <h2 id="request-title" class="catalogue-title">Request a Price</h2>
-              <p class="catalogue-sublabel">Quoted by email</p>
-            </div>
-            <form class="request-form" novalidate @submit.prevent="sendRequest">
-              <p class="request-intro">
-                Tick what you'd like priced and we'll reply by email with pricing and next steps. No
-                account needed.
-              </p>
-              <fieldset class="request-items">
-                <legend class="request-legend">Items</legend>
-                <label v-for="product in requestable" :key="product.slug" class="request-check">
-                  <input
-                    type="checkbox"
-                    :checked="requested.has(product.slug)"
-                    @change="
-                      toggleRequested(product.slug, ($event.target as HTMLInputElement).checked)
-                    "
-                  />
+            <!-- Held to a readable width and centred in the band, as one
+                 panel on the same paper as the cards. -->
+            <div class="request-panel">
+              <div class="catalogue-heading">
+                <h2 id="request-title" class="catalogue-title">Request a Price</h2>
+                <p class="catalogue-sublabel">Quoted by email</p>
+              </div>
+              <form class="request-form" novalidate @submit.prevent="sendRequest">
+                <p class="request-intro">
+                  Tick what you'd like priced and we'll reply by email with pricing and next steps.
+                  No account needed.
+                </p>
+                <fieldset class="request-items">
+                  <legend class="request-legend">Items</legend>
+                  <label v-for="product in requestable" :key="product.slug" class="request-check">
+                    <input
+                      type="checkbox"
+                      :checked="requested.has(product.slug)"
+                      @change="
+                        toggleRequested(product.slug, ($event.target as HTMLInputElement).checked)
+                      "
+                    />
+                    <span>
+                      <span class="request-check-name">{{ product.name }}</span>
+                      <span class="request-check-meta">{{ tierLine(product) }}</span>
+                    </span>
+                  </label>
+                  <label id="custom-work" class="request-check">
+                    <input
+                      type="checkbox"
+                      :checked="requested.has(CUSTOM_WORK)"
+                      @change="
+                        toggleRequested(CUSTOM_WORK, ($event.target as HTMLInputElement).checked)
+                      "
+                    />
+                    <span>
+                      <span class="request-check-name">Custom work</span>
+                      <span class="request-check-meta"
+                        >Specific country time series and remittance corridors, expert
+                        consultations, advance access up to 72 hours before public release, country
+                        and corridor studies, Global Finance Factsheets, projections and policy
+                        briefs.</span
+                      >
+                    </span>
+                  </label>
+                </fieldset>
+                <label v-if="NEXT_EDITION" class="request-check request-check-edition">
+                  <input v-model="wantsNextEdition" type="checkbox" />
                   <span>
-                    <span class="request-check-name">{{ product.name }}</span>
-                    <span class="request-check-meta">{{ tierLine(product) }}</span>
-                  </span>
-                </label>
-                <label id="custom-work" class="request-check">
-                  <input
-                    type="checkbox"
-                    :checked="requested.has(CUSTOM_WORK)"
-                    @change="
-                      toggleRequested(CUSTOM_WORK, ($event.target as HTMLInputElement).checked)
-                    "
-                  />
-                  <span>
-                    <span class="request-check-name">Custom work</span>
+                    <span class="request-check-name"
+                      >Add the {{ NEXT_EDITION.label }} edition (pre-order)</span
+                    >
                     <span class="request-check-meta"
-                      >Specific country time series and remittance corridors, expert consultations,
-                      advance access up to 72 hours before public release, country and corridor
-                      studies, Global Finance Factsheets, projections and policy briefs.</span
+                      >Delivered on release. Professional items save
+                      {{ SUBSCRIPTION_DISCOUNT_PERCENT }}% on the {{ NEXT_EDITION.label }} edition
+                      when taken with December 2026; Enterprise editions are quoted on
+                      request.</span
                     >
                   </span>
                 </label>
-              </fieldset>
-              <label v-if="NEXT_EDITION" class="request-check request-check-edition">
-                <input v-model="wantsNextEdition" type="checkbox" />
-                <span>
-                  <span class="request-check-name"
-                    >Add the {{ NEXT_EDITION.label }} edition (pre-order)</span
-                  >
-                  <span class="request-check-meta"
-                    >Delivered on release. Both editions together are {{ professionalDiscount }}%
-                    off for Professional items and {{ enterpriseDiscount }}% off for Enterprise
-                    items.</span
-                  >
-                </span>
-              </label>
-              <div class="request-fields">
-                <label>
-                  Full name
-                  <input v-model="form.name" type="text" required autocomplete="name" />
+                <div class="request-fields">
+                  <label>
+                    Full name
+                    <input v-model="form.name" type="text" required autocomplete="name" />
+                  </label>
+                  <label>
+                    Email
+                    <input v-model="form.email" type="email" required autocomplete="email" />
+                  </label>
+                  <label>
+                    Organization
+                    <input
+                      v-model="form.organization"
+                      type="text"
+                      required
+                      autocomplete="organization"
+                    />
+                  </label>
+                  <label>
+                    Country
+                    <CountryInput v-model="form.country" required />
+                  </label>
+                  <label v-if="hasEnterpriseRequest">
+                    Named users (up to 10)
+                    <input
+                      v-model="form.users"
+                      type="number"
+                      min="1"
+                      max="10"
+                      inputmode="numeric"
+                    />
+                  </label>
+                </div>
+                <label class="request-notes">
+                  Anything else (optional)
+                  <textarea v-model="form.notes" rows="3" />
                 </label>
-                <label>
-                  Email
-                  <input v-model="form.email" type="email" required autocomplete="email" />
-                </label>
-                <label>
-                  Organization
-                  <input
-                    v-model="form.organization"
-                    type="text"
-                    required
-                    autocomplete="organization"
-                  />
-                </label>
-                <label>
-                  Country
-                  <input v-model="form.country" type="text" required autocomplete="country-name" />
-                </label>
-                <label v-if="hasEnterpriseRequest">
-                  Named users (up to 10)
-                  <input v-model="form.users" type="number" min="1" max="10" inputmode="numeric" />
-                </label>
-              </div>
-              <label class="request-notes">
-                Anything else (optional)
-                <textarea v-model="form.notes" rows="3" />
-              </label>
-              <p v-if="requestError" class="form-error" role="alert">{{ requestError }}</p>
-              <button type="submit" class="button product-cta">Send Request</button>
-              <p class="request-hint">
-                Opens your email app with the request filled in, addressed to {{ CONTACT_EMAIL }}.
-              </p>
-              <p v-if="requestOpened" class="checkout-notice" role="status">
-                Once you've sent the email, we'll reply with next steps. If your email app didn't
-                open, write to <a :href="requestMailto">{{ CONTACT_EMAIL }}</a
-                >.
-              </p>
-            </form>
+                <p v-if="requestError" class="form-error" role="alert">{{ requestError }}</p>
+                <!-- The hint on the left, the button on the right, like a card's
+                   foot. -->
+                <div class="request-submit">
+                  <p class="request-hint">
+                    Opens your email app with the request filled in, addressed to
+                    {{ CONTACT_EMAIL }}.
+                  </p>
+                  <button type="submit" class="button product-cta">Send Request</button>
+                </div>
+                <p v-if="requestOpened" class="checkout-notice" role="status">
+                  Once you've sent the email, we'll reply with next steps. If your email app didn't
+                  open, write to <a :href="requestMailto">{{ CONTACT_EMAIL }}</a
+                  >.
+                </p>
+              </form>
+            </div>
           </section>
 
-          <!-- The free Open Access report, at the foot of the page. -->
+          <!-- The free Open Access report, at the foot of the page, while the
+               site offers it (SHOW_OPEN_ACCESS in lib/openAccess.ts). -->
           <section
+            v-if="SHOW_OPEN_ACCESS"
             id="open-access"
             class="publications-band catalogue-band catalogue-band-open"
             aria-labelledby="open-access-title"
@@ -1056,7 +1074,9 @@ function sendRequest() {
 
           <div class="publications-band publications-notes">
             <div class="publications-smallprint">
-              <p>Open Access: citation required when quoting from the report or data.</p>
+              <p v-if="SHOW_OPEN_ACCESS">
+                Open Access: citation required when quoting from the report or data.
+              </p>
               <p>
                 <a href="https://nexteraglobal.io/" target="_blank" rel="noopener"
                   >Nextera Global Association</a
@@ -1533,16 +1553,21 @@ section {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (max-width: 1000px) {
-  .catalogue-grid-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
+/* Three across while each card has room for its name and user line on
+   a line or two; below that, one column, held to a card's readable
+   width and centred (two across would leave the third card alone on
+   its row). The bundles follow, so both rows keep one card width. */
+@media (max-width: 1100px) {
   .catalogue-grid-products,
   .catalogue-grid-bundles {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 40rem);
+    justify-content: center;
+  }
+  /* The row's heading lines up with its centred cards. */
+  .catalogue-band-products .catalogue-heading,
+  .catalogue-band-bundles .catalogue-heading {
+    max-width: 40rem;
+    margin-inline: auto;
   }
 }
 
@@ -1560,9 +1585,11 @@ section {
   scroll-margin-top: 1rem;
 }
 
-/* The Enterprise-only matrix, marked in the accent. */
-.catalogue-card-exclusive {
-  border-top-color: var(--color-terracotta);
+/* The flagship, the Pro report: an accent border all the way round, on
+   the same paper as its neighbours, so it leads the row without looking
+   like a different kind of card. */
+.catalogue-card-flagship {
+  border-color: var(--color-terracotta);
 }
 
 .product-item-skeleton {
@@ -1580,23 +1607,84 @@ section {
 
 /* What a bundle includes, one item a line. */
 .catalogue-includes {
-  margin: 0.25rem 0 0;
-  padding-left: 1.1rem;
-  color: var(--color-text-soft);
-  font-size: 0.92rem;
-  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.25rem;
+  padding: 0;
+  list-style: none;
 }
 
-/* Price, then the button and any note, at the card's foot under a fine
-   rule. */
+/* A check before each line, in the accent. */
+.catalogue-includes li {
+  position: relative;
+  margin: 0;
+  padding-left: 1.5rem;
+  color: var(--color-text-soft);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.catalogue-includes li::before {
+  content: '';
+  position: absolute;
+  top: 0.3em;
+  left: 0.15rem;
+  width: 0.35rem;
+  height: 0.65rem;
+  border: solid var(--color-terracotta);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* The card's foot, pinned to the bottom so every card in a row ends
+   level: the price (or "Price on request") centred and large, then the
+   button across the card's full width. */
 .catalogue-actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
+  align-items: stretch;
+  gap: 0.9rem;
   margin-top: auto;
-  padding-top: 1rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--rule-soft);
+  text-align: center;
+}
+
+/* Every card's price slot is built the same - one price line, one
+   sub-line, same type and size whether it's a figure or "Price on
+   request" - and neither line wraps, so the feet of a row line up at
+   every width. */
+.catalogue-actions .product-price,
+.catalogue-actions .product-price-live,
+.catalogue-actions .product-price-request {
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.catalogue-actions .product-price-fee {
+  white-space: nowrap;
+}
+
+.catalogue-actions .product-cta,
+.catalogue-actions .product-item-cta,
+.catalogue-actions .skeleton-button {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.catalogue-actions .product-text-link {
+  align-self: center;
+}
+
+.catalogue-actions .skeleton {
+  align-self: center;
 }
 
 .catalogue-actions .product-price {
@@ -1610,32 +1698,56 @@ section {
   margin-top: 0;
 }
 
-.catalogue-actions .product-cta {
-  min-width: 12rem;
+/* Buy Now: the same size and shape as Request a Price, filled in the
+   accent as the one item bought on the spot. */
+.catalogue-buy {
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+  color: var(--color-on-accent);
 }
 
-.catalogue-buy-note {
-  margin: 0;
-  color: var(--color-moss);
-  font-size: 0.85rem;
-  line-height: 1.5;
+.catalogue-buy:hover,
+.catalogue-buy:focus-visible {
+  border-color: var(--color-terracotta-deep);
+  background: var(--color-terracotta-deep);
+  color: var(--color-on-accent);
 }
 
-/* A link-looking button inside a note ("Request both editions"). */
-.catalogue-link-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-indigo);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
+button.catalogue-buy {
   cursor: pointer;
 }
 
 /* The request form, held to a readable width. */
+.request-panel {
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
 .request-form {
-  max-width: 52rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--rule-strong);
+  background: var(--color-paper);
+}
+
+/* Send Request at the form's foot, right, with its hint beside it. */
+.request-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.request-submit .product-cta {
+  margin-top: 0;
+}
+
+.request-submit .request-hint {
+  flex: 1 1 18rem;
+  margin: 0;
 }
 
 .request-intro {
@@ -1671,12 +1783,53 @@ section {
   cursor: pointer;
 }
 
+/* The site's own checkbox, drawn on the real input (so the keyboard,
+   screen readers and the form all work as normal): a square in the
+   site's rule colour, filled in the accent with a tick when ticked. */
 .request-check input {
+  appearance: none;
+  display: grid;
+  place-content: center;
   flex-shrink: 0;
-  width: 1.05rem;
-  height: 1.05rem;
-  margin: 0.2rem 0 0;
-  accent-color: var(--color-terracotta);
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.15rem 0 0;
+  border: 1px solid color-mix(in srgb, var(--color-moss) 60%, var(--color-paper));
+  border-radius: 0;
+  background: var(--color-paper);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.request-check input::before {
+  content: '';
+  width: 0.3rem;
+  height: 0.6rem;
+  margin-top: -0.12rem;
+  border: solid var(--color-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+
+.request-check input:checked {
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+}
+
+.request-check input:checked::before {
+  transform: rotate(45deg) scale(1);
+}
+
+.request-check:hover input:not(:checked) {
+  border-color: var(--color-terracotta);
+}
+
+.request-check input:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
 }
 
 .request-check > span {
@@ -1708,27 +1861,57 @@ section {
   scroll-margin-top: 1rem;
 }
 
+/* Name and email, then organization and country: two by two, one
+   column on phones. */
 .request-fields {
+  /* The country picker's field takes the same tint as the others. */
+  --field-bg: color-mix(in srgb, var(--color-ink) 3%, var(--color-paper));
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem 1.25rem;
 }
 
+/* Labels and fields as on the sign-up page: a moss label over a square
+   field with a fine rule, the accent ring on focus. The field sits a
+   shade darker than the panel's paper so it reads as a place to type. */
 .request-fields label,
 .request-notes {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
+  color: var(--color-moss);
   font-size: 0.9rem;
 }
 
 .request-fields input,
 .request-notes textarea {
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--rule-strong);
-  background: var(--color-surface);
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-ink) 3%, var(--color-paper));
   color: var(--color-ink);
   font: inherit;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.request-fields input:hover,
+.request-notes textarea:hover {
+  border-color: var(--rule-strong);
+}
+
+.request-fields input:focus-visible,
+.request-notes textarea:focus-visible {
+  border-color: var(--color-terracotta);
+  background: var(--color-paper);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-terracotta);
+}
+
+.request-notes textarea {
+  min-height: 6rem;
+  resize: vertical;
 }
 
 .request-notes {
@@ -2032,13 +2215,27 @@ button.product-item-cta:disabled {
     padding: 1.25rem;
   }
 
-  /* The one loud action across the card's full width. */
-  .catalogue-actions .product-cta,
-  .catalogue-actions .skeleton-button,
+  /* On a phone the form's foot stacks: Send Request across the full
+     width, its hint under it. */
+  .request-submit {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .request-form .product-cta,
   .open-access-body .product-cta {
     width: 100%;
     min-width: 0;
+    text-align: center;
+  }
+
+  .request-submit .request-hint {
+    flex: none;
+    order: 1;
+  }
+
+  .request-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* The jump links spread across the width, on one line. */

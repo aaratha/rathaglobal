@@ -27,6 +27,12 @@ export function isCurrentEditionOnly(editions: string[]) {
   return editions.length === 1 && editions[0] === CURRENT_EDITION_ID
 }
 
+// The subscription: a Professional item taken for the December 2026 and
+// June 2027 editions together saves this much on the June 2027 edition's
+// price (Terms v1.1, 4.3 and Schedule 1). Enterprise editions are quoted on
+// request. A rate, not a price.
+export const SUBSCRIPTION_DISCOUNT_PERCENT = 33
+
 export function editionLabel(id: string) {
   const edition = EDITIONS.find((e) => e.id === id)
   if (!edition) return id
@@ -46,9 +52,6 @@ export interface TierInfo {
   // Publications column and in the cart). Otherwise every item covers all
   // of them.
   chooseEditions?: boolean
-  // Taking both editions at once: this much off the total for both. A
-  // rate, not a price.
-  bothEditionsDiscountPercent?: number
 }
 
 export const TIERS: TierInfo[] = [
@@ -66,7 +69,6 @@ export const TIERS: TierInfo[] = [
     sublabel: '1 named user · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
     chooseEditions: true,
-    bothEditionsDiscountPercent: 20,
   },
   {
     tier: 'enterprise',
@@ -75,6 +77,5 @@ export const TIERS: TierInfo[] = [
     sublabel: 'Up to 10 named users · December 2026 and June 2027 editions',
     editions: ['2026-12', '2027-06'],
     chooseEditions: true,
-    bothEditionsDiscountPercent: 33,
   },
 ]

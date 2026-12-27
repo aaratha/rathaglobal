@@ -432,6 +432,46 @@ async function matrixDownload(
   return zipResponse(zipBytes, `${baseName}.zip`)
 }
 
+// The cover page and the footer are drawn in pdf-lib's standard fonts,
+// which only have the Windows-1252 characters: asked to draw anything else
+// (Paweł, Şebnem, a name in Cyrillic or Chinese) pdf-lib throws, and the
+// whole download fails. So a name is made printable first: a letter the
+// font lacks is replaced by its plain form when it has one (ł -> l,
+// ş -> s), and dropped otherwise. What that leaves can be nothing at all,
+// which is for the caller to notice (see printedLicensee below).
+const PLAIN_LETTERS: Record<string, string> = {
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  ı: 'i',
+  ħ: 'h',
+  Ħ: 'H',
+  ŧ: 't',
+  Ŧ: 'T',
+}
+
+function printable(text: string, font: PDFFont) {
+  const fits = (s: string) => {
+    try {
+      font.encodeText(s)
+      return true
+    } catch {
+      return false
+    }
+  }
+  let out = ''
+  for (const ch of text.normalize('NFC')) {
+    if (fits(ch)) {
+      out += ch
+      continue
+    }
+    const plain = PLAIN_LETTERS[ch] ?? ch.normalize('NFD').replace(/\p{M}/gu, '')
+    if (plain && [...plain].every(fits)) out += plain
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
 function fitSize(text: string, font: PDFFont, maxWidth: number, startSize: number, minSize = 6) {
   let size = startSize
   while (size > minSize && font.widthOfTextAtSize(text, size) > maxWidth) {
@@ -601,9 +641,6 @@ Deno.serve(async (req) => {
 
     const licensee = profile?.full_name || user.email || 'Licensed user'
     const now = new Date()
-    const stampLine = licenseNumber
-      ? `Licensed to ${licensee} - License ${licenseNumber} - Not for redistribution`
-      : `Licensed to ${licensee} - Not for redistribution`
 
     if (!fileName.toLowerCase().endsWith('.pdf')) {
       const zip = new JSZip()
@@ -628,11 +665,23 @@ Deno.serve(async (req) => {
     }
 
     const pdfDoc = await PDFDocument.load(fileBytes)
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+
+    // The name as the PDF's fonts can draw it (see printable above). A name
+    // with nothing left - one written wholly in another script - is
+    // replaced by the email address, which still identifies the licensee.
+    const printedLicensee =
+      [licensee, user.email]
+        .map((text) => printable(text ?? '', font))
+        .find((text) => text.length >= 2) ?? 'Licensed user'
+    const stampLine = licenseNumber
+      ? `Licensed to ${printedLicensee} - License ${licenseNumber} - Not for redistribution`
+      : `Licensed to ${printedLicensee} - Not for redistribution`
 
     const notice =
       product.tier === 'open'
         ? openAccessNotice()
-        : proNotice({ licensee, tier: product.tier, licenseNumber, date: now })
+        : proNotice({ licensee: printedLicensee, tier: product.tier, licenseNumber, date: now })
     const coverPageCount = await prependCoverPages(pdfDoc, notice)
 
     // Runs over every page, cover pages included - the cover page already
@@ -644,7 +693,6 @@ Deno.serve(async (req) => {
     // (see SOURCE_FOOTER_COVER above), so the personalized line replaces
     // it rather than sitting awkwardly alongside it; the source file's
     // own page number, further right, is left alone.
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
     const pages = pdfDoc.getPages()
     const footerMaxWidth = PAGE_WIDTH - MARGIN - SOURCE_FOOTER_COVER.x
     pages.forEach((page, index) => {
