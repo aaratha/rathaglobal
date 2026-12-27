@@ -169,6 +169,13 @@ const checkoutNotice = ref<'success' | 'cancelled' | null>(
 // twice.
 const pendingBuySlug = typeof route.query.buy === 'string' ? route.query.buy : null
 
+// Coming back with ?buy= (signed in by now), the page itself isn't shown:
+// only "Taking you to checkout…" until Stripe's page opens, so nobody sees
+// the catalogue appear and wonders whether to click Buy Now again. Back
+// to the normal page if it turns out there's no checkout to start (signed
+// out, already owned, or an error, which then shows at the top).
+const startingCheckout = ref(Boolean(pendingBuySlug))
+
 // ?add=<slug> came from links made when the page had a cart (the home
 // banner's old Buy button). There's no cart now, so it's only stripped;
 // the hash those links carry still lands on the right card.
@@ -203,6 +210,16 @@ onMounted(async () => {
   // otherwise look signed out for a moment, lose their ?buy= and see no
   // Owned tags.
   await ready
+
+  // ?buy=: checkout starts now, without waiting for the catalogue or the
+  // live prices below (create-checkout-session checks the item itself).
+  if (pendingBuySlug && user.value) {
+    void buyNow({ slug: pendingBuySlug }).then((leaving) => {
+      if (!leaving) startingCheckout.value = false
+    })
+  } else {
+    startingCheckout.value = false
+  }
 
   // The list, what's in each bundle, and what this visitor owns, all at
   // once.
@@ -252,15 +269,6 @@ onMounted(async () => {
     }),
   )
   pricesLoading.value = false
-
-  if (pendingBuySlug && user.value) {
-    const product = products.value.find((p) => p.slug === pendingBuySlug)
-    if (product && isOwned(product.id)) {
-      buyNotice.value = `You already own ${product.name}.`
-    } else if (product && isSelfServe(product)) {
-      await buyNow(product)
-    }
-  }
 })
 
 // Could have a live price on the way: professional, priced in Stripe, not
@@ -302,7 +310,9 @@ function isOwned(productId: string) {
 // The download is personalized to the buyer's full name, so anyone with an
 // incomplete profile is sent to fill it in first and brought back here.
 // create-checkout-session refuses them too, as a backstop.
-async function buyNow(product: Product) {
+// True when it's leaving the page (for Stripe, or the complete-profile
+// detour), false when it stayed with a notice or an error.
+async function buyNow(product: Pick<Product, 'slug'>): Promise<boolean> {
   buyError.value = ''
   // Signed out with pay-first on: Stripe asks for the email and license
   // name, so there's no profile to check here.
@@ -310,7 +320,7 @@ async function buyNow(product: Product) {
   if (!guest) await ensureProfileLoaded()
   if (!guest && !isProfileComplete()) {
     router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
-    return
+    return true
   }
 
   buying.value = product.slug
@@ -327,14 +337,19 @@ async function buyNow(product: Product) {
     buying.value = null
     if (body?.code === 'profile_incomplete') {
       router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
-      return
+      return true
+    }
+    if (body?.code === 'already_owned') {
+      buyNotice.value = body.error ?? 'You already own this.'
+      return false
     }
     buyError.value =
       body?.error ||
       "We couldn't start checkout. Please try again, or email contact@rathaglobal.com."
-    return
+    return false
   }
   goToCheckout(data.url)
+  return true
 }
 
 interface Card {
@@ -448,6 +463,13 @@ function requestPrice(slug: string, nextEdition = false) {
   goTo('request')
 }
 
+// An item sold online is bought with Buy Now; in the form it's only for
+// what Buy Now doesn't cover: several licenses, or paying by invoice. The
+// box shows that as its sub-line; the email names it in full.
+function requestName(product: Product) {
+  return isSelfServe(product) ? `${product.name}: multiple licenses or invoice` : product.name
+}
+
 const requestedProducts = computed(() =>
   requestable.value.filter((p) => requested.value.has(p.slug)),
 )
@@ -476,7 +498,7 @@ const requestMailto = computed(() => {
     wantsNextEdition.value && NEXT_EDITION
       ? `December 2026 and ${NEXT_EDITION.label} editions`
       : 'December 2026 edition'
-  const items = requestedProducts.value.map((p) => `- ${p.name} (${editions})`)
+  const items = requestedProducts.value.map((p) => `- ${requestName(p)} (${editions})`)
   if (requested.value.has(CUSTOM_WORK)) items.push('- Custom work')
   const lines = [
     'Hello Ratha Global,',
@@ -492,7 +514,7 @@ const requestMailto = computed(() => {
   if (hasEnterpriseRequest.value && f.users) lines.push(`Named users: ${f.users}`)
   if (f.notes.trim()) lines.push('', f.notes.trim())
   lines.push('', 'Thank you,', f.name)
-  const names = requestedProducts.value.map((p) => p.name)
+  const names = requestedProducts.value.map(requestName)
   if (requested.value.has(CUSTOM_WORK)) names.push('Custom work')
   const subject = `Price request: ${names.join(', ')}`
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
@@ -511,8 +533,37 @@ function sendRequest() {
 
 <template>
   <main class="page-content">
-    <section aria-labelledby="publications-title">
+    <section v-if="startingCheckout" class="checkout-starting" aria-labelledby="starting-title">
+      <span class="checkout-starting-spinner" aria-hidden="true" />
+      <h1 id="starting-title" class="checkout-starting-title" role="status">
+        Taking you to checkout…
+      </h1>
+      <p class="checkout-starting-note">
+        Stripe's secure payment page opens in a moment. Please keep this tab open.
+      </p>
+    </section>
+    <section v-else aria-labelledby="publications-title">
       <div class="content-container">
+        <!-- Checkout notices: at the very top, the first thing seen on
+             coming back from Stripe. -->
+        <div
+          v-if="checkoutNotice || buyNotice || buying || buyError"
+          class="publications-band publications-notices"
+        >
+          <p v-if="checkoutNotice === 'success'" class="checkout-notice">
+            Payment received. It can take a minute to show as owned; your purchase will be in
+            <RouterLink to="/account/owned">Your Products</RouterLink>.
+          </p>
+          <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
+            Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
+          </p>
+          <p v-if="buyNotice" class="checkout-notice">
+            {{ buyNotice }}
+            <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
+          </p>
+          <p v-if="buying" class="checkout-notice" role="status">Taking you to secure checkout…</p>
+          <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
+        </div>
         <div class="publications-band publications-head">
           <div class="products-header">
             <div>
@@ -597,20 +648,6 @@ function sendRequest() {
             </aside>
           </div>
         </div>
-
-        <p v-if="checkoutNotice === 'success'" class="checkout-notice">
-          Payment received. It can take a minute to show as owned; your purchase will be in
-          <RouterLink to="/account/owned">Your Products</RouterLink>.
-        </p>
-        <p v-else-if="checkoutNotice === 'cancelled'" class="checkout-notice">
-          Checkout cancelled. You haven't been charged, and you can buy whenever you're ready.
-        </p>
-        <p v-if="buyNotice" class="checkout-notice">
-          {{ buyNotice }}
-          <RouterLink to="/account/owned">Open it in Your Products</RouterLink>.
-        </p>
-        <p v-if="buying" class="checkout-notice" role="status">Taking you to secure checkout…</p>
-        <p v-if="buyError" class="form-error" role="alert">{{ buyError }}</p>
 
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <template v-else>
@@ -936,7 +973,9 @@ function sendRequest() {
                     />
                     <span>
                       <span class="request-check-name">{{ product.name }}</span>
-                      <span class="request-check-meta">{{ tierLine(product) }}</span>
+                      <span class="request-check-meta">{{
+                        isSelfServe(product) ? 'Multiple licenses or invoice' : tierLine(product)
+                      }}</span>
                     </span>
                   </label>
                   <label id="custom-work" class="request-check">
@@ -1181,6 +1220,65 @@ section {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: 0 var(--board-inset);
+}
+
+/* Coming back from sign-up with a purchase to finish: only this, centred,
+   until Stripe's page opens. */
+.checkout-starting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 60vh;
+  padding: 4rem 1.5rem;
+  text-align: center;
+}
+
+.checkout-starting-title {
+  margin: 0;
+  color: var(--color-indigo);
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.checkout-starting-note {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--color-moss);
+}
+
+.checkout-starting-spinner {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--rule);
+  border-top-color: var(--color-terracotta);
+  border-radius: 50%;
+  animation: checkout-starting-spin 0.8s linear infinite;
+}
+
+@keyframes checkout-starting-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-starting-spinner {
+    animation: none;
+  }
+}
+
+/* Lined up with the page text below; the head's own top space follows. */
+.publications-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+}
+
+.publications-notices > * {
+  margin: 0;
 }
 
 .publications-head {
