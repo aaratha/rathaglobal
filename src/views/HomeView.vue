@@ -21,12 +21,10 @@ const SHOW_HERO_COVER = false
 // Dark themes always use the page colour, as their primary is light.
 const HERO_CARD: 'paper' | 'indigo' = 'indigo'
 
-// Publications with the Pro report put in the cart (?add=, see
-// PublicationsView) and scrolled to the Professional column.
+// Publications, at the Pro report's card: its price and Buy Now button.
 const BUY_REPORT_LINK = {
   path: '/publications',
-  query: { add: 'grr-report' },
-  hash: '#professional',
+  hash: '#grr-report',
 }
 
 // The first highlight: the report's headline numbers, as the December 16

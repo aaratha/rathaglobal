@@ -135,16 +135,14 @@ const router = createRouter({
         requiresAuth: true,
       },
     },
-    // Public: anyone can fill a cart and request access; checking out the
-    // Buy now part asks them to sign in (CartView).
+    // The cart is gone: the Pro report is bought straight from its card on
+    // Publications, and everything else is requested from the form at the
+    // foot of that page. Old cart links (and the cancel_url of a checkout
+    // started from the cart) land on that form, query kept for
+    // ?checkout=cancelled.
     {
       path: '/cart',
-      component: () => import('../views/CartView.vue'),
-      meta: {
-        title: 'Your cart | Ratha Global',
-        description: 'Reports and data you have picked from Ratha Global.',
-        noindex: true,
-      },
+      redirect: (to) => ({ path: '/publications', query: to.query, hash: '#request' }),
     },
     {
       path: '/products',
