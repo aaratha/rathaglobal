@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { supabase } from '../lib/supabase'
 import { safeRedirect } from '../lib/safeRedirect'
+import { announceSignIn } from '../lib/signedInNotice'
 
 // Where every sign-in, sign-up and change-email link in Supabase's emails
 // lands (supabase/templates/): www.rathaglobal.com/auth/confirm, not a
@@ -61,11 +62,14 @@ onMounted(async () => {
     return
   }
 
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
   if (error) {
     state.value = 'failed'
     return
   }
+  // "You're now signed in", except on the way to Stripe (a Buy Now's
+  // ?buy=), where they leave the site straight away.
+  if (!next.startsWith('/publications?buy=')) announceSignIn(data.user?.email ?? null)
   // replace: Back shouldn't return to a spent link.
   router.replace(next)
 })

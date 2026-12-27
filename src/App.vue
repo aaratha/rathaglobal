@@ -9,6 +9,7 @@ import EventBanner from './components/event-banner.vue'
 import BackToTop from './components/back-to-top.vue'
 import ImageLightbox from './components/image-lightbox.vue'
 import ThemeNotice from './components/theme-notice.vue'
+import SignedInNotice from './components/signed-in-notice.vue'
 
 // Development only: never part of a production build.
 const DevThemePicker = import.meta.env.DEV
@@ -327,6 +328,7 @@ onUnmounted(() => {
     <BackToTop />
     <ImageLightbox />
     <ThemeNotice />
+    <SignedInNotice />
     <DevThemePicker v-if="DevThemePicker" />
   </div>
 </template>
