@@ -39,3 +39,8 @@ Notes:
   settings (Authentication > Emails > SMTP Settings), not in these files.
 - For deliverability, keep auth emails to the one action link: no tracking,
   no link shorteners and no promotional content.
+- No "copy this address" fallback showing the link as text. Brevo rewrites
+  every link to its own tracking address (r.mail.rathaglobal.com), so the
+  text and the real link differ, which Outlook scores as phishing: the
+  sign-in email went to junk with a spam score of 5 because of it. The
+  button is the only link.
