@@ -16,6 +16,10 @@ export interface LivePrice {
   amount: number | null
   listAmount: number | null
   currency: string | null
+  // Pay-first checkout: whether this can be paid for without signing in
+  // first (the GUEST_CHECKOUT Edge Function secret, which product-price
+  // passes on). false means Buy Now goes to sign-up first.
+  guestCheckout: boolean
 }
 
 // null for anything not sold online (product-price answers with no price).
@@ -29,6 +33,7 @@ export async function fetchLivePrice(slug: string): Promise<LivePrice | null> {
     amount: typeof data.amount === 'number' ? data.amount : null,
     listAmount: typeof data.list_amount === 'number' ? data.list_amount : null,
     currency: data.currency ?? null,
+    guestCheckout: data.guest_checkout === true,
   }
 }
 

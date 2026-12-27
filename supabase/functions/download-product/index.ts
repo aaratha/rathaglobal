@@ -103,6 +103,54 @@ const SOURCE_FOOTER_COVER = { x: 40, y: 30, width: 500, height: 22 }
 
 const MATRIX_SLUG = 'bilateral-remittance-matrix'
 
+// Pay-first checkout (see create-checkout-session): the same two values as
+// checkout-status. The app_metadata key stripe-webhook sets on an account
+// a guest payment created, and how long after the payment the Checkout
+// Session id alone still gets the download.
+const CREATED_BY_CHECKOUT = 'created_by_checkout'
+const GUEST_DOWNLOAD_HOURS = 24
+
+// Who a guest's download is stamped for: someone who paid without signing
+// in, on the thank-you page, with only the Checkout Session id from
+// Stripe's return URL. null unless all of this holds: that payment bought
+// this product, less than GUEST_DOWNLOAD_HOURS ago, the account the
+// purchase is on was created by that same payment, and nobody has signed
+// in to that account yet. So the id gets exactly the file its holder paid
+// for, stamped with the name they gave Stripe (nobody can have changed
+// the profile since), and never anything from an account that existed
+// before (its owner signs in instead). After the window, or once the
+// account has been signed in to, the buyer signs in too.
+async function guestLicense(
+  checkoutSessionId: string,
+  productId: string,
+): Promise<{ licensee: string; email: string | null; licenseNumber: string | null } | null> {
+  const admin = createClient(supabaseUrl, supabaseServiceRoleKey)
+  const { data: purchase } = await admin
+    .from('purchases')
+    .select('user_id, license_number, purchased_at')
+    .eq('stripe_checkout_session_id', checkoutSessionId)
+    .eq('product_id', productId)
+    .maybeSingle()
+  if (!purchase?.user_id) return null
+  if (Date.now() - Date.parse(purchase.purchased_at) >= GUEST_DOWNLOAD_HOURS * 3_600_000) return null
+
+  const { data: userData } = await admin.auth.admin.getUserById(purchase.user_id)
+  const user = userData?.user
+  if (!user || user.app_metadata?.[CREATED_BY_CHECKOUT] !== checkoutSessionId) return null
+  if (user.last_sign_in_at) return null
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('full_name')
+    .eq('id', user.id)
+    .maybeSingle()
+  return {
+    licensee: profile?.full_name?.trim() || user.email || 'Licensed user',
+    email: user.email ?? null,
+    licenseNumber: purchase.license_number ?? null,
+  }
+}
+
 // Sent as application/octet-stream, not application/zip: supabase-js's
 // functions.invoke (2.119.0) only returns a Blob for octet-stream and
 // PDF responses and reads anything else as text, which corrupts a zip's
@@ -432,6 +480,46 @@ async function matrixDownload(
   return zipResponse(zipBytes, `${baseName}.zip`)
 }
 
+// The cover page and the footer are drawn in pdf-lib's standard fonts,
+// which only have the Windows-1252 characters: asked to draw anything else
+// (Paweł, Şebnem, a name in Cyrillic or Chinese) pdf-lib throws, and the
+// whole download fails. So a name is made printable first: a letter the
+// font lacks is replaced by its plain form when it has one (ł -> l,
+// ş -> s), and dropped otherwise. What that leaves can be nothing at all,
+// which is for the caller to notice (see printedLicensee below).
+const PLAIN_LETTERS: Record<string, string> = {
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  ı: 'i',
+  ħ: 'h',
+  Ħ: 'H',
+  ŧ: 't',
+  Ŧ: 'T',
+}
+
+function printable(text: string, font: PDFFont) {
+  const fits = (s: string) => {
+    try {
+      font.encodeText(s)
+      return true
+    } catch {
+      return false
+    }
+  }
+  let out = ''
+  for (const ch of text.normalize('NFC')) {
+    if (fits(ch)) {
+      out += ch
+      continue
+    }
+    const plain = PLAIN_LETTERS[ch] ?? ch.normalize('NFD').replace(/\p{M}/gu, '')
+    if (plain && [...plain].every(fits)) out += plain
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
 function fitSize(text: string, font: PDFFont, maxWidth: number, startSize: number, minSize = 6) {
   let size = startSize
   while (size > minSize && font.widthOfTextAtSize(text, size) > maxWidth) {
@@ -556,13 +644,15 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     })
 
-    const { data: userData, error: userError } = await supabase.auth.getUser()
-    if (userError || !userData.user) {
+    // null = not signed in. That's only ever served on the strength of a
+    // Checkout Session id (guestLicense above).
+    const { data: userData } = await supabase.auth.getUser()
+    const user = userData?.user ?? null
+
+    const { slug, checkout_session_id: checkoutSessionId } = await req.json()
+    if (!user && (typeof checkoutSessionId !== 'string' || !checkoutSessionId.startsWith('cs_'))) {
       return jsonResponse({ error: 'Not signed in.' }, 401)
     }
-    const user = userData.user
-
-    const { slug } = await req.json()
     if (typeof slug !== 'string' || !slug) {
       return jsonResponse({ error: 'Missing slug.' }, 400)
     }
@@ -575,16 +665,31 @@ Deno.serve(async (req) => {
     if (productError || !product) {
       return jsonResponse({ error: 'Product not found.' }, 404)
     }
-    const ownFiles = await licenseFilesDownload(supabase, user, product, slug)
-    if (ownFiles) return ownFiles
-    if (slug === MATRIX_SLUG) {
-      return await matrixDownload(supabase, user, product)
+    let guest: Awaited<ReturnType<typeof guestLicense>> = null
+    if (user) {
+      const ownFiles = await licenseFilesDownload(supabase, user, product, slug)
+      if (ownFiles) return ownFiles
+      if (slug === MATRIX_SLUG) {
+        return await matrixDownload(supabase, user, product)
+      }
+    } else {
+      guest = await guestLicense(checkoutSessionId, product.id)
+      if (!guest) {
+        return jsonResponse(
+          { error: 'Sign in to download this product.', code: 'sign_in_required' },
+          401,
+        )
+      }
     }
     if (!product.storage_path) {
       return jsonResponse({ error: 'Nothing to download for this product.' }, 404)
     }
 
-    const { data: fileBlob, error: downloadError } = await supabase.storage
+    // As the caller, so RLS decides - except for a guest, who has no
+    // session for RLS to match: guestLicense above was their access check,
+    // and the file is read with the service role.
+    const reader = user ? supabase : createClient(supabaseUrl, supabaseServiceRoleKey)
+    const { data: fileBlob, error: downloadError } = await reader.storage
       .from('product-files')
       .download(product.storage_path)
     if (downloadError || !fileBlob) {
@@ -594,16 +699,20 @@ Deno.serve(async (req) => {
     const fileName = product.storage_path.split('/').pop() ?? `${slug}.pdf`
     const fileBytes = new Uint8Array(await fileBlob.arrayBuffer())
 
-    const [{ data: profile }, { data: licenseNumber }] = await Promise.all([
-      supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-      supabase.rpc('license_number_for', { p_user: user.id, p_product_id: product.id }),
-    ])
-
-    const licensee = profile?.full_name || user.email || 'Licensed user'
+    let licensee: string
+    let licenseNumber: string | null
+    if (user) {
+      const [{ data: profile }, { data: number }] = await Promise.all([
+        supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+        supabase.rpc('license_number_for', { p_user: user.id, p_product_id: product.id }),
+      ])
+      licensee = profile?.full_name || user.email || 'Licensed user'
+      licenseNumber = number ?? null
+    } else {
+      licensee = guest!.licensee
+      licenseNumber = guest!.licenseNumber
+    }
     const now = new Date()
-    const stampLine = licenseNumber
-      ? `Licensed to ${licensee} - License ${licenseNumber} - Not for redistribution`
-      : `Licensed to ${licensee} - Not for redistribution`
 
     if (!fileName.toLowerCase().endsWith('.pdf')) {
       const zip = new JSZip()
@@ -628,11 +737,23 @@ Deno.serve(async (req) => {
     }
 
     const pdfDoc = await PDFDocument.load(fileBytes)
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+
+    // The name as the PDF's fonts can draw it (see printable above). A name
+    // with nothing left - one written wholly in another script - is
+    // replaced by the email address, which still identifies the licensee.
+    const printedLicensee =
+      [licensee, user ? user.email : guest?.email]
+        .map((text) => printable(text ?? '', font))
+        .find((text) => text.length >= 2) ?? 'Licensed user'
+    const stampLine = licenseNumber
+      ? `Licensed to ${printedLicensee} - License ${licenseNumber} - Not for redistribution`
+      : `Licensed to ${printedLicensee} - Not for redistribution`
 
     const notice =
       product.tier === 'open'
         ? openAccessNotice()
-        : proNotice({ licensee, tier: product.tier, licenseNumber, date: now })
+        : proNotice({ licensee: printedLicensee, tier: product.tier, licenseNumber, date: now })
     const coverPageCount = await prependCoverPages(pdfDoc, notice)
 
     // Runs over every page, cover pages included - the cover page already
@@ -644,7 +765,6 @@ Deno.serve(async (req) => {
     // (see SOURCE_FOOTER_COVER above), so the personalized line replaces
     // it rather than sitting awkwardly alongside it; the source file's
     // own page number, further right, is left alone.
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
     const pages = pdfDoc.getPages()
     const footerMaxWidth = PAGE_WIDTH - MARGIN - SOURCE_FOOTER_COVER.x
     pages.forEach((page, index) => {

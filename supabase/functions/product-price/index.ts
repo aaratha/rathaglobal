@@ -6,6 +6,10 @@
 //                       create-checkout-session reads. Only those items get
 //                       a price back, and the Products page only shows
 //                       "Buy now" for items that have one.
+//   GUEST_CHECKOUT    - optional; the same switch create-checkout-session
+//                       reads. "on" comes back as guest_checkout: true, and
+//                       the page then sends a signed-out Buy Now straight
+//                       to Stripe instead of to sign-up first.
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -44,6 +48,8 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+
+const guestCheckout = (Deno.env.get('GUEST_CHECKOUT') ?? '').trim().toLowerCase() === 'on'
 
 const SELF_SERVE_SLUGS = new Set(
   (Deno.env.get('SELF_SERVE_SLUGS') ?? '')
@@ -124,6 +130,8 @@ Deno.serve(async (req) => {
       amount: price.unit_amount,
       list_amount: listAmount,
       currency,
+      // Whether this can be paid for without signing in first.
+      guest_checkout: guestCheckout,
     })
   } catch (err) {
     console.error('product-price error', err)

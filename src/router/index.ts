@@ -155,9 +155,11 @@ const router = createRouter({
       path: '/products/:slug',
       redirect: (to) => ({ path: `/publications/${to.params.slug}` }),
     },
-    // Stripe's success_url (see create-checkout-session). Behind
-    // requiresAuth so a buyer whose session lapsed while paying is sent to
-    // log in and then straight back here, session_id intact.
+    // Stripe's success_url (see create-checkout-session). Not behind
+    // requiresAuth: someone who paid without signing in (pay-first
+    // checkout) lands here with no session at all. The page itself asks a
+    // buyer who does have an account, and whose session lapsed while
+    // paying, to log in and come straight back, session_id intact.
     {
       path: '/checkout/success',
       component: () => import('../views/CheckoutSuccessView.vue'),
@@ -165,7 +167,6 @@ const router = createRouter({
         title: 'Thank you for your purchase | Ratha Global',
         description: 'Your Ratha Global purchase is confirmed.',
         noindex: true,
-        requiresAuth: true,
       },
     },
     {

@@ -19,13 +19,18 @@ export class DownloadError extends Error {}
 // a PDF keeps its stored file name; anything else comes back as a zip
 // (the file plus LICENSE.txt), named after the product and, for a seat
 // holder, their license number - the same name the function uses.
+//
+// checkoutSessionId is for someone who paid without signing in, on the
+// thank-you page: the function takes Stripe's Checkout Session id as proof
+// of that purchase, for a day (see guestLicense in download-product).
 export async function downloadProductFile(
   slug: string,
   storagePath: string | null,
   licenseNumber?: string | null,
+  checkoutSessionId?: string | null,
 ) {
   const { data, error } = await supabase.functions.invoke('download-product', {
-    body: { slug },
+    body: checkoutSessionId ? { slug, checkout_session_id: checkoutSessionId } : { slug },
   })
   if (error) {
     if (error instanceof FunctionsHttpError) {

@@ -20,7 +20,8 @@ import { REQUEST_TOPICS } from '../lib/requestTopics'
 // The cart, in two parts:
 //   Buy now        - items sold online (product-price returns a price for
 //                    them), paid together in one Stripe Checkout
-//                    (create-checkout-session with slugs). Needs an account.
+//                    (create-checkout-session with slugs). Needs an account,
+//                    unless pay-first checkout is on (see paysFirst).
 //                    Publications sells such an item straight from its row
 //                    (Buy Now), so one only gets here from an older cart or
 //                    a ?add= link.
@@ -250,12 +251,23 @@ function setEditions(slug: string, editions: string[]) {
   cart.setEditions(slug, editions)
 }
 
+// Pay-first checkout: signed out, Check Out goes straight to Stripe, which
+// asks for the buyer's email and the name for the license (see paysFirst
+// in PublicationsView). Only when every item to pay for allows it.
+const paysFirst = computed(
+  () =>
+    buyRows.value.length > 0 &&
+    buyRows.value.every((r) => prices.value[r.product.slug]?.guestCheckout),
+)
+
 async function checkout() {
   checkoutError.value = ''
-  await ensureProfileLoaded()
-  if (!isProfileComplete()) {
-    router.push({ path: '/complete-profile', query: { redirect: '/cart' } })
-    return
+  if (user.value) {
+    await ensureProfileLoaded()
+    if (!isProfileComplete()) {
+      router.push({ path: '/complete-profile', query: { redirect: '/cart' } })
+      return
+    }
   }
   checkingOut.value = true
   const { data, error } = await supabase.functions.invoke('create-checkout-session', {
@@ -267,6 +279,11 @@ async function checkout() {
     checkingOut.value = false
     if (body?.code === 'profile_incomplete') {
       router.push({ path: '/complete-profile', query: { redirect: '/cart' } })
+      return
+    }
+    // Pay-first was switched off since the page loaded: sign up first.
+    if (!user.value && error instanceof FunctionsHttpError && error.context.status === 401) {
+      router.push({ path: '/signup', query: { redirect: '/cart' } })
       return
     }
     checkoutError.value =
@@ -415,6 +432,19 @@ async function sendRequest() {
                   {{ checkingOut ? 'Starting checkout…' : 'Check Out' }}
                 </button>
               </template>
+              <div v-else-if="paysFirst" class="cart-auth">
+                <button
+                  type="button"
+                  class="button cart-cta"
+                  :disabled="checkingOut"
+                  @click="checkout"
+                >
+                  {{ checkingOut ? 'Starting checkout…' : 'Check Out' }}
+                </button>
+                <RouterLink :to="{ path: '/login', query: { redirect: '/cart' } }" class="cart-text-link"
+                  >Have an account? Log In<span aria-hidden="true">&nbsp;&rarr;</span></RouterLink
+                >
+              </div>
               <div v-else class="cart-auth">
                 <RouterLink
                   :to="{ path: '/signup', query: { redirect: '/cart' } }"

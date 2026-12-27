@@ -10,6 +10,16 @@
 //                       "Buy now" for items product-price returns a price
 //                       for - so this one secret is the on/off switch for
 //                       the whole flow, with no code change or redeploy.
+//   GUEST_CHECKOUT    - "on" lets someone who isn't signed in pay first
+//                       (see "Pay-first checkout" below). Anything else,
+//                       or unset: checkout needs an account, as before.
+//                       product-price reads the same secret and tells the
+//                       page, so this is that flow's one on/off switch.
+//                       Turn it on only once supabase/guest-checkout.sql
+//                       has been run and stripe-webhook, checkout-status
+//                       and download-product are deployed from this
+//                       version - an older stripe-webhook ignores a guest
+//                       payment, and the buyer would get nothing.
 // SUPABASE_URL and SUPABASE_ANON_KEY are reserved - the Edge Functions
 // runtime injects them automatically and won't let you set them yourself.
 //
@@ -19,6 +29,20 @@
 // the Authorization header automatically. Every item must pass the same
 // checks; one Checkout Session covers them all, and stripe-webhook grants
 // each one (metadata.product_ids).
+//
+// Pay-first checkout (GUEST_CHECKOUT on). A caller who isn't signed in
+// gets a Checkout Session too, marked metadata.guest = "1" and with no
+// user_id. Stripe's page asks for their email as it always does, plus two
+// fields of ours: the name to license the copy to, and optionally their
+// organization. Once the payment is confirmed, stripe-webhook makes the
+// account from that email (or uses the one the email already has) and
+// grants the purchase to it. The thank-you page then hands over the
+// download with nothing but the Checkout Session id (checkout-status,
+// download-product); coming back later is an ordinary sign-in link to
+// that email. Two checks below can't be made for a guest, since nobody
+// knows who they are until they've paid: "already owned" (stripe-webhook
+// never grants or overwrites a second time; checkout-status tells the
+// buyer) and "profile has a name" (Stripe's page requires the name field).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -34,6 +58,7 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:5173'
+const guestCheckout = (Deno.env.get('GUEST_CHECKOUT') ?? '').trim().toLowerCase() === 'on'
 
 // Leave SELF_SERVE_SLUGS unset until the item's file is in the
 // product-files bucket (grr-report's final PDF wasn't at launch), so nobody
@@ -48,6 +73,21 @@ const SELF_SERVE_SLUGS = new Set(
     .map((slug) => slug.trim())
     .filter(Boolean),
 )
+
+// Whether the Authorization header carries a signed-in user's token (it
+// has a "sub" claim) rather than the site's public key, which is what
+// supabase-js sends when nobody is signed in. Only read to tell the two
+// apart - auth.getUser() below is what verifies a user's token.
+function isUserToken(authHeader: string) {
+  try {
+    const payload = authHeader.replace(/^Bearer\s+/i, '').split('.')[1]
+    if (!payload) return false
+    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof claims?.sub === 'string' && claims.sub !== ''
+  } catch {
+    return false
+  }
+}
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -74,11 +114,16 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     })
 
-    const { data: userData, error: userError } = await supabase.auth.getUser()
-    if (userError || !userData.user) {
-      return jsonResponse({ error: 'Not signed in.' }, 401)
+    // null = a guest: supabase-js sends the public anon key when nobody is
+    // signed in, which is no user. A user's own token that doesn't check
+    // out (expired, revoked) is still refused rather than treated as a
+    // guest - they'd skip the already-owned check and could end up paying
+    // into a second account.
+    const { data: userData } = await supabase.auth.getUser()
+    const user = userData?.user ?? null
+    if (!user && (!guestCheckout || isUserToken(authHeader))) {
+      return jsonResponse({ error: 'Not signed in.', code: 'sign_in_required' }, 401)
     }
-    const user = userData.user
 
     const body = await req.json()
     // A cart checkout sends slugs (and returns to the cart if cancelled).
@@ -131,21 +176,23 @@ Deno.serve(async (req) => {
       .filter((p) => !coveredByBundle.has(p.id))
       .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
 
-    const { data: existingPurchases } = await supabase
-      .from('purchases')
-      .select('product_id')
-      .eq('user_id', user.id)
-      .in(
-        'product_id',
-        products.map((p) => p.id),
-      )
-    if (existingPurchases && existingPurchases.length > 0) {
-      const owned = new Set(existingPurchases.map((row) => row.product_id))
-      const names = products.filter((p) => owned.has(p.id)).map((p) => p.name)
-      return jsonResponse(
-        { error: `You already own ${names.join(', ')}.`, code: 'already_owned' },
-        400,
-      )
+    if (user) {
+      const { data: existingPurchases } = await supabase
+        .from('purchases')
+        .select('product_id')
+        .eq('user_id', user.id)
+        .in(
+          'product_id',
+          products.map((p) => p.id),
+        )
+      if (existingPurchases && existingPurchases.length > 0) {
+        const owned = new Set(existingPurchases.map((row) => row.product_id))
+        const names = products.filter((p) => owned.has(p.id)).map((p) => p.name)
+        return jsonResponse(
+          { error: `You already own ${names.join(', ')}.`, code: 'already_owned' },
+          400,
+        )
+      }
     }
 
     // The download is stamped "Licensed to <full name>" (download-product),
@@ -153,16 +200,19 @@ Deno.serve(async (req) => {
     // so don't take payment until there is one. The Products page sends
     // people with an incomplete profile to /complete-profile first; this is
     // the server-side backstop for that.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', user.id)
-      .maybeSingle()
-    if (!profile?.full_name?.trim()) {
-      return jsonResponse(
-        { error: 'Please add your full name to your profile before buying.', code: 'profile_incomplete' },
-        400,
-      )
+    // A guest gives the name on Stripe's page instead (custom_fields).
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', user.id)
+        .maybeSingle()
+      if (!profile?.full_name?.trim()) {
+        return jsonResponse(
+          { error: 'Please add your full name to your profile before buying.', code: 'profile_incomplete' },
+          400,
+        )
+      }
     }
 
     // Metadata is mirrored onto the PaymentIntent too (not just the
@@ -184,10 +234,36 @@ Deno.serve(async (req) => {
     // product_ids is what stripe-webhook reads; product_id stays for a
     // single item so the metadata reads the same as before carts.
     const productIds = products.map((p) => p.id).join(',')
-    const metadata: Record<string, string> = { user_id: user.id, product_ids: productIds }
+    const metadata: Record<string, string> = user
+      ? { user_id: user.id, product_ids: productIds }
+      : { guest: '1', product_ids: productIds }
     if (products.length === 1) metadata.product_id = products[0]!.id
 
+    // Who's paying: the signed-in account, or for a guest whatever they
+    // type on Stripe's page. The two custom field keys are what
+    // stripe-webhook reads back (licensee, organization).
+    const buyer: Partial<Stripe.Checkout.SessionCreateParams> = user
+      ? { customer_email: user.email, client_reference_id: user.id }
+      : {
+          custom_fields: [
+            {
+              key: 'licensee',
+              label: { type: 'custom', custom: 'Name on license' },
+              type: 'text',
+              text: { minimum_length: 2, maximum_length: 100 },
+            },
+            {
+              key: 'organization',
+              label: { type: 'custom', custom: 'Organization' },
+              type: 'text',
+              optional: true,
+              text: { maximum_length: 120 },
+            },
+          ],
+        }
+
     const session = await stripe.checkout.sessions.create({
+      ...buyer,
       mode: 'payment',
       // Card (which includes Apple Pay and Google Pay) and Link only - all
       // settle immediately, so checkout.session.completed arrives already
@@ -197,8 +273,6 @@ Deno.serve(async (req) => {
       // checkout.session.async_payment_succeeded in case this changes.
       payment_method_types: ['card', 'link'],
       line_items: products.map((p) => ({ price: p.stripe_price_id!, quantity: 1 })),
-      customer_email: user.email,
-      client_reference_id: user.id,
       metadata,
       payment_intent_data: {
         metadata,

@@ -285,13 +285,24 @@ function isSelfServe(product: Pick<Product, 'slug'>) {
 
 const hasSelfServe = computed(() => Object.keys(prices.value).length > 0)
 
+// Pay-first checkout: a signed-out visitor's Buy Now goes straight to
+// Stripe, which asks for their email and the name for the license; the
+// account is made from that once they've paid. On only when the
+// GUEST_CHECKOUT Edge Function secret is (product-price passes it on with
+// the price); otherwise Buy Now goes to sign-up first, as before.
+function paysFirst(product: Pick<Product, 'slug'>) {
+  return Boolean(prices.value[product.slug]?.guestCheckout)
+}
+
+const anyPaysFirst = computed(() => Object.values(prices.value).some((p) => p.guestCheckout))
+
 function isOwned(productId: string) {
   return ownedIds.value.has(productId)
 }
 
-// Signed out, Buy Now goes to sign-up first, with the purchase as the
-// return address (see pendingBuySlug); someone who already has an account
-// takes the Log In link instead.
+// Signed out and not pay-first (see paysFirst), Buy Now goes to sign-up
+// first, with the purchase as the return address (see pendingBuySlug);
+// someone who already has an account takes the Log In link instead.
 function signupToBuy(product: Pick<Product, 'slug'>) {
   return { path: '/signup', query: { redirect: buyReturnPath(product.slug) } }
 }
@@ -305,15 +316,18 @@ function loginToBuy(product: Pick<Product, 'slug'>) {
 // by this function or by the redirect back. Stripe then returns the buyer
 // to /checkout/success, which waits for that row (CheckoutSuccessView).
 //
-// The download is personalized to the buyer's full name, so anyone with an
-// incomplete profile is sent to fill it in first and brought back here.
-// create-checkout-session refuses them too, as a backstop.
+// The download is personalized to the buyer's full name, so anyone signed
+// in with an incomplete profile is sent to fill it in first and brought
+// back here. create-checkout-session refuses them too, as a backstop.
+// Someone who isn't signed in (pay-first) gives the name on Stripe's page.
 async function buyNow(product: Product) {
   buyError.value = ''
-  await ensureProfileLoaded()
-  if (!isProfileComplete()) {
-    router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
-    return
+  if (user.value) {
+    await ensureProfileLoaded()
+    if (!isProfileComplete()) {
+      router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
+      return
+    }
   }
 
   buying.value = product.slug
@@ -330,6 +344,15 @@ async function buyNow(product: Product) {
     buying.value = null
     if (body?.code === 'profile_incomplete') {
       router.push({ path: '/complete-profile', query: { redirect: buyReturnPath(product.slug) } })
+      return
+    }
+    // Pay-first was switched off since the page loaded: sign up first.
+    if (
+      !user.value &&
+      invokeError instanceof FunctionsHttpError &&
+      invokeError.context.status === 401
+    ) {
+      router.push(signupToBuy(product))
       return
     }
     buyError.value =
@@ -486,8 +509,9 @@ onMounted(async () => {
               </ul>
               <p class="publications-how-to-buy">
                 <template v-if="hasSelfServe">
-                  An item with a price can be bought online by card, with a free account. For
-                  anything else, request a price
+                  An item with a price can be bought online by card<template v-if="!anyPaysFirst"
+                    >, with a free account</template
+                  >. For anything else, request a price
                 </template>
                 <template v-else>Request a price for any item</template>
                 and we'll reply by email. Downloads are personalized to your name and license.
@@ -583,7 +607,7 @@ onMounted(async () => {
                       </template>
                     </p>
                     <button
-                      v-if="user"
+                      v-if="user || paysFirst(row.product)"
                       type="button"
                       class="button catalogue-cta"
                       :disabled="buying === row.slug"
@@ -596,6 +620,12 @@ onMounted(async () => {
                     </RouterLink>
                     <p v-if="user" class="catalogue-buy-note">
                       Pay by card, then download right away.
+                    </p>
+                    <p v-else-if="paysFirst(row.product)" class="catalogue-buy-note">
+                      Pay by card, then download right away. No account needed: your copy is
+                      licensed in the name you give at payment.
+                      <RouterLink :to="loginToBuy(row.product)">Have an account? Log in</RouterLink
+                      >.
                     </p>
                     <p v-else class="catalogue-buy-note">
                       Pay by card, then download right away. You'll create a free account first, so
