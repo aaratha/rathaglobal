@@ -14,8 +14,8 @@
 // propagates through the database (see the "Account deletion" section at
 // the end of supabase/schema.sql):
 //   - profiles row: deleted (on delete cascade)
-//   - purchases with no Stripe payment (Open Access grants at signup,
-//     Enterprise seat grants): deleted by the on_auth_user_deleted trigger
+//   - purchases with no Stripe payment (Open Access grants, made at signup
+//     before Dec 28, 2026 or by hand; Enterprise seat grants): deleted by the on_auth_user_deleted trigger
 //   - purchases paid through Stripe: kept with user_id set to null, as the
 //     accounting record the Privacy Notice says we keep for 7 years
 //   - license_seats.user_id and licenses.purchased_by: set to null (the
