@@ -11,10 +11,11 @@
 --     below, and is only readable by a user with a matching purchases row
 --     (see the storage.objects policy), so it's also where every
 --     watermarked PDF comes from (download-product Edge Function). This
---     is how both paid items and the free/open-access ones work now - see
---     handle_new_user() below for how an open-access purchases row gets
---     granted automatically. OwnedProductsView calls download-product
---     for these on click; there's no self-serve checkout for paid items
+--     is how both paid items and the free/open-access ones work now.
+--     Nothing grants an open-access item automatically any more (the
+--     signup grant in handle_new_user() was removed Dec 28, 2026), so a
+--     purchases row for one is inserted by hand. OwnedProductsView calls
+--     download-product for these on click; there's no self-serve checkout for paid items
 --     yet, so that purchases row is inserted by hand once payment's
 --     arranged outside this schema.
 --   - neither set: "request via email" - nothing to open yet (a bundle, or
@@ -22,8 +23,9 @@
 -- Separately, tier ('open' | 'professional' | 'enterprise') is just which
 -- column a product lists under on the Products page - orthogonal to the
 -- above, since e.g. grr-report is self-serve but still a professional-tier
--- item. tier = 'open' additionally means every signed-in user gets a
--- purchases row for it automatically (see handle_new_user()).
+-- item. tier = 'open' used to mean every new account got a purchases row
+-- for it at signup; that grant was removed Dec 28, 2026 (see
+-- handle_new_user()), so tier is now only a listing column.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -158,12 +160,12 @@ create policy "product_files_select_if_purchased" on storage.objects
     )
   );
 
--- Auto-create a profile row when a new auth user signs up, and grant them
--- a purchases row for every open-access product - the signup form is the
--- lead-capture step (name/company/country, same info a standalone
--- download form would ask for), so from here on an open-access item is
--- opened the same gated, watermarked way a paid one is, via
--- download-product.
+-- Auto-create a profile row when a new auth user signs up - the signup
+-- form is the lead-capture step (name/company/country, same info a
+-- standalone download form would ask for). It used to also grant a
+-- purchases row for every tier = 'open' product; that grant was removed
+-- Dec 28, 2026, so new accounts get no free products. Don't add it back
+-- here without that decision being reversed.
 --
 -- full_name falls back to 'name' because that's the key an OAuth
 -- provider's metadata actually uses (Google/Azure never set 'full_name'
@@ -189,11 +191,7 @@ begin
     v_marketing_opt_in,
     case when v_marketing_opt_in then now() else null end
   );
-
-  insert into public.purchases (user_id, product_id)
-  select new.id, p.id from public.products p where p.tier = 'open'
-  on conflict (user_id, product_id) do nothing;
-
+  -- Free-product auto-grant removed Dec 28, 2026.
   return new;
 end;
 $$;
@@ -233,9 +231,8 @@ create trigger on_profiles_marketing_opt_in_change
 
 -- Backfills a profiles row for any existing auth.users row missing one -
 -- handle_new_user() only fires going forward, at signup, so this covers
--- whatever got out of sync before (or by some means other than signup)
--- the same way the open-access purchases backfill above does. Safe and
--- idempotent to rerun. Whatever's still null afterward (full_name here;
+-- whatever got out of sync before (or by some means other than signup).
+-- Safe and idempotent to rerun. Whatever's still null afterward (full_name here;
 -- company/country never came from anywhere but the signup form itself)
 -- is exactly what CompleteProfileView.vue will ask that user for the
 -- next time they hit a gated page.
@@ -327,15 +324,10 @@ on conflict (slug) do update set
   storage_path = excluded.storage_path,
   tier = excluded.tier;
 
--- Backfills open-access purchases for every existing user (handle_new_user
--- above only grants them going forward, at signup) - safe and idempotent
--- to rerun, including after adding a new open-tier product later.
-insert into public.purchases (user_id, product_id)
-select u.id, p.id
-from auth.users u
-cross join public.products p
-where p.tier = 'open'
-on conflict (user_id, product_id) do nothing;
+-- (An open-access purchases backfill for every existing user used to sit
+-- here. It was removed with the signup grant on Dec 28, 2026, so rerunning
+-- this file grants no free products. Rows granted before then are left
+-- as they are.)
 
 -- Licensing: a bundle purchased once but used by up to `seats` separate
 -- people (e.g. an Enterprise Bundle for a 10-person team). A license is
@@ -565,8 +557,8 @@ where bi.bundle_product_id = eb.id and eb.slug = 'enterprise-bundle'
 -- defined in "License numbers for purchases" at the end of this file,
 -- since it also reads purchases.license_number, added there.
 
--- Stripe checkout for Professional-tier products (open-access is free via
--- handle_new_user() above; enterprise stays negotiated/manual via the
+-- Stripe checkout for Professional-tier products (open-access items are
+-- granted by hand, not sold; enterprise stays negotiated/manual via the
 -- licensing tables above it - neither gets a stripe_price_id). A product
 -- is only checkout-eligible when tier = 'professional' AND this is set -
 -- create-checkout-session checks both explicitly, not just presence of a
@@ -608,7 +600,8 @@ alter table public.stripe_events enable row level security;
 -- from the Supabase dashboard). Deleting an auth.users row:
 --   - deletes the profiles row (its FK cascades, above);
 --   - deletes that user's purchases that no Stripe payment created (the
---     Open Access grants handle_new_user() makes at signup, and the grants
+--     Open Access grants handle_new_user() made at signup before Dec 28,
+--     2026, any granted by hand, and the grants
 --     claim_license_seat() makes) - the trigger below;
 --   - keeps purchases paid through Stripe, with user_id set to null, as the
 --     accounting record the Privacy Notice keeps for 7 years. The Stripe
@@ -683,7 +676,7 @@ create trigger on_auth_user_deleted
 -- so re-downloads show the same number. Each row gets its own - a bundle
 -- purchase's bundle row and item rows each carry one, and a download is
 -- stamped with the number of the row for the file being downloaded.
--- Open Access rows (handle_new_user) never get one. Rows claim_license_seat
+-- Open Access rows (tier = 'open') never get one. Rows claim_license_seat
 -- grants get one too, but license_number_for() returns the seat number
 -- first, so seat holders still see their seat number. A row inserted by
 -- hand gets one the same way. A row deleted (full refund, dispute, account

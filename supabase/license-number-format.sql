@@ -127,7 +127,7 @@ grant execute on function public.claim_license_seat(text) to authenticated;
 -- so re-downloads show the same number. Each row gets its own - a bundle
 -- purchase's bundle row and item rows each carry one, and a download is
 -- stamped with the number of the row for the file being downloaded.
--- Open Access rows (handle_new_user) never get one. Rows claim_license_seat
+-- Open Access rows (tier = 'open') never get one. Rows claim_license_seat
 -- grants get one too, but license_number_for() returns the seat number
 -- first, so seat holders still see their seat number. A row inserted by
 -- hand gets one the same way. A row deleted (full refund, dispute, account
