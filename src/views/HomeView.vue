@@ -3,13 +3,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
-// The banner's button. Wording kept here so it's easy to change. `short`
-// is shown until the card is wide enough for the full label (see
-// .hero-buy-full).
-const HERO_BUTTON = {
-  label: 'Get the Report and Data',
-  short: 'Get the Report',
-}
+// The banner's button. Wording kept here so it's easy to change.
+const HERO_BUTTON = 'Get the Report and Data'
 
 // Shown when the buy button is hovered or focused: a small label, then
 // the text.
@@ -26,9 +21,9 @@ const SHOW_HERO_COVER = false
 // Dark themes always use the page colour, as their primary is light.
 const HERO_CARD: 'paper' | 'indigo' = 'indigo'
 
-// The second action beside the button: the launch event recording.
-// `short` is shown on the narrowest screens, where both buttons have to
-// share one row; screen readers always get the full label.
+// The second action beside the button: the launch event recording. Left
+// off on phones. `short` is shown on small tablets, where the card is too
+// narrow for both full labels; screen readers always get the full one.
 const HERO_WATCH = {
   label: 'Watch the Launch Event',
   short: 'Launch Event',
@@ -266,9 +261,8 @@ const latestPostDate = latestPostData.date
                 :to="BUY_REPORT_LINK"
                 class="hero-btn hero-btn-primary hero-buy"
                 aria-describedby="hero-buy-tip"
-                ><span class="hero-buy-full">{{ HERO_BUTTON.label }}</span
-                ><span class="hero-buy-short">{{ HERO_BUTTON.short }}</span
-                ><span class="hero-btn-arrow" aria-hidden="true">&rarr;</span></RouterLink
+                >{{ HERO_BUTTON
+                }}<span class="hero-btn-arrow" aria-hidden="true">&rarr;</span></RouterLink
               >
               <span id="hero-buy-tip" role="tooltip" class="hero-tip">
                 <span class="hero-tip-box">
@@ -1750,19 +1744,21 @@ section .highlight-title::after {
   display: none;
 }
 
-/* The buy button's full label, only where both buttons fit the card's
-   own width with it: the pair then needs 532px, which the row reaches at
-   about 1215px. Any narrower and it would stretch the card. */
-.hero-buy-full {
-  display: none;
-}
-
-@media (min-width: 1240px) {
-  .hero-buy-full {
-    display: inline;
+/* Small tablets: the card is at its narrowest beside the photo, so the
+   second button takes its short label and both fit. */
+@media (max-width: 860px) {
+  .hero-label-full {
+    display: none;
   }
 
-  .hero-buy-short {
+  .hero-label-short {
+    display: inline;
+  }
+}
+
+/* The stacked phone layout (760px, as below): the buy button alone. */
+@media (max-width: 760px) {
+  .hero-btn-outline {
     display: none;
   }
 }
@@ -1781,36 +1777,11 @@ section .highlight-title::after {
   }
 }
 
-/* The narrowest screens: the two split the row into equal halves, Get
-   the Report drops its arrow and the second takes its short label, so
-   both fit down to 320px. */
+/* The narrowest screens: the button fills the row. */
 @media (max-width: 480px) {
-  .hero-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
   .hero-buy-wrap,
   .hero-btn {
     width: 100%;
-    min-width: 0;
-  }
-
-  .hero-buy .hero-btn-arrow {
-    display: none;
-  }
-
-  .hero-btn {
-    padding: 0 0.6rem;
-    font-size: 0.875rem;
-  }
-
-  .hero-label-full {
-    display: none;
-  }
-
-  .hero-label-short {
-    display: inline;
   }
 }
 
