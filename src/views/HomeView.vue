@@ -3,8 +3,13 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { prefetchRoute } from '../utils/prefetchRoute'
 
-// The banner's button. Wording kept here so it's easy to change.
-const HERO_BUTTON = 'Get the Report'
+// The banner's button. Wording kept here so it's easy to change. `short`
+// is shown until the card is wide enough for the full label (see
+// .hero-buy-full).
+const HERO_BUTTON = {
+  label: 'Get the Report and Data',
+  short: 'Get the Report',
+}
 
 // Shown when the buy button is hovered or focused: a small label, then
 // the text.
@@ -261,8 +266,9 @@ const latestPostDate = latestPostData.date
                 :to="BUY_REPORT_LINK"
                 class="hero-btn hero-btn-primary hero-buy"
                 aria-describedby="hero-buy-tip"
-                >{{ HERO_BUTTON
-                }}<span class="hero-btn-arrow" aria-hidden="true">&rarr;</span></RouterLink
+                ><span class="hero-buy-full">{{ HERO_BUTTON.label }}</span
+                ><span class="hero-buy-short">{{ HERO_BUTTON.short }}</span
+                ><span class="hero-btn-arrow" aria-hidden="true">&rarr;</span></RouterLink
               >
               <span id="hero-buy-tip" role="tooltip" class="hero-tip">
                 <span class="hero-tip-box">
@@ -1742,6 +1748,23 @@ section .highlight-title::after {
 
 .hero-label-short {
   display: none;
+}
+
+/* The buy button's full label, only where both buttons fit the card's
+   own width with it: the pair then needs 532px, which the row reaches at
+   about 1215px. Any narrower and it would stretch the card. */
+.hero-buy-full {
+  display: none;
+}
+
+@media (min-width: 1240px) {
+  .hero-buy-full {
+    display: inline;
+  }
+
+  .hero-buy-short {
+    display: none;
+  }
 }
 
 /* Phones: a little shorter and smaller, at the text's scale. */
